@@ -1,13 +1,28 @@
 <p align="center">
+  <strong>Español</strong> |
+  <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <img src="docs/banner.png" alt="AbueloOS: un móvil que tus abuelos sí saben usar. Android para ellos, iPhone o Android para la familia. Gratis y open source." width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Última versión" src="docs/badges/version.svg"></a>
-  <a href="LICENSE"><img alt="Licencia MIT" src="docs/badges/licencia.svg"></a>
+  <strong>Convierte cualquier Android 9 o superior en un móvil sencillo que tus abuelos sí saben usar, gratis y open source.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/htsecurity/movil-abuelos/stargazers"><img alt="Estrellas" src="https://img.shields.io/github/stars/htsecurity/movil-abuelos?style=for-the-badge&label=estrellas&color=ca8a04"></a>
+  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/github/license/htsecurity/movil-abuelos?style=for-the-badge&label=licencia&color=15803d"></a>
+  <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/htsecurity/movil-abuelos?style=for-the-badge&label=versi%C3%B3n&color=1d4ed8"></a>
+</p>
+
+<p align="center">
   <a href="#compilar"><img alt="Su móvil: Android 9 o superior" src="docs/badges/su-movil.svg"></a>
   <a href="#compilar"><img alt="La familia: iPhone con iOS 17 o Android 8" src="docs/badges/familia.svg"></a>
 </p>
+
+![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
 
 https://github.com/user-attachments/assets/cc6efa2a-49cb-4e83-a5f3-008a96c46759
 
@@ -17,16 +32,13 @@ AbueloOS convierte un Android normal en un teléfono sencillo para personas mayo
 botones enormes con dibujos, las caras de la familia arriba, y nada que se pueda romper o desconfigurar.
 AbueloOS Familia (iPhone o Android) deja a hijos y nietos ver cómo está y cambiarle cosas a distancia.
 
-> *English:* AbueloOS turns a stock Android phone into a big-button, can't-break-it phone for elderly
-> people, plus a family app (iPhone or Android) to check on it and change its settings remotely. MIT licensed.
+Lo hemos hecho dos hermanos, y lo publicamos gratis, con licencia MIT.
 
 **¿Lo quieres ya preparado?** Si no te apetece montarlo tú, apúntate a la
 [lista de espera del móvil ya preparado](https://htsecurity.github.io/movil-abuelos/#lista) con tu correo o tu teléfono:
 no pagas nada ahora, te contactamos cuando esté listo y decides entonces. **¿Te atascas montándolo?** Abre un
 [issue](https://github.com/htsecurity/movil-abuelos/issues/new/choose) y te ayudamos. Los issues son públicos:
 no pongas en ellos tu correo, tu teléfono ni datos de tu familia.
-
-![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
 
 ## Qué hace
 
@@ -64,9 +76,6 @@ que funciona con modelos gratis, sin cuenta, sin clave y sin tarjeta. Ábrelo en
 
 freevibe todavía está en desarrollo y le falta mucho trabajo. La idea es que programar con IA sea accesible para todo el mundo,
 así que cualquier feedback es bienvenido: en sus [issues](https://github.com/htsecurity/freevibe/issues) o en los de este proyecto.
-
-> *English:* not a developer? [freevibe](https://github.com/htsecurity/freevibe) is a free AI coding agent for the terminal
-> that can walk you through the setup. It is still early and needs a lot of work; feedback is very welcome.
 
 ## Estructura
 
@@ -149,6 +158,59 @@ contando qué móviles usáis y qué ves en pantalla (sin pegar la clave, correo
   ese servicio sabe qué zona del mapa estás mirando. «Abrir en Mapas» le pasa su posición a la app de mapas de tu móvil.
 - La posición solo se envía si el móvil tiene permiso de ubicación; se renueva cada 10 minutos.
 - `.env`, las claves de firma y las fotos de la familia están en `.gitignore`.
+
+## Preguntas frecuentes
+
+### ¿Hay un APK para descargar?
+
+Todavía no. La [última versión publicada](https://github.com/htsecurity/movil-abuelos/releases/latest) (v0.1.0) es solo el código: no adjunta ningún APK. Hoy se compila en el ordenador, como explica [Compilar](#compilar). Un APK listo para instalar, próximamente. Si no quieres montarlo tú, apúntate a la [lista de espera del móvil ya preparado](https://htsecurity.github.io/movil-abuelos/#lista): no pagas nada ahora y decides cuando te contactemos.
+
+No está en Google Play ni en la App Store.
+
+### ¿En qué móviles funciona?
+
+- **El suyo:** cualquier Android 9 o superior, de cualquier marca. No funciona en iPhone. Para prepararlo hay que resetearlo y terminar la bienvenida **sin** cuenta de Google.
+- **El de la familia:** iPhone con iOS 17 o superior, o Android 8 o superior. Hace falta internet para ver su móvil y cambiarle cosas.
+
+### ¿Es gratis?
+
+El programa sí: licencia MIT, se puede usar, modificar y compartir sin pagar. Montarlo tú no cuesta dinero. El móvil ya preparado, cuando lo haya, tendrá un precio: en la lista de espera no pagas nada ni te comprometes a nada.
+
+### ¿Cómo lo gestiona la familia a distancia?
+
+Con **AbueloOS Familia** (iPhone o Android). Conectáis su móvil a un proyecto vuestro de Supabase y, en la app, pulsáis la nube de arriba a la derecha y pegáis la misma URL y la misma clave. Los cambios llegan en el siguiente sincronizado, cada 3 minutos: contactos y orden de las caras, medicinas y su hora, botones de su pantalla (radio, banco, WhatsApp) con vista previa, manos libres, bloqueo de desconocidos, «espera al médico» y la palabra secreta.
+
+La app enseña la batería, si ya ha usado el móvil hoy y, si el móvil tiene permiso de ubicación, dónde está. La posición se renueva cada 10 minutos. Varios hermanos pueden abrir la app a la vez, con esa misma URL y clave. Sin nube, la app enseña una familia de ejemplo y no cambia su móvil.
+
+Las reglas actuales de la base de datos (migración `002`) valen para **una sola familia**. Quien tenga la clave puede leer y cambiar los datos de esa familia, incluida la última posición. Tratadla como una contraseña.
+
+### ¿Hay que saber programar?
+
+No. Los pasos de este README están escritos para un Mac con Homebrew. Si no programas, [freevibe](https://github.com/htsecurity/freevibe) puede guiarte en la terminal, o abre un [issue](https://github.com/htsecurity/movil-abuelos/issues/new/choose) y te ayudamos.
+
+### ¿La pantalla está en inglés?
+
+No. El móvil y las dos apps de la familia están en español. Este documento sí tiene [versión en inglés](README.en.md).
+
+### ¿WhatsApp viene incluido?
+
+El botón se ve si WhatsApp está instalado. Al preparar el móvil, el script puede instalarlo si dejas el APK oficial en `vendor/WhatsApp.apk`. No lo incluimos: es de WhatsApp, y hay que comprobar que lo firman ellos.
+
+### ¿Se puede quitar de su móvil?
+
+Desde Ajustes, no: AbueloOS bloquea el reseteo. Se quita reseteando el móvil de fábrica desde el modo recovery.
+
+### ¿Dónde van los datos?
+
+Solo al proyecto de Supabase que configuréis. No hay analítica. La radio y WhatsApp hablan con sus propios servidores. Detalle en [Privacidad](#privacidad).
+
+## Apoya el proyecto
+
+Si AbueloOS te sirve, o si quieres que otra familia lo encuentre:
+
+- **Ponle una estrella** al [repositorio](https://github.com/htsecurity/movil-abuelos/stargazers).
+- **Síguenos en X:** [@htsecuritydev](https://x.com/htsecuritydev).
+- **Abre un issue o una discusión.** Hoy el sitio público para preguntar, avisar de un fallo o proponer un cambio es un [issue](https://github.com/htsecurity/movil-abuelos/issues/new/choose). Las discusiones de GitHub todavía no están activadas en este repositorio. Los issues los ve todo el mundo: no pongas tu correo, tu teléfono ni datos de tu familia.
 
 ## Licencia
 
