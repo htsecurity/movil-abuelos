@@ -649,7 +649,7 @@
 
   // ---------- Arranque ----------
   function start() {
-    $('link-readme').href = REPO + '/blob/main/backend/waitlist/README.md';
+    $('link-readme').href = REPO + '/blob/main/supabase/waitlist.sql';
 
     if (!CONFIGURED) {
       if (SUPA && !URL_OK) {

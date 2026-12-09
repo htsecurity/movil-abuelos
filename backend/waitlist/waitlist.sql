@@ -1,5 +1,12 @@
 -- ============================================================================
--- AbueloOS: lista de espera del teléfono ya preparado
+-- OJO: la web pública (docs/assets/waitlist.js) ya no llama a join_waitlist.
+-- Inserta directo en public.waitlist. Para esa web ejecuta supabase/waitlist.sql
+-- en un proyecto de Supabase nuevo. No ejecutes este archivo en ese mismo
+-- proyecto: cierra el INSERT anónimo y el formulario dejaría de guardar altas.
+-- Este script se queda para el panel docs/admin/, en otro proyecto si lo usas.
+-- ============================================================================
+--
+-- AbueloOS: lista de espera del teléfono ya preparado (panel /admin/)
 --
 -- Pega este script entero en el SQL Editor de un proyecto NUEVO de Supabase y
 -- pulsa "Run". Se puede ejecutar varias veces sin romper nada (idempotente).
@@ -9,7 +16,7 @@
 --   public.waitlist_admins   correos que pueden ver la lista desde /admin/
 --   public.waitlist_attempts intentos de las últimas 24 h (para frenar abusos;
 --                            sin IP: solo una huella cifrada que no se puede revertir)
---   public.join_waitlist()          apuntarse (la usa la web pública)
+--   public.join_waitlist()          apuntarse (la web pública ya no la llama)
 --   public.waitlist_admin_list()    ver la lista (solo administradores)
 --   public.waitlist_admin_delete()  borrar a alguien (peticiones de baja)
 --

@@ -30,22 +30,26 @@
     <h1 id="noconfig-title">Falta configurar la lista de espera</h1>
     <p>Este panel todavía no sabe a qué base de datos conectarse.</p>
     <ol class="steps">
-      <li>Crea un proyecto en Supabase y ejecuta el script SQL de la lista de espera.</li>
+      <li>Crea un proyecto <strong>nuevo</strong> en Supabase (no el de la app de la familia) y ejecuta
+        <code>supabase/waitlist.sql</code>.</li>
       <li>Abre <code>docs/config.js</code> y rellena <code>supabaseUrl</code> y <code>supabaseKey</code>
-        (la clave pública: <em>publishable</em> o <em>anon</em>, nunca la secreta).</li>
-      <li>En Supabase, añade la dirección de esta página en
-        <strong>Authentication → URL Configuration → Redirect URLs</strong>.</li>
-      <li>Crea tu usuario en <strong>Authentication → Users</strong> y añade tu correo a la tabla
-        <code>waitlist_admins</code>.</li>
+        con la URL del proyecto y la clave pública <em>anon</em> (nunca la <em>service_role</em>).</li>
+      <li>Las altas del formulario se ven en Supabase: <strong>Table Editor → waitlist</strong>.
+        Desde el editor SQL se exportan a CSV.</li>
     </ol>
+    <p>Entrar aquí con un enlace al correo solo funciona con el script antiguo
+      <code>backend/waitlist/waitlist.sql</code>, en <em>otro</em> proyecto. No lo mezcles con
+      <code>supabase/waitlist.sql</code>: la web pública inserta directo en la tabla.</p>
     <p id="noconfig-detail" class="note" hidden></p>
-    <p><a class="btn btn-dark" id="link-readme" href="https://github.com/htsecurity/movil-abuelos/blob/main/backend/waitlist/README.md">Ver las instrucciones paso a paso</a></p>
+    <p><a class="btn btn-dark" id="link-readme" href="https://github.com/htsecurity/movil-abuelos/blob/main/supabase/waitlist.sql">Ver el SQL de la lista</a></p>
   </section>
 
   <!-- Entrar -->
   <section id="view-login" class="card narrow" hidden aria-labelledby="login-title">
     <h1 id="login-title">Entrar al panel</h1>
     <p>Escribe tu correo y te enviaremos un enlace para entrar. Sin contraseñas.</p>
+    <p class="hint">Si la web usa <code>supabase/waitlist.sql</code>, las altas no salen en esta pantalla.
+      Ábrelas en Supabase: Table Editor, tabla <code>waitlist</code>.</p>
     <form id="form-login" novalidate>
       <label for="login-email">Tu correo</label>
       <input id="login-email" name="email" type="email" autocomplete="email" inputmode="email" required

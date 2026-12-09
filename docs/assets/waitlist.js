@@ -8,6 +8,11 @@
   var CONTACT = String(CFG.contactEmail || '');
   var REPO = String(CFG.repoUrl || 'https://github.com/htsecurity/movil-abuelos').replace(/\/+$/, '');
   var CONFIGURED = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(URL_) && KEY.length > 20;
+  // Misma cadena que supabase/waitlist.sql y que el aviso de privacidad.
+  var CONSENT_VERSION = 'v3-2026-12';
+  var MSG_OK = '¡Hecho! Te contactaremos cuando el móvil esté listo. No tienes que hacer nada más.';
+  var MSG_DUP = 'Este correo ya está en la lista. No hace falta apuntarse otra vez.';
+  var MSG_ERR = 'No se ha podido enviar. Comprueba tu conexión y prueba otra vez.';
 
   var PROVINCES = ['A Coruña', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz',
     'Baleares', 'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ceuta', 'Ciudad Real',
@@ -74,6 +79,15 @@
     st.className = 'status' + (kind ? ' ' + kind : '');
   }
 
+  // 409 o el código 23505 de Postgres: el correo único ya está. No enseñamos el cuerpo del error.
+  function duplicateEmail(status, err) {
+    if (status === 409) return true;
+    if (!err) return false;
+    if (err.code === '23505') return true;
+    var blob = String(err.message || '') + ' ' + String(err.details || '');
+    return /waitlist_email_unique|duplicate key/i.test(blob);
+  }
+
   function setupForm() {
     var form = $('wl-form');
     if (!form) return;
@@ -93,7 +107,16 @@
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (sending) return;
-      var email = $('wl-email').value.trim();
+
+      // Campo trampa: si viene relleno es un robot. Misma respuesta que un alta
+      // buena, y no se llama a Supabase.
+      if (String($('wl-website').value || '').trim() !== '') {
+        form.reset();
+        say(MSG_OK, 'ok');
+        return;
+      }
+
+      var email = $('wl-email').value.trim().toLowerCase();
       var phoneRaw = $('wl-phone').value.trim();
       var phone = normPhone(phoneRaw);
       var pref = radio(form, 'contact_pref');
@@ -127,43 +150,58 @@
         $('wl-consent').focus();
         return;
       }
+      // Mismas columnas que public.waitlist (supabase/waitlist.sql), salvo id y created_at.
       var body = {
-        p_email: email || null,
-        p_phone: phone || null,
-        p_contact_pref: pref,
-        p_name: $('wl-name').value.trim().slice(0, 80) || null,
-        p_province: sel.value || null,
-        p_for_whom: radio(form, 'for_whom'),
-        p_has_android: radio(form, 'has_android'),
-        p_source: src,
-        p_consent: true,
-        p_website: $('wl-website').value
+        email: email || null,
+        phone: phone || null,
+        contact_pref: pref,
+        name: $('wl-name').value.trim().slice(0, 80) || null,
+        province: sel.value || null,
+        for_whom: radio(form, 'for_whom'),
+        has_android: radio(form, 'has_android'),
+        source: src,
+        consent: true,
+        consent_version: CONSENT_VERSION
       };
-      var headers = { 'apikey': KEY, 'Content-Type': 'application/json' };
-      if (KEY.indexOf('eyJ') === 0) headers.Authorization = 'Bearer ' + KEY;
+      // return=minimal: la clave anon no puede leer la fila. Si pidiéramos
+      // que nos la devuelva, Supabase rechazaría el SELECT y desharía el alta.
+      var headers = {
+        'apikey': KEY,
+        'Authorization': 'Bearer ' + KEY,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=minimal'
+      };
 
       sending = true;
       var btn = $('wl-submit');
       btn.disabled = true;
       say('Enviando…', '');
-      fetch(URL_ + '/rest/v1/rpc/join_waitlist', {
+      fetch(URL_ + '/rest/v1/waitlist', {
         method: 'POST', headers: headers, body: JSON.stringify(body),
         credentials: 'omit', referrerPolicy: 'no-referrer'
       }).then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.json();
+        if (r.ok) return { kind: 'ok' };
+        return r.json().then(function (err) {
+          return { kind: duplicateEmail(r.status, err) ? 'dup' : (r.status === 400 ? 'bad' : 'error') };
+        }, function () {
+          return { kind: r.status === 409 ? 'dup' : (r.status === 400 ? 'bad' : 'error') };
+        });
       }).then(function (res) {
-        if (res === 'ok') {
+        if (res.kind === 'ok') {
           form.reset();
-          say('¡Hecho! Te contactaremos cuando el móvil esté listo. No tienes que hacer nada más.', 'ok');
-        } else if (res === 'busy') {
-          say('Ahora mismo se está apuntando mucha gente. Prueba otra vez en unos minutos.', 'error');
-        } else {
+          say(MSG_OK, 'ok');
+        } else if (res.kind === 'dup') {
+          say(MSG_DUP, 'dup');
+          $('wl-email').focus();
+        } else if (res.kind === 'bad') {
           say('Revisa el correo, el teléfono y los datos: algo no está bien escrito.', 'error');
           ($('wl-email').value.trim() ? $('wl-email') : $('wl-phone')).focus();
+        } else {
+          say(MSG_ERR, 'error');
         }
       }).catch(function () {
-        say('No se ha podido enviar. Comprueba tu conexión y prueba otra vez.', 'error');
+        say(MSG_ERR, 'error');
       }).then(function () {
         sending = false;
         btn.disabled = false;

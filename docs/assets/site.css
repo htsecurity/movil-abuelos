@@ -99,6 +99,7 @@ input[type=email]:focus, input[type=text]:focus, input[type=tel]:focus, select:f
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .status { min-height: 1.5em; font-weight: 800; margin: .5rem 0; }
 .status.ok { color: var(--green-dark); }
+.status.dup { color: #6b4200; }
 .status.error { color: var(--red); }
 .notice { background: var(--accent-bg); border: 1px solid #b9dfc6; border-radius: 16px; padding: 1rem 1.2rem; font-weight: 600; }
 
