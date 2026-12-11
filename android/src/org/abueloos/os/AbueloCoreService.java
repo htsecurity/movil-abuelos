@@ -153,7 +153,11 @@ public final class AbueloCoreService extends Service {
     public void onCreate() {
         super.onCreate();
         startInForeground();
-        AbueloDeviceAdminReceiver.applyPoliciesIfOwner(this);
+        // Off the main thread: setPermissionGrantState waits for the system, and a slow call here
+        // froze the launcher until Android reported "AbueloOS is not responding" (seen on Android 10).
+        final Context policyContext = getApplicationContext();
+        new Thread(() -> AbueloDeviceAdminReceiver.applyPoliciesIfOwner(policyContext),
+                "abuelo-policies").start();
 
         IntentFilter f = new IntentFilter();
         f.addAction("android.media.VOLUME_CHANGED_ACTION");
