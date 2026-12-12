@@ -695,8 +695,11 @@ public final class Ui {
     }
 
     /**
-     * Swallows accidental physical side volume-button presses so the elder can never lower volume
-     * or trigger Android's floating volume slider / mute-bell popup.
+     * Handles the physical side volume buttons without Android's floating volume slider or
+     * mute-bell popup: VOLUME_UP raises what is sounding now (the call, the ringing, the radio),
+     * VOLUME_DOWN and MUTE do nothing, so she can never go below the family's minimum
+     * (docs/REMOTE_ORDERS.md, set_volume). In quiet mode (vibrate) nothing is raised, since
+     * raising the ring would bring the sound back in church or at the doctor.
      */
     public static boolean blockVolumeKeys(Context c, android.view.KeyEvent event) {
         if (event == null) return false;
@@ -706,9 +709,22 @@ public final class Ui {
                 || code == android.view.KeyEvent.KEYCODE_VOLUME_UP) {
             if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                 AbueloCoreService.enforceSafeState(c, "hardware_vol_key");
+                if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP) raiseSoundingVolume(c);
             }
             return true;
         }
         return false;
+    }
+
+    /** One step up on the stream Android picks for the side keys now; no on-screen slider. */
+    private static void raiseSoundingVolume(Context c) {
+        if (AbueloStore.isTemporaryQuietActive(c)) return;
+        AudioManager audio = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
+        try {
+            audio.adjustSuggestedStreamVolume(AudioManager.ADJUST_RAISE, AudioManager.USE_DEFAULT_STREAM_TYPE, 0);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "volume up refused: " + e.getClass().getSimpleName());
+        }
     }
 }

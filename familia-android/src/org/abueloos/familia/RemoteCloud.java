@@ -84,7 +84,9 @@ final class RemoteCloud {
 
     static final class Order {
         String id, kind, target, label, status, result;
-        long createdAt;
+        /** Only filled by the volume reads, which select these columns. */
+        String args;
+        long createdAt, updatedAt;
     }
 
     static final class SheetData {
@@ -218,8 +220,73 @@ final class RemoteCloud {
         x.label = str(o, "label");
         x.status = str(o, "status");
         x.result = str(o, "result");
+        x.args = str(o, "args");
         x.createdAt = Models.parseTimestamp(str(o, "created_at"));
+        x.updatedAt = Models.parseTimestamp(str(o, "updated_at"));
         return x;
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Volume orders (RemoteVolumeCard)
+
+    private static final int VOLUME_ROWS = 5;
+    private static final String VOLUME_COLUMNS = "id,status,args,result,created_at,updated_at";
+
+    /**
+     * The newest set_volume orders of this grandparent, newest first. When none of them is done,
+     * the newest done one is appended too, so the card always knows the last level put.
+     */
+    static void loadVolumeOrders(Creds creds, String elderId, Done<List<Order>> done) {
+        NET.execute(() -> {
+            String base = "elder_commands?elder_id=eq." + CloudClient.enc(elderId) + "&kind=eq." + VolumeArgs.KIND;
+            CloudClient.Response r = get(creds, base + "&order=created_at.desc&limit=" + VOLUME_ROWS
+                    + "&select=" + VOLUME_COLUMNS);
+            if (!r.ok()) {
+                String error = reason(r);
+                MAIN.post(() -> done.done(null, error));
+                return;
+            }
+            List<Order> out = volumeRows(r.rows());
+            if (out.size() == VOLUME_ROWS && !hasDone(out)) {
+                CloudClient.Response last = get(creds, base + "&status=eq.done&order=created_at.desc&limit=1"
+                        + "&select=" + VOLUME_COLUMNS);
+                if (!last.ok()) {
+                    // Without it the card would claim «nunca se ha cambiado»: report it as not checked.
+                    String error = reason(last);
+                    MAIN.post(() -> done.done(null, error));
+                    return;
+                }
+                out.addAll(volumeRows(last.rows()));
+            }
+            MAIN.post(() -> done.done(out, null));
+        });
+    }
+
+    /** One order by id (the volume card follows the one it sent). done gets null when it is gone. */
+    static void loadOrder(Creds creds, String orderId, Done<Order> done) {
+        NET.execute(() -> {
+            CloudClient.Response r = get(creds, "elder_commands?id=eq." + CloudClient.enc(orderId)
+                    + "&select=" + VOLUME_COLUMNS);
+            String error = r.ok() ? null : reason(r);
+            List<Order> rows = r.ok() ? volumeRows(r.rows()) : new ArrayList<>();
+            Order o = rows.isEmpty() ? null : rows.get(0);
+            MAIN.post(() -> done.done(o, error));
+        });
+    }
+
+    private static List<Order> volumeRows(JSONArray rows) {
+        List<Order> out = new ArrayList<>();
+        for (int i = 0; i < rows.length(); i++) {
+            Order o = parseOrder(CloudClient.Response.row(rows, i));
+            o.kind = VolumeArgs.KIND;
+            out.add(o);
+        }
+        return out;
+    }
+
+    private static boolean hasDone(List<Order> orders) {
+        for (Order o : orders) if ("done".equals(o.status)) return true;
+        return false;
     }
 
     private static String str(JSONObject o, String k) {
@@ -277,9 +344,15 @@ final class RemoteCloud {
         return CloudClient.request(creds.url, creds.key, "GET", path, null, null);
     }
 
+    /** The cloud refuses an order kind it does not know yet (CHECK of elder_commands.kind). */
+    static final String NEEDS_CLOUD_UPDATE = "La nube de la familia aún no tiene esta función. Hay que actualizarla.";
+
     /** Friendly Spanish reason for a failed PostgREST call. */
     static String reason(CloudClient.Response r) {
         if (r.error != null) return capitalize(r.error);
+        if (r.status == 400 && (r.body.contains("\"23514\"") || r.body.contains("check constraint"))) {
+            return NEEDS_CLOUD_UPDATE;
+        }
         if (r.status == 401 || r.status == 403) return "Sin permiso en la nube (HTTP " + r.status + ").";
         if (r.status == 404 || r.body.contains("PGRST205")) {
             return "Falta la tabla en la nube: ejecuta las migraciones de backend/supabase/migrations.";

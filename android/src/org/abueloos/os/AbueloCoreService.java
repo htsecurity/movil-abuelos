@@ -20,6 +20,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -33,8 +34,9 @@ import java.util.Locale;
 
 /**
  * Unified background guardian:
- * 1. Keeps ringer, call, notification & alarm at 100% (unless in Church/Clinic geofence or 1h quiet mode,
- *    where it switches to Vibrate and automatically restores 100% once they leave!).
+ * 1. Keeps ringer, call, media & notification volume at or above the family's level (100% unless the
+ *    family set another with a set_volume order) and the alarm always at 100% (unless in Church/Clinic
+ *    geofence or 1h quiet mode, where it switches to Vibrate and restores those levels once they leave).
  * 2. Enforces minimum screen brightness >= 45% (115/255) so screen never looks "dead/black".
  * 3. Records invisible "Buenos días" morning check-in when elder first touches the phone.
  * 4. Periodically syncs contacts, reminders, geofences & GPS/battery telemetry with Supabase.
@@ -47,17 +49,35 @@ public final class AbueloCoreService extends Service {
     private static final long TICK_MS = 30_000L;
     private static final long SYNC_INTERVAL_MS = 180_000L; // 3 min
 
-    private static final int[] LOUD_STREAMS = {
-            AudioManager.STREAM_RING,
-            AudioManager.STREAM_NOTIFICATION,
-            AudioManager.STREAM_ALARM,
-            AudioManager.STREAM_VOICE_CALL,
-            AudioManager.STREAM_MUSIC,
-            AudioManager.STREAM_SYSTEM,
-            AudioManager.STREAM_DTMF
-    };
+    /**
+     * Medicine reminders (alarm): always at the top, whatever the family's levels.
+     * «Timbre y avisos» (ring): follows the family's ring level, never at 0 (0 flips the ringer mode).
+     * «Llamadas» (call): what she hears during a phone call.
+     * «Radio y voz» (media): the radio, the phone's voice and videos.
+     */
+    private static final VolumeLevels.Groups VOLUME_GROUPS = new VolumeLevels.Groups(
+            new int[] {AudioManager.STREAM_ALARM},
+            new int[] {AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION,
+                    AudioManager.STREAM_SYSTEM, AudioManager.STREAM_DTMF},
+            new int[] {AudioManager.STREAM_VOICE_CALL},
+            new int[] {AudioManager.STREAM_MUSIC});
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /**
+     * The service's own volume checks (tick, broadcasts, settings changes, starts) run here, off
+     * the main thread: each is ~25 calls into system services, and a slow phone kept the main
+     * thread busy long enough for Android to report the launcher as not responding. Created in
+     * onCreate right after startInForeground, before the receiver, observer and tick that ask
+     * for checks are registered; other classes still call enforceSafeState directly.
+     */
+    private HandlerThread safeStateThread;
+    private CoalescedRunner safeStateRunner;
+    /**
+     * Process-wide: stream limits are read once (StreamLimitCache), not on every check. The call
+     * stream's min is read live: newer Android may move it while a Bluetooth call device comes and
+     * goes (AOSP main, not checked on Android 9-15).
+     */
+    private static final StreamLimitCache STREAM_LIMITS = new StreamLimitCache(AudioManager.STREAM_VOICE_CALL);
     /** Battery voice and the charger photo frame (registered here, not in the manifest). */
     private final PowerWatcher power = new PowerWatcher();
     private long lastCloudSyncAt = 0L;
@@ -98,7 +118,7 @@ public final class AbueloCoreService extends Service {
     private final Runnable periodicTick = new Runnable() {
         @Override
         public void run() {
-            enforceSafeState("tick");
+            requestSafeState();
             ensureLocationUpdates();
             checkGeofencesAndSync();
             // Keeps the family gate's lock current while nobody looks at the gate: an expired
@@ -112,7 +132,7 @@ public final class AbueloCoreService extends Service {
             new android.database.ContentObserver(new Handler(Looper.getMainLooper())) {
                 @Override
                 public void onChange(boolean selfChange) {
-                    enforceSafeState("settings_observer");
+                    requestSafeState();
                 }
             };
 
@@ -124,7 +144,7 @@ public final class AbueloCoreService extends Service {
                 String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
                 AbueloStore.recordMorningActivity(context, today);
             }
-            enforceSafeState(intent.getAction());
+            requestSafeState();
         }
     };
 
@@ -152,8 +172,17 @@ public final class AbueloCoreService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        startInForeground();
-        AbueloDeviceAdminReceiver.applyPoliciesIfOwner(this);
+        startInForeground(); // first: Android's deadline after startForegroundService is strict
+        safeStateThread = new HandlerThread("abuelo-safe-state");
+        safeStateThread.start();
+        final Handler safeStateHandler = new Handler(safeStateThread.getLooper());
+        safeStateRunner = new CoalescedRunner(safeStateHandler::post, this::runSafeState);
+        // Off the main thread and off the safe-state thread: each setPermissionGrantState waits for
+        // the permission controller (up to 20 s a call on Android 13+), which made «executing
+        // service» ANRs at start-up. Nothing below needs the grants at once: location is retried
+        // every tick, and Home sets the kiosk itself before startLockTask.
+        final Context app = getApplicationContext();
+        new Thread(() -> AbueloDeviceAdminReceiver.applyPoliciesIfOwner(app), "abuelo-policies").start();
 
         IntentFilter f = new IntentFilter();
         f.addAction("android.media.VOLUME_CHANGED_ACTION");
@@ -170,6 +199,7 @@ public final class AbueloCoreService extends Service {
 
         handler.post(periodicTick); // its first run starts location updates (see ensureLocationUpdates)
         RemoteOrders.startPolling(this);
+        WebCalls.watchFromService(this); // the browser's 2-minute window after any call
     }
 
     private static final long FIX_INTERVAL_MS = 10 * 60_000L;
@@ -221,7 +251,7 @@ public final class AbueloCoreService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        enforceSafeState("start");
+        requestSafeState();
         if (intent != null && ACTION_SYNC_NOW.equals(intent.getAction())) {
             startInForeground(); // answers this startForegroundService call even if already running
             lastCloudSyncAt = 0L;
@@ -234,6 +264,7 @@ public final class AbueloCoreService extends Service {
     public void onDestroy() {
         handler.removeCallbacks(periodicTick);
         RemoteOrders.stopPolling();
+        WebCalls.stopWatching(this);
         try {
             LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
             if (lm != null) lm.removeUpdates(fixListener);
@@ -245,6 +276,8 @@ public final class AbueloCoreService extends Service {
         try {
             getContentResolver().unregisterContentObserver(settingsVolumeGuard);
         } catch (RuntimeException ignored) {}
+        safeStateRunner.shutdown(); // later requests are dropped; a check in progress finishes
+        safeStateThread.quitSafely();
         super.onDestroy();
     }
 
@@ -306,29 +339,7 @@ public final class AbueloCoreService extends Service {
         }
 
         // 2. Volume or Automatic Church/Doctor Vibration Mode
-        if (audio != null) {
-            if (AbueloStore.isTemporaryQuietActive(c)) {
-                if (audio.getRingerMode() != AudioManager.RINGER_MODE_VIBRATE) {
-                    try {
-                        audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
-                    } catch (RuntimeException ignored) {}
-                }
-            } else {
-                if (audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
-                    try {
-                        audio.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
-                    } catch (RuntimeException ignored) {}
-                }
-                for (int stream : LOUD_STREAMS) {
-                    int max = audio.getStreamMaxVolume(stream);
-                    if (audio.getStreamVolume(stream) < max) {
-                        try {
-                            audio.setStreamVolume(stream, max, 0);
-                        } catch (RuntimeException ignored) {}
-                    }
-                }
-            }
-        }
+        if (audio != null) enforceSound(c, audio);
 
         // 3. Minimum Screen Brightness Floor (>= 45%) so screen never goes dark
         if (Settings.System.canWrite(c)) {
@@ -343,8 +354,96 @@ public final class AbueloCoreService extends Service {
         }
     }
 
-    private void enforceSafeState(String reason) {
-        enforceSafeState(this, reason);
+    /**
+     * Quiet mode read, ringer mode and volume levels as one locked step. The service checks on its
+     * own thread while the family toggle, calls, reminders and remote orders check on theirs: without
+     * the lock a check that read «not quiet» just before the toggle could set the ringer back to
+     * normal after the toggle's own check set vibrate. Any check that starts after the toggle is
+     * stored now sees it, and an older check always finishes first.
+     */
+    private static void enforceSound(Context c, AudioManager audio) {
+        synchronized (RemoteStore.VOLUME_LOCK) {
+            if (AbueloStore.isTemporaryQuietActive(c)) {
+                if (audio.getRingerMode() != AudioManager.RINGER_MODE_VIBRATE) {
+                    try {
+                        audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
+                    } catch (RuntimeException ignored) {}
+                }
+            } else {
+                if (audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
+                    try {
+                        audio.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+                    } catch (RuntimeException ignored) {}
+                }
+                enforceVolumeLevels(c, audio);
+            }
+        }
+    }
+
+    /**
+     * Asks for one check on the service's own thread; a burst (its own volume sets fire the
+     * receiver and the settings observer again) folds into one run, and a request during a run
+     * gets exactly one more (CoalescedRunner).
+     */
+    private void requestSafeState() {
+        safeStateRunner.request();
+    }
+
+    /** One background check. Caught here: an uncaught throw on this thread would kill the launcher. */
+    private void runSafeState() {
+        try {
+            enforceSafeState(this, "service");
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Safe state check failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Family levels as a minimum (docs/REMOTE_ORDERS.md §3, set_volume): right after a new order
+     * each group is set exactly to its level once; otherwise a stream is only raised when it is
+     * below its level, so the elder may turn it up but never below the family's level. Runs on
+     * the service's own thread, the main thread and the remote-orders worker, so read-apply-clear
+     * is one locked step (re-entered from enforceSound, which already holds the lock).
+     */
+    private static void enforceVolumeLevels(Context c, AudioManager audio) {
+        synchronized (RemoteStore.VOLUME_LOCK) {
+            VolumeLevels levels = RemoteStore.volumeLevels(c);
+            boolean exact = RemoteStore.volumeApplyPending(c);
+            VolumeLevels.enforce(STREAM_LIMITS.over(new AndroidStreams(audio)), VOLUME_GROUPS, levels, exact);
+            // Cleared even if a stream refused: a flag left set would undo her own raise every tick.
+            if (exact) RemoteStore.clearVolumeApplyPending(c);
+        }
+    }
+
+    /** VolumeLevels.Streams on the real AudioManager; min and max go through STREAM_LIMITS. */
+    private static final class AndroidStreams implements VolumeLevels.Streams {
+        private final AudioManager audio;
+
+        AndroidStreams(AudioManager audio) {
+            this.audio = audio;
+        }
+
+        /** Lowest index Android allows for the stream (API 28+). Throws when it cannot say:
+         *  StreamLimitCache then uses 0 for this check and does not keep it. */
+        @Override public int min(int stream) {
+            return audio.getStreamMinVolume(stream);
+        }
+
+        @Override public int max(int stream) {
+            return audio.getStreamMaxVolume(stream);
+        }
+
+        @Override public int get(int stream) {
+            return audio.getStreamVolume(stream);
+        }
+
+        @Override public void set(int stream, int index) {
+            audio.setStreamVolume(stream, index, 0);
+        }
+
+        @Override public void failed(int stream, RuntimeException e) {
+            Log.w(TAG, "Volume not set for stream " + stream + ": " + e.getClass().getSimpleName());
+        }
     }
 
     @SuppressLint("MissingPermission")

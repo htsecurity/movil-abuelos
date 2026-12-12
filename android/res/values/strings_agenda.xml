@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Her agenda (docs/AGENDA.md): the card on the Aviso screen. Every name starts with agenda_. -->
+<resources>
+    <string name="agenda_place">Lugar: %1$s</string>
+</resources>

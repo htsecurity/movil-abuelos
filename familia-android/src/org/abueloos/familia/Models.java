@@ -315,6 +315,17 @@ final class Models {
             return r;
         }
 
+        /**
+         * A new row for the same medicine at another time (several times a day, «Copiar a otra
+         * hora»): new id, not confirmed yet, no box photo of its own until one is set for it.
+         */
+        Reminder newRowAt(String otherTimeHm) {
+            Reminder r = new Reminder();
+            r.elderId = elderId; r.timeHm = otherTimeHm; r.title = title;
+            r.isFastingAlert = isFastingAlert;
+            return r;
+        }
+
         /** Body sent to the cloud (POST elder_reminders?on_conflict=id). */
         JSONObject payload() throws JSONException {
             JSONObject o = new JSONObject();
@@ -419,6 +430,8 @@ final class Models {
         static final int LOCAL = 0;   // no cloud configured: stays on this device
         static final int SENT = 1;    // the cloud accepted it
         static final int FAILED = 2;  // the cloud refused it or did not answer
+        /** The cloud judged this row and said no (agenda events): sending it again would fail the same way. */
+        static final int REFUSED = 3;
 
         final int kind;
         /** Spanish reason for FAILED, ending with a period. "" otherwise. */
@@ -436,8 +449,17 @@ final class Models {
             return new Outcome(FAILED, why);
         }
 
+        static Outcome refused(String why) {
+            return new Outcome(REFUSED, why);
+        }
+
+        /** FAILED or REFUSED. */
         boolean isFailed() {
-            return kind == FAILED;
+            return kind == FAILED || kind == REFUSED;
+        }
+
+        boolean isRefused() {
+            return kind == REFUSED;
         }
     }
 

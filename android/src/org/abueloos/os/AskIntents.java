@@ -18,7 +18,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 final class AskIntents {
 
     enum Kind {
-        HELP, WHERE, CALL, CALL_WHO, TORCH_ON, TORCH_OFF, REPEAT, MEDS, MESSAGES, WEATHER, NEWS,
+        HELP, WHERE, CALL, CALL_WHO, TORCH_ON, TORCH_OFF, REPEAT, MEDS, MESSAGES, AGENDA, WEATHER, NEWS,
         SUMMARY, TIME_AND_DATE, TIME, DATE, BATTERY, RADIO, CAPABILITIES, THANKS, GREETING, UNKNOWN
     }
 
@@ -35,16 +35,37 @@ final class AskIntents {
         }
     }
 
-    /** What was understood: the kind, the contact for CALL (index, -1 otherwise) and "tomorrow" for WEATHER. */
+    /** The part of a day asked about («esta tarde», «mañana por la noche»); PART_NONE for the whole day. */
+    static final int PART_NONE = 0;
+    static final int PART_MORNING = 1;
+    static final int PART_AFTERNOON = 2;
+    static final int PART_NIGHT = 3;
+
+    /**
+     * What was understood: the kind, the contact for CALL (index, -1 otherwise), "tomorrow" for
+     * WEATHER and AGENDA, and for AGENDA the day asked about: dayAhead (0 today, 1 tomorrow, 2 the
+     * day after; -1 none) or weekday (1 Monday … 7 Sunday; 0 none), and the part of that day
+     * (PART_*). Neither day: the coming week, whatever part was said.
+     */
     static final class Match {
         final Kind kind;
         final int contactIndex;
         final boolean tomorrow;
+        final int dayAhead;
+        final int weekday;
+        final int part;
 
         Match(Kind kind, int contactIndex, boolean tomorrow) {
+            this(kind, contactIndex, tomorrow, tomorrow ? 1 : -1, 0, PART_NONE);
+        }
+
+        Match(Kind kind, int contactIndex, boolean tomorrow, int dayAhead, int weekday, int part) {
             this.kind = kind;
             this.contactIndex = contactIndex;
             this.tomorrow = tomorrow;
+            this.dayAhead = dayAhead;
+            this.weekday = weekday;
+            this.part = part;
         }
     }
 
@@ -151,6 +172,7 @@ final class AskIntents {
                 "que pasa en el mundo", "que pasa en espana")) {
             return simple(Kind.NEWS);
         }
+        if (isAgenda(w)) return new Match(Kind.AGENDA, -1, dayAhead(w) == 1, dayAhead(w), weekday(w), partOfDay(w));
         if (hasAny(w, "buenos dias", "buenas tardes", "buenas noches", "resumen", "que tengo hoy", "que hay hoy",
                 "que toca hoy", "como va el dia", "mi dia", "que hago hoy")) {
             return simple(Kind.SUMMARY);
@@ -207,9 +229,105 @@ final class AskIntents {
                 "al tiempo", "tiempo libre");
     }
 
-    /** "mañana" as the day after, not "esta mañana" / "por la mañana". */
+    private static final String[] WEEKDAYS = {"lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"};
+
+    /** Who or what she may have an appointment with: «¿tengo médico mañana?». */
+    private static final String[] APPOINTMENTS = {
+            "medico", "medica", "doctor", "doctora", "dentista", "analisis", "enfermera", "enfermero", "fisio",
+            "rehabilitacion", "podologo", "podologa", "oculista", "peluqueria", "peluquero", "peluquera", "revision",
+            "misa", "visita"};
+
+    /**
+     * Feeling ill, afraid or alone: never an agenda question, even with «¿qué tengo esta noche?» in it
+     * (PREGUNTAR's fallback answers instead). Not «solo» alone: «¿solo tengo el médico mañana?».
+     */
+    private static final String[] WORRIES = {
+            "fiebre", "miedo", "fatal", "estoy sola", "estoy solo", "estoy mal", "me encuentro mal",
+            "me siento mal", "me siento sola", "me siento solo"};
+
+    /**
+     * Her agenda: «¿qué tengo mañana?», «¿qué tengo para mañana?», «¿qué tengo el jueves?», «¿tengo
+     * médico mañana?», «¿a qué hora tengo el médico?», «¿tengo alguna cita?», «¿qué tengo apuntado?»,
+     * «¿cuándo es el cumpleaños de Pilar?», «¿qué tengo esta tarde?», «¿… mañana por la noche?». Not
+     * «agenda» alone (her phone book is also called that), not «médico» alone, and not «hoy es mi
+     * cumpleaños». Never with the battery, a holiday, pain or another worry (WORRIES)
+     * («¿cuándo tengo que cargar el móvil?», «¿cuándo es la fiesta?», «doctor, tengo mucho dolor»,
+     * «tengo fiebre esta noche, ¿qué hago?»).
+     */
+    private static boolean isAgenda(List<String> w) {
+        if (hasAny(w, "bateria", "carga", "cargar", "cargado", "pila", "fiesta", "festivo", "dolor", "duele*")
+                || hasAny(w, WORRIES)) {
+            return false;
+        }
+        if (hasAny(w, "calendario", "cita", "citas", "apuntado", "apuntada", "apuntados", "apuntadas",
+                "a que hora tengo", "a que hora es el", "a que hora es la", "cuando tengo", "cuando es el",
+                "cuando es la")) {
+            return true;
+        }
+        if (hasPhrase(w, "cumpleanos")) return !hasPhrase(w, "mi cumpleanos") || hasAny(w, "cuando", "cuantos");
+        // «¿Qué tengo hoy?» alone stays the day's summary; «esta tarde», «hoy por la noche» are her agenda.
+        boolean someDay = dayAhead(w) >= 1 || weekday(w) > 0 || hasAny(w, "esta semana", "la semana")
+                || (dayAhead(w) == 0 && partsSaid(w) != 0);
+        if (someDay && hasAny(w, "que tengo", "tengo algo", "que hay", "que toca", "que hago", "que tengo que hacer")) {
+            return true;
+        }
+        return hasPhrase(w, "tengo") && hasAny(w, APPOINTMENTS);
+    }
+
+    /**
+     * 0 for «hoy» (and «esta mañana», «esta tarde», «esta noche»), 1 for «mañana» as the day after (also «mañana por la mañana», but not «esta
+     * mañana» or «por la mañana» alone), 2 for «pasado mañana»; -1 when no day is said.
+     */
+    static int dayAhead(List<String> w) {
+        if (hasPhrase(w, "pasado manana")) return 2;
+        for (int i = 0; i < w.size(); i++) {
+            if (!"manana".equals(w.get(i))) continue;
+            String before = i > 0 ? w.get(i - 1) : "";
+            if (!"la".equals(before) && !"esta".equals(before) && !"pasado".equals(before)) return 1;
+        }
+        return hasAny(w, "hoy", "esta manana", "esta tarde", "esta noche") ? 0 : -1;
+    }
+
+    /**
+     * The part of the day said, only in its set phrases: «esta / por la / a la / en la» + «mañana /
+     * tarde / noche» («llegar tarde», «se me hace tarde», «toda la noche», «a las diez de la noche» and
+     * «buenas tardes» are no part). PART_NONE, the whole day, when none or more than one is said («esta mañana y esta
+     * tarde»), or when today and another day are both said («esta noche y mañana»): when unsure, the
+     * whole day, so nothing booked is ever left out.
+     */
+    static int partOfDay(List<String> w) {
+        boolean today = hasAny(w, "hoy", "esta manana", "esta tarde", "esta noche");
+        if (today && (dayAhead(w) >= 1 || weekday(w) > 0)) return PART_NONE;
+        switch (partsSaid(w)) {
+            case 1: return PART_MORNING;
+            case 2: return PART_AFTERNOON;
+            case 4: return PART_NIGHT;
+            default: return PART_NONE;
+        }
+    }
+
+    /** Not «de la»: «me acuesto a las diez de la noche» or «a las siete de la mañana» is a clock time. */
+    private static final String[] PART_LEADS = {"esta", "por la", "a la", "en la"};
+    private static final String[] PART_WORDS = {"manana", "tarde", "noche"};
+
+    /** Bits of the parts said in their set phrases: 1 morning, 2 afternoon, 4 night. */
+    private static int partsSaid(List<String> w) {
+        int bits = 0;
+        for (int p = 0; p < PART_WORDS.length; p++) {
+            for (String lead : PART_LEADS) if (hasPhrase(w, lead + " " + PART_WORDS[p])) bits |= 1 << p;
+        }
+        return bits;
+    }
+
+    /** 1 (Monday) … 7 (Sunday) when a day of the week is said, else 0. */
+    static int weekday(List<String> w) {
+        for (int i = 0; i < WEEKDAYS.length; i++) if (hasPhrase(w, WEEKDAYS[i])) return i + 1;
+        return 0;
+    }
+
+    /** "mañana" as the day after, not "esta mañana" / "por la mañana" (see dayAhead). */
     private static boolean isTomorrow(List<String> w) {
-        return hasPhrase(w, "manana") && !hasAny(w, "esta manana", "la manana", "por la manana");
+        return dayAhead(w) == 1;
     }
 
     // ---- Who to call ----

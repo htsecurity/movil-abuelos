@@ -15,6 +15,7 @@ struct RemoteKind: RawRepresentable, Hashable, Codable {
     static let addButton = RemoteKind(rawValue: "add_button")
     static let removeButton = RemoteKind(rawValue: "remove_button")
     static let refreshApps = RemoteKind(rawValue: "refresh_apps")
+    static let setVolume = RemoteKind(rawValue: VolumeArgs.kind)
 
     /// Short Spanish description for "Últimas órdenes".
     var title: String {
@@ -25,6 +26,7 @@ struct RemoteKind: RawRepresentable, Hashable, Codable {
         case .addButton: return "Poner botón"
         case .removeButton: return "Quitar botón"
         case .refreshApps: return "Actualizar lista"
+        case .setVolume: return "Volumen"
         default: break
         }
         return rawValue

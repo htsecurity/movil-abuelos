@@ -292,6 +292,7 @@ final class RemoteAppsList {
             case "hide_app": return "Ocultar " + app;
             case "show_app": return "Mostrar " + app;
             case "refresh_apps": return "Actualizar la lista de apps";
+            case VolumeArgs.KIND: return "Volumen";
             default: break;
         }
         return "Orden: " + o.kind;

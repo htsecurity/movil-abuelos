@@ -34,6 +34,9 @@ import java.util.regex.Pattern;
  *   from an unknown number after 12 h, and any notice 2 h after she has opened it. Expired
  *   notices leave her screens but stay in a 7-day history for the family (D27).
  * - On arrival: a soft chime, the screen wakes and the voice says who it is (held during a call).
+ * - Her agenda's notices (KIND_EVENT, docs/AGENDA.md) are cards here too, posted by EventScheduler,
+ *   which also speaks them (EventVoice). They end with their card (never in the history) and are
+ *   never cut by the MAX_NOTICES cap.
  */
 public final class NoticeCenter {
     private static final String TAG = "AbueloNotices";
@@ -76,6 +79,8 @@ public final class NoticeCenter {
 
     public static final int KIND_MISSED_CALL = 1;
     public static final int KIND_SMS = 2;
+    /** A notice of her agenda: senderName = title, body = place, id = EventRules card id. */
+    public static final int KIND_EVENT = 3;
 
     /** Matches URLs / shortlinks commonly used in Spanish smishing campaigns (bank/parcel/traffic scams). */
     private static final Pattern SUSPICIOUS_URL = Pattern.compile(
@@ -110,6 +115,10 @@ public final class NoticeCenter {
         public final long seenAtMs;
         /** When it expired (history entries only, 0 otherwise). */
         public final long expiredAtMs;
+        /** KIND_EVENT only: the occurrence (yyyy-MM-dd), its time (HH:MM, "" = all day), the card's end. */
+        public final String eventDate;
+        public final String eventTime;
+        public final long untilMs;
 
         /** Arrival time = timestampMs (items stored before arrivedAtMs existed). */
         public NoticeItem(String id, int kind, String senderName, String phone, String body,
@@ -119,6 +128,13 @@ public final class NoticeCenter {
 
         public NoticeItem(String id, int kind, String senderName, String phone, String body, long timestampMs,
                           long arrivedAtMs, int count, boolean known, long seenAtMs, long expiredAtMs) {
+            this(id, kind, senderName, phone, body, timestampMs, arrivedAtMs, count, known, seenAtMs, expiredAtMs,
+                    "", "", 0L);
+        }
+
+        public NoticeItem(String id, int kind, String senderName, String phone, String body, long timestampMs,
+                          long arrivedAtMs, int count, boolean known, long seenAtMs, long expiredAtMs,
+                          String eventDate, String eventTime, long untilMs) {
             this.id = id == null ? "" : id;
             this.kind = kind;
             this.senderName = senderName == null ? "" : senderName;
@@ -130,6 +146,13 @@ public final class NoticeCenter {
             this.known = known;
             this.seenAtMs = Math.max(0L, seenAtMs);
             this.expiredAtMs = Math.max(0L, expiredAtMs);
+            this.eventDate = eventDate == null ? "" : eventDate;
+            this.eventTime = eventTime == null ? "" : eventTime;
+            this.untilMs = untilMs;
+        }
+
+        public boolean isEvent() {
+            return kind == KIND_EVENT;
         }
 
         public boolean isMissedCall() {
@@ -147,6 +170,7 @@ public final class NoticeCenter {
         }
 
         public long expiresAtMs() {
+            if (isEvent()) return EventRules.cardEndMs(untilMs, seenAtMs);
             return expiryOf(kind, known, arrivedAtMs, seenAtMs);
         }
 
@@ -156,12 +180,12 @@ public final class NoticeCenter {
 
         NoticeItem withSeen(long seenAt) {
             return new NoticeItem(id, kind, senderName, phone, body, timestampMs, arrivedAtMs, count, known,
-                    seenAt, expiredAtMs);
+                    seenAt, expiredAtMs, eventDate, eventTime, untilMs);
         }
 
         NoticeItem withExpired(long expiredAt) {
             return new NoticeItem(id, kind, senderName, phone, body, timestampMs, arrivedAtMs, count, known,
-                    seenAtMs, expiredAt);
+                    seenAtMs, expiredAt, eventDate, eventTime, untilMs);
         }
     }
 
@@ -194,18 +218,21 @@ public final class NoticeCenter {
         synchronized (NoticeCenter.class) {
             long now = System.currentTimeMillis();
             List<NoticeItem> expired = new ArrayList<>();
+            boolean eventGone = false;
             for (NoticeItem it : loadList(c, KEY_ITEMS)) {
-                if (now >= it.expiresAtMs()) {
+                if (now >= it.expiresAtMs() && it.isEvent()) {
+                    eventGone = true; // an agenda card just ends: the family sees it in the agenda acks
+                } else if (now >= it.expiresAtMs()) {
                     expired.add(it.withExpired(now));
                 } else {
                     live.add(it);
                 }
             }
-            changed = !expired.isEmpty();
+            changed = !expired.isEmpty() || eventGone;
             if (changed) {
                 saveList(c, KEY_ITEMS, live);
-                addToHistory(c, expired, now);
-                Log.i(TAG, expired.size() + " notice(s) expired");
+                if (!expired.isEmpty()) addToHistory(c, expired, now);
+                Log.i(TAG, expired.size() + " notice(s) expired" + (eventGone ? ", agenda card ended" : ""));
             }
         }
         scheduleExpiryCheck(c, live);
@@ -236,6 +263,7 @@ public final class NoticeCenter {
 
     /** What the screens show as the sender: the contact's first name, the number 3-3-3, or the SMS sender text. */
     public static String senderLabel(Context c, NoticeItem item) {
+        if (item.isEvent()) return item.senderName; // the title, exactly as the family signed it
         AbueloStore.ContactItem contact = AbueloStore.findContactByNumber(c, item.phone);
         if (contact != null) return titleCase(shortFamilyName(contact.name));
         return labelWithoutContact(item);
@@ -255,6 +283,7 @@ public final class NoticeCenter {
 
     /** True when the sender is not one of her contacts now (a contact added later counts as known). */
     public static boolean isUnknownSender(Context c, NoticeItem item) {
+        if (item.isEvent()) return false;
         return AbueloStore.findContactByNumber(c, item.phone) == null && !item.known;
     }
 
@@ -420,24 +449,86 @@ public final class NoticeCenter {
         announceArrival(c, stored);
     }
 
-    /** She has seen this notice on the Aviso screen: from now on it expires within SEEN_LIFETIME_MS. */
+    /**
+     * She has seen this notice on the Aviso screen: from now on it expires within SEEN_LIFETIME_MS
+     * (an agenda card within EventRules.SEEN_CARD_MIN, and its voice stops).
+     */
     public static void markSeen(Context c, String id) {
         if (id == null || id.isEmpty()) return;
         List<NoticeItem> live;
+        boolean event = false;
+        long now = System.currentTimeMillis();
         synchronized (NoticeCenter.class) {
             List<NoticeItem> list = loadList(c, KEY_ITEMS);
             boolean changed = false;
             for (int i = 0; i < list.size(); i++) {
                 NoticeItem it = list.get(i);
                 if (id.equals(it.id) && it.seenAtMs == 0L) {
-                    list.set(i, it.withSeen(System.currentTimeMillis()));
+                    list.set(i, it.withSeen(now));
                     changed = true;
+                    event |= it.isEvent();
                 }
             }
             if (changed) saveList(c, KEY_ITEMS, list);
             live = list;
         }
+        if (event) EventStore.noteSeen(c, id, now);
         scheduleExpiryCheck(c, live);
+    }
+
+    // --- her agenda's cards (EventScheduler) --------------------------------------------------
+
+    /** Puts an agenda card on her screens, or replaces the one of the same occurrence (unseen again). */
+    static void postEvent(Context c, NoticeItem item) {
+        List<NoticeItem> live;
+        synchronized (NoticeCenter.class) {
+            List<NoticeItem> list = loadList(c, KEY_ITEMS);
+            list.removeIf(it -> it.id.equals(item.id));
+            list.add(0, item);
+            trimAndSave(c, list);
+            live = loadList(c, KEY_ITEMS);
+        }
+        scheduleExpiryCheck(c, live);
+        notifyChanged(c);
+    }
+
+    /** New title, place, time or end of agenda cards already shown (the family edited the event). */
+    static void updateEvents(Context c, List<NoticeItem> changed) {
+        if (changed.isEmpty()) return;
+        List<NoticeItem> live;
+        synchronized (NoticeCenter.class) {
+            List<NoticeItem> list = loadList(c, KEY_ITEMS);
+            for (NoticeItem n : changed) {
+                for (int i = 0; i < list.size(); i++) {
+                    if (list.get(i).id.equals(n.id)) list.set(i, n);
+                }
+            }
+            saveList(c, KEY_ITEMS, list);
+            live = list;
+        }
+        scheduleExpiryCheck(c, live);
+        notifyChanged(c);
+    }
+
+    /** Removes these agenda cards (event deleted, moved or no longer verified). */
+    static void removeEvents(Context c, java.util.Collection<String> ids) {
+        if (ids.isEmpty()) return;
+        boolean removed;
+        synchronized (NoticeCenter.class) {
+            List<NoticeItem> list = loadList(c, KEY_ITEMS);
+            removed = list.removeIf(it -> it.isEvent() && ids.contains(it.id));
+            if (removed) saveList(c, KEY_ITEMS, list);
+        }
+        if (removed) notifyChanged(c);
+    }
+
+    /** The agenda cards stored now (ended ones included until pendingNotices drops them). */
+    static List<NoticeItem> eventItems(Context c) {
+        List<NoticeItem> out = new ArrayList<>();
+        synchronized (NoticeCenter.class) {
+            for (NoticeItem it : loadList(c, KEY_ITEMS)) if (it.isEvent()) out.add(it);
+        }
+        return out;
     }
 
     /** Automatically clears missed-call notices when the elder calls that person back or talks to them. */
@@ -564,7 +655,10 @@ public final class NoticeCenter {
                         o.optInt("count", 1),
                         known,
                         o.optLong("seenAtMs", 0L),
-                        o.optLong("expiredAtMs", 0L)));
+                        o.optLong("expiredAtMs", 0L),
+                        o.optString("eventDate", ""),
+                        o.optString("eventTime", ""),
+                        o.optLong("untilMs", 0L)));
             }
         } catch (JSONException e) {
             Log.w(TAG, "notice list unreadable, starting empty", e);
@@ -588,6 +682,11 @@ public final class NoticeCenter {
                 o.put("known", it.known);
                 o.put("seenAtMs", it.seenAtMs);
                 o.put("expiredAtMs", it.expiredAtMs);
+                if (it.isEvent()) {
+                    o.put("eventDate", it.eventDate);
+                    o.put("eventTime", it.eventTime);
+                    o.put("untilMs", it.untilMs);
+                }
                 arr.put(o);
             } catch (JSONException e) {
                 Log.w(TAG, "notice not saved", e);
@@ -596,20 +695,29 @@ public final class NoticeCenter {
         prefs(c).edit().putString(key, arr.toString()).apply();
     }
 
-    /** Keeps the newest MAX_NOTICES; any older one goes to the history instead of being lost. */
+    /**
+     * Keeps the newest MAX_NOTICES calls and messages; any older one goes to the history instead of
+     * being lost. Agenda cards are not counted: they end on their own within hours.
+     */
     private static void trimAndSave(Context c, List<NoticeItem> list) {
-        List<NoticeItem> kept = new ArrayList<>(list.subList(0, Math.min(list.size(), MAX_NOTICES)));
-        if (list.size() > MAX_NOTICES) {
-            long now = System.currentTimeMillis();
-            List<NoticeItem> overflow = new ArrayList<>();
-            for (NoticeItem it : list.subList(MAX_NOTICES, list.size())) overflow.add(it.withExpired(now));
-            addToHistory(c, overflow, now);
+        List<NoticeItem> kept = new ArrayList<>();
+        List<NoticeItem> overflow = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        int others = 0;
+        for (NoticeItem it : list) {
+            if (it.isEvent() || others++ < MAX_NOTICES) {
+                kept.add(it);
+            } else {
+                overflow.add(it.withExpired(now));
+            }
         }
+        if (!overflow.isEmpty()) addToHistory(c, overflow, now);
         saveList(c, KEY_ITEMS, kept);
     }
 
     private static void addToHistory(Context c, List<NoticeItem> expired, long now) {
-        List<NoticeItem> history = new ArrayList<>(expired);
+        List<NoticeItem> history = new ArrayList<>();
+        for (NoticeItem it : expired) if (!it.isEvent()) history.add(it);
         history.addAll(loadList(c, KEY_HISTORY));
         saveList(c, KEY_HISTORY, pruneHistory(history, now));
     }

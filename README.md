@@ -43,7 +43,7 @@ AbueloOS Familia (iPhone o Android) deja a hijos y nietos ver cómo está y camb
 > Video tutorial (Spanish): [install it for free by asking an AI](https://youtu.be/6awlkdtrnnU).
 
 **¿No sabes programar?** Instálalo gratis pidiéndoselo a una IA: [mira el tutorial en vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
-o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia). Novedades de esta versión: [v0.2.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v0.2.0). Esa versión no incluye un APK. La prueba de la que habla esta página se hizo en un emulador.
+o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia). Novedades de esta versión: [v0.3.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v0.3.0). Esa versión no incluye un APK. La prueba de la que habla esta página se hizo en un emulador.
 
 **¿Lo quieres ya preparado?** Si no te apetece montarlo tú, apúntate a la
 [lista de espera del móvil ya preparado](https://htsecurity.github.io/movil-abuelos/#lista). El formulario aún no está
@@ -54,13 +54,34 @@ son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia
 
 ![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
 
+## Novedades de la v0.3.0
+
+- **INTERNET, un navegador sencillo** en su pantalla de inicio (si cabe): busca por voz o escribiendo, con botones grandes
+  para volver, subir y bajar. Bloquea los servidores de anuncios y rastreo más conocidos, no abre webs que se hacen
+  pasar por un banco o un servicio de pago y, durante una llamada y hasta 2 minutos después, no abre la web del banco
+  (si ya la tenía abierta, la deja en blanco). Nadie de fiar te pide abrir el banco por teléfono. En un móvil que
+  ya tenía AbueloOS sale apagado: enciéndelo en su pantalla FAMILIA.
+- **Su agenda**: la familia apunta citas, cumpleaños y visitas, y su móvil le avisa la víspera y el mismo día, en
+  pantalla y en voz alta. En PREGUNTAR puede decir «¿qué tengo esta tarde?», «¿qué tengo mañana?» o «¿tengo alguna
+  cita?». Cada cita va firmada con el código de vinculación: su móvil solo acepta las de su familia, y solo se pueden
+  cambiar o borrar desde la app de la familia.
+- **Volumen a distancia**: desde la app de la familia eliges el volumen mínimo del timbre, de las llamadas y de la
+  radio y la voz. Ella puede subirlo, pero nunca baja de ahí.
+- **Una medicina a varias horas** (hasta 6 al día, con al menos 2 horas entre una toma y otra) y el botón
+  «Copiar a otra hora».
+- **Arreglos de lentitud**: las comprobaciones del volumen, de las llamadas y de los bloqueos del móvil (idioma, modo
+  avión, apps) se hacen ahora en segundo plano, sin frenar la pantalla.
+
 ## Qué hace
 
 **En su móvil (Android, AbueloOS)**
 
 - Pantalla de inicio con 3 caras de la familia (marcación directa) y botones grandes:
-  LLAMAR, WHATSAPP (si está instalado), FOTOS, PREGUNTAR, RADIO, CÁMARA, LUPA y, si la familia los activa,
+  LLAMAR, WHATSAPP (si está instalado), FOTOS, PREGUNTAR, RADIO, CÁMARA, LUPA, INTERNET (si cabe) y, si la familia los activa,
   MI BANCO y URGENCIA (cuenta atrás de 3 s con NO LLAMAR). Si no caben, sale MÁS COSAS con una segunda página.
+- INTERNET: navegador sencillo que bloquea los anuncios más conocidos, rechaza las webs que imitan a un banco y no abre
+  la del banco durante una llamada ni en los 2 minutos siguientes.
+- Su agenda: avisos de citas, cumpleaños y visitas la víspera y el mismo día, y respuestas a «¿qué tengo esta tarde?».
 - PREGUNTAR: asistente por voz sin IA. Responde a la hora, el tiempo, las noticias, la radio, llamar a la familia,
   las medicinas, la linterna, «¿dónde estoy?» y leer los avisos. Si dice que se ha caído, que se encuentra mal,
   que se ha perdido o que le quieren estafar, avisa a la familia.
@@ -78,7 +99,9 @@ son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia
 
 - Batería, si ya ha usado el móvil hoy y, si lo permite, dónde está.
 - Contactos y orden de las caras de marcación rápida.
-- Medicinas con su hora.
+- Medicinas a una o varias horas al día (al menos 2 horas entre tomas) y «Copiar a otra hora».
+- Agenda: citas, cumpleaños y visitas (una vez, cada semana o cada año), firmadas con el código de vinculación.
+- Volumen mínimo de su móvil a distancia: timbre y avisos, llamadas, y radio y voz.
 - Botones de su pantalla (radio, banco, WhatsApp) con vista previa en directo.
 - Llamadas: manos libres, bloqueo de desconocidos, «espera al médico» y palabra secreta contra estafas.
 - Control a distancia: vincular la app con su móvil y, desde ella, abrir, ocultar o mostrar apps,
@@ -322,7 +345,7 @@ así que cualquier comentario o sugerencia es bienvenido: en sus [incidencias](h
 | `familia-android/` | AbueloOS Familia para Android 8 o superior (Java, sin Gradle, igual que `android/`). |
 | `backend/supabase/migrations/` | Esquema de la base de datos (Supabase / Postgres). |
 | `scripts/` | Preparar un móvil por USB (`provision_phone.sh`), conectarlo a la nube (`connect_cloud.sh`) y firmar órdenes de prueba (`remote_order.py`). |
-| `docs/` | La web del proyecto (GitHub Pages) con la lista de espera, el material de promoción y el contrato del control a distancia (`REMOTE_ORDERS.md`). |
+| `docs/` | La web del proyecto (GitHub Pages) con la lista de espera, el material de promoción y el contrato del control a distancia (`REMOTE_ORDERS.md`) y el de su agenda (`AGENDA.md`). |
 | `AGENTS.md` | Los pasos de instalación para un agente de programación (Claude Code, freevibe…). |
 | `backend/waitlist/` | Base de datos de la lista de espera, separada de la de la familia. Ver su `README.md`. |
 
@@ -382,7 +405,8 @@ AbueloOS bloquea el reseteo desde Ajustes. Para quitarlo, ver [Cómo deshacerlo]
 5. Para el control a distancia, vincula la app con su móvil: en su móvil, abre la pantalla FAMILIA (mantén pulsada
    4 segundos la parte derecha de la franja de la hora) y toca «Vincular la app de la familia». Sale un código:
    escríbelo en la app de la familia, en «Apps de su móvil», y pulsa «Vincular».
-   Cómo funciona: [docs/REMOTE_ORDERS.md](docs/REMOTE_ORDERS.md).
+   Cómo funciona: [docs/REMOTE_ORDERS.md](docs/REMOTE_ORDERS.md). La agenda y el volumen a distancia también
+   necesitan este vínculo; la agenda se explica en [docs/AGENDA.md](docs/AGENDA.md).
 
 ⚠️ La migración `002` es para **una sola familia**: quien tenga la clave `anon` puede leer **y cambiar** los datos
 de esa familia: ver la última posición del móvil, cambiar contactos (incluido «descolgar solo»), medicinas, la palabra
@@ -406,6 +430,9 @@ contando qué móviles usáis y qué ves en pantalla (sin pegar la clave, correo
 - El tiempo envía la posición aproximada (la última conocida o la de casa) a MET Norway (api.met.no);
   el crédito CC BY se muestra en la pantalla FAMILIA.
 - Las noticias descargan los titulares de los RSS de El Mundo, ABC y Europa Press.
+- INTERNET busca en DuckDuckGo (html.duckduckgo.com) y cada web que abre se conecta a sus propios servidores.
+  Buscar por voz usa el mismo reconocedor que PREGUNTAR y solo escucha después de tocar el botón.
+  Tiene activada la Navegación segura de Google y no manda estadísticas de uso al fabricante del navegador.
 - «¿Dónde estoy?» usa el Geocoder de Android (en la mayoría de móviles lo resuelve Google, que recibe su posición).
 - Si reconoce una frase sobre una caída, encontrarse mal, haberse perdido o una estafa, solo se envía el tipo de aviso,
   y la base de datos de la familia guarda una frase fija, nunca sus palabras.

@@ -1,0 +1,12 @@
+# Phrases the agenda's family copy must never say (docs/AGENDA.md §4.3, round 4 B-2/B4): each claims
+# who changed a row, what other relatives did, or what her phone will do, which this app cannot verify.
+# AgendaRulesSelfTest scans the agenda sources of both family apps (Agenda*.java, Agenda*.swift) for
+# them. One phrase per line.
+Otro familiar ya
+Otro familiar cambió
+Otro familiar la cambió
+nadie de la familia
+sin firma de la familia
+su móvil no la usa
+borrada de su agenda
+dejará de avisar

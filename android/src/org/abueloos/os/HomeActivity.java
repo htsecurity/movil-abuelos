@@ -466,7 +466,10 @@ public class HomeActivity extends Activity {
             case NOTICE: {
                 if (pending.isEmpty()) return "";
                 NoticeCenter.NoticeItem top = pending.get(0);
-                return top.id + "|" + top.count + "|" + pending.size() + "|" + NoticeCenter.senderLabel(this, top);
+                String when = top.isEvent()
+                        ? EventSayings.kickerOf(top.eventDate, top.eventTime, java.time.ZonedDateTime.now()) : "";
+                return top.id + "|" + top.count + "|" + pending.size() + "|" + NoticeCenter.senderLabel(this, top)
+                        + "|" + when;
             }
             case MAINTENANCE:
                 return "";
@@ -530,7 +533,11 @@ public class HomeActivity extends Activity {
         boolean unknown = NoticeCenter.isUnknownSender(this, top);
         int icon;
         String kind;
-        if (unknown) {
+        if (top.isEvent()) {
+            // Her agenda: «MAÑANA 10:00» over the title.
+            icon = R.drawable.ic_event;
+            kind = EventSayings.kickerOf(top.eventDate, top.eventTime, java.time.ZonedDateTime.now());
+        } else if (unknown) {
             icon = R.drawable.ic_shield;
             kind = getString(R.string.home_notice_unknown);
         } else if (top.isMissedCall()) {

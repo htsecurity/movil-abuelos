@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -43,10 +44,15 @@ public final class MainActivity extends Activity implements FamilyStore.Listener
     static final int TAB_STATUS = 0;
     static final int TAB_CONTACTS = 1;
     static final int TAB_REMINDERS = 2;
-    static final int TAB_PHONE = 3;
+    static final int TAB_AGENDA = 3;
+    static final int TAB_PHONE = 4;
 
-    private static final String[] TAB_TITLES = {"Estado", "Contactos", "Medicinas", "Su móvil"};
-    private static final int[] TAB_ICONS = {R.drawable.ic_heart, R.drawable.ic_group, R.drawable.ic_pill, R.drawable.ic_smartphone};
+    private static final String[] TAB_TITLES = {"Estado", "Contactos", "Medicinas", "Agenda", "Su móvil"};
+    private static final int[] TAB_ICONS = {R.drawable.ic_heart, R.drawable.ic_group, R.drawable.ic_pill,
+            R.drawable.ic_agenda, R.drawable.ic_smartphone};
+    /** Tab labels shrink from 12 sp down to this so five fit at 360 dp with large text (font scale 1.3). */
+    private static final int TAB_LABEL_MIN_SP = 9;
+    private static final int TAB_LABEL_SP = 12;
     private static final long AUTO_REFRESH_MS = 60_000;
     private static final int REQ_PICK_IMAGE = 41;
     private static final int REQ_PICK_IMAGES = 42;
@@ -180,6 +186,7 @@ public final class MainActivity extends Activity implements FamilyStore.Listener
         // An editor left open would keep its "already open" guard set and this activity alive.
         ContactsScreen.closeEditor();
         RemindersScreen.closeEditor();
+        AgendaScreen.closeEditor();
         AlbumSheet.close();
         RemoteSection.closeSheets();
         store.removeListener(this);
@@ -640,12 +647,18 @@ public final class MainActivity extends Activity implements FamilyStore.Listener
             item.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
             ImageView iv = Ui.icon(this, TAB_ICONS[i], color, 24);
             item.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
-            TextView t = Ui.text(this, TAB_TITLES[i], 12, color, sel);
-            t.setPadding(0, Ui.dp(this, 2), 0, 0);
-            t.setSingleLine(true);
+            TextView t = Ui.text(this, TAB_TITLES[i], TAB_LABEL_SP, color, sel);
+            t.setPadding(Ui.dp(this, 1), Ui.dp(this, 2), Ui.dp(this, 1), 0);
+            // maxLines, not setSingleLine: single-line mode scrolls sideways and autosize then never shrinks.
+            t.setMaxLines(1);
+            // At the smallest size a long label (large system font) ends in «…» instead of being cut.
             t.setEllipsize(TextUtils.TruncateAt.END);
             t.setGravity(Gravity.CENTER_HORIZONTAL);
-            item.addView(t);
+            t.setAutoSizeTextTypeUniformWithConfiguration(TAB_LABEL_MIN_SP, TAB_LABEL_SP, 1, TypedValue.COMPLEX_UNIT_SP);
+            // Autosize needs a fixed box: the width of the tab, and the height of one 12 sp line.
+            int lineH = (int) Math.ceil(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TAB_LABEL_SP,
+                    getResources().getDisplayMetrics()) * 1.4f) + t.getPaddingTop();
+            item.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, lineH));
             item.setBackground(Ui.pressable(Color.TRANSPARENT, Ui.dp(this, 12)));
             item.setClickable(true);
             item.setFocusable(true);
@@ -707,6 +720,7 @@ public final class MainActivity extends Activity implements FamilyStore.Listener
         switch (which) {
             case TAB_CONTACTS: return ContactsScreen.build(this);
             case TAB_REMINDERS: return RemindersScreen.build(this);
+            case TAB_AGENDA: return AgendaScreen.build(this);
             case TAB_PHONE: return PhoneScreen.build(this);
             default: return StatusScreen.build(this);
         }

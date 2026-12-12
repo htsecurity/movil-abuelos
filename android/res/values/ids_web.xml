@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- View ids of the browser screen. The field's id says "search", so screen readers and the
+     search-field rules see it as a search box, never a message box. -->
+<resources>
+    <item name="web_search_field" type="id" />
+</resources>

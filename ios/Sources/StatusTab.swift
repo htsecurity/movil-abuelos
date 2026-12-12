@@ -286,7 +286,7 @@ struct QuietPlacesCard: View {
         Card {
             CardHeader(
                 title: "Lugares en silencio",
-                subtitle: "Al llegar, su móvil pasa a vibración. Al salir vuelve a sonar al máximo.",
+                subtitle: "Al llegar, su móvil pasa a vibración. Al salir vuelve a sonar como siempre.",
                 systemImage: "bell.slash.fill",
                 tint: Brand.quiet
             )

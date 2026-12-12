@@ -104,6 +104,8 @@ final class FamilyStore {
     private final Map<String, JSONObject> inFlightElderFields = new HashMap<>();
     private final Map<String, Runnable> elderPushTasks = new HashMap<>();
     private final Map<String, Bitmap> imageCache = new HashMap<>();
+    /** Her agenda (docs/AGENDA.md): its own state, sent and read by refresh(). */
+    private final AgendaStore agenda;
 
     private String supabaseUrl;
     private String supabaseKey;
@@ -130,6 +132,7 @@ final class FamilyStore {
         supabaseUrl = prefs.getString(KEY_URL, "");
         supabaseKey = prefs.getString(KEY_KEY, "");
         cloudState = isCloudConfigured() ? CLOUD_UNTESTED : CLOUD_NOT_CONFIGURED;
+        agenda = new AgendaStore(this, app);
         if (!loadSnapshot()) loadSample();
         // Sample telemetry should look like "today", not like the day it was seeded.
         String today = Models.todayString();
@@ -241,11 +244,11 @@ final class FamilyStore {
         return new ArrayList<>(all.subList(0, Math.min(3, all.size())));
     }
 
-    /** Reminders of one grandparent sorted by time. */
+    /** Reminders of one grandparent sorted by time (a "9:00" written elsewhere comes before "21:00"). */
     List<Models.Reminder> remindersFor(String elderId) {
         List<Models.Reminder> list = new ArrayList<>();
         for (Models.Reminder r : reminders) if (r.elderId.equals(elderId)) list.add(r);
-        Collections.sort(list, (a, b) -> a.timeHm.compareTo(b.timeHm));
+        Collections.sort(list, (a, b) -> MedTimes.normalize(a.timeHm).compareTo(MedTimes.normalize(b.timeHm)));
         return list;
     }
 
@@ -267,6 +270,16 @@ final class FamilyStore {
 
     boolean isCloudConfigured() {
         return !supabaseUrl.isEmpty() && !supabaseKey.isEmpty();
+    }
+
+    AgendaStore agenda() {
+        return agenda;
+    }
+
+    /** An agenda change was queued: save, redraw, and send it now through refresh(). */
+    void agendaEdited() {
+        changed();
+        refresh();
     }
 
     /** CLOUD_NOT_CONFIGURED, CLOUD_UNTESTED, CLOUD_OK or CLOUD_FAILED. */
@@ -657,6 +670,44 @@ final class FamilyStore {
      * and, with a connected cloud, sent to her phone.
      */
     void saveReminder(Models.Reminder reminder, Bitmap boxPhoto) {
+        Models.Reminder r = putReminder(reminder, boxPhoto);
+        changed();
+        upsertRow(T_REMINDERS, r.id, payloadOrNull(r), MedTimes.savedWhat(r.title, Collections.singletonList(r.timeHm)),
+                nameOf(r.elderId), true);
+    }
+
+    /**
+     * New reminders of one medicine at several times (MedTimes): one row and one upsert each, one
+     * message for all. boxPhoto (may be null) is stored and sent for every row: a row owns its
+     * box file, which is deleted when that row is removed or gets another photo.
+     */
+    void addReminders(List<Models.Reminder> rows, Bitmap boxPhoto) {
+        if (rows.isEmpty()) return;
+        List<Models.Reminder> saved = new ArrayList<>();
+        List<String> times = new ArrayList<>();
+        for (Models.Reminder row : rows) {
+            Models.Reminder r = putReminder(row, boxPhoto);
+            saved.add(r);
+            times.add(r.timeHm);
+        }
+        changed();
+        Models.Reminder first = saved.get(0);
+        String what = MedTimes.savedWhat(first.title, times);
+        String elderName = nameOf(first.elderId);
+        final int[] left = {saved.size()};
+        final Models.Outcome[] worst = {Models.Outcome.OK};
+        for (Models.Reminder r : saved) {
+            upsertRow(T_REMINDERS, r.id, payloadOrNull(r), null, elderName, false, outcome -> {
+                if (outcome.isFailed() || (outcome.kind == Models.Outcome.LOCAL && !worst[0].isFailed())) {
+                    worst[0] = outcome;
+                }
+                if (--left[0] == 0) report(worst[0], what, elderName);
+            });
+        }
+    }
+
+    /** Adds the reminder here or replaces the one with its id; keeps and sends boxPhoto (may be null). */
+    private Models.Reminder putReminder(Models.Reminder reminder, Bitmap boxPhoto) {
         Models.Reminder r = reminder.copy();
         r.isSample = false;
         keepStorePhotoFields(r, reminder(r.id));
@@ -668,8 +719,7 @@ final class FamilyStore {
         int i = -1;
         for (int k = 0; k < reminders.size(); k++) if (reminders.get(k).id.equals(r.id)) i = k;
         if (i >= 0) reminders.set(i, r); else reminders.add(r);
-        changed();
-        upsertRow(T_REMINDERS, r.id, payloadOrNull(r), "Aviso de las " + r.timeHm + " guardado", nameOf(r.elderId), true);
+        return r;
     }
 
     /** Removes reminders here; in the cloud they are switched off (active=false), the phone drops them. */
@@ -689,7 +739,9 @@ final class FamilyStore {
         changed();
         boolean lastOne = remindersFor(elderId).isEmpty();
         deleteRemote(T_REMINDERS, remote,
-                removed.size() == 1 ? "Aviso de las " + removed.get(0).timeHm + " quitado" : "Avisos quitados",
+                removed.size() == 1
+                        ? "Aviso " + MedTimes.ofTimes(Collections.singletonList(removed.get(0).timeHm)) + " quitado"
+                        : "Avisos quitados",
                 nameOf(elderId),
                 lastOne ? "Ojo: su móvil seguirá avisando hasta que añadas otra medicina." : null);
     }
@@ -889,6 +941,12 @@ final class FamilyStore {
         while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
         if (u.endsWith("/rest/v1")) u = u.substring(0, u.length() - "/rest/v1".length());
         if (!u.isEmpty() && !u.contains("://")) u = "https://" + u;
+        // Another cloud: the old one's agenda (and changes waiting for it) must never go to the new one.
+        // The agenda keeps its own cloud's address, so disconnecting and connecting the same cloud
+        // again keeps the changes still waiting to be sent.
+        String agendaCloud = agenda.cloudUrl().isEmpty() ? supabaseUrl : agenda.cloudUrl();
+        if (!u.isEmpty() && !u.equals(agendaCloud)) agenda.clear();
+        if (!u.isEmpty()) agenda.setCloudUrl(u);
         supabaseUrl = u;
         supabaseKey = key == null ? "" : key.trim();
         prefs.edit().putString(KEY_URL, supabaseUrl).putString(KEY_KEY, supabaseKey).apply();
@@ -911,6 +969,10 @@ final class FamilyStore {
 
     /** Forgets the cloud address and key. The data shown stays as it is. */
     void disconnectCloud() {
+        if (agenda.cloudUrl().isEmpty() && !supabaseUrl.isEmpty()) {
+            agenda.setCloudUrl(supabaseUrl); // its changes wait for this cloud
+            saveSnapshotNow();
+        }
         supabaseUrl = "";
         supabaseKey = "";
         prefs.edit().remove(KEY_URL).remove(KEY_KEY).apply();
@@ -1106,8 +1168,11 @@ final class FamilyStore {
             if (body != null) upserts.put(k, body.toString());
             else pendingUpserts.remove(k);
         }
+        List<AgendaStore.Req> agendaReqs = agenda.prepare();
 
-        background(() -> fetchAll(url, key, deletes, upserts), res -> {
+        final Context appCtx = app;
+        background(() -> fetchAll(url, key, deletes, upserts, agendaReqs,
+                id -> RemotePairing.isPaired(appCtx, id)), res -> {
             refreshing = false;
             if (url.equals(supabaseUrl) && key.equals(supabaseKey)) {
                 boolean wasOk = cloudState == CLOUD_OK;
@@ -1140,7 +1205,7 @@ final class FamilyStore {
     /** Everything the screens draw from, to tell whether a refresh brought anything new. */
     private String fingerprint() {
         return Models.toArray(elders).toString() + Models.toArray(contacts) + Models.toArray(reminders)
-                + Models.toArray(geofences) + pendingDeletes + pendingUpserts + selectedElderId;
+                + Models.toArray(geofences) + pendingDeletes + pendingUpserts + selectedElderId + agenda.fingerprint();
     }
 
     private Models.Geofence geofence(String id) {
@@ -1154,10 +1219,14 @@ final class FamilyStore {
         String error;
         CloudClient.Response elders, telemetry, reminders, contacts, geofences, alerts;
         final List<String> ids = new ArrayList<>();
+        List<AgendaStore.Sent> agendaSent;
+        AgendaStore.Fetched agenda;
     }
 
     /** Network thread only. */
-    private static RefreshResult fetchAll(String url, String key, List<String> deletes, Map<String, String> upserts) {
+    private static RefreshResult fetchAll(String url, String key, List<String> deletes, Map<String, String> upserts,
+                                          List<AgendaStore.Req> agendaReqs,
+                                          java.util.function.Predicate<String> paired) {
         RefreshResult res = new RefreshResult();
         for (String d : deletes) {
             if (!deleteBlocking(url, key, d).isFailed()) res.deletesDone.add(d);
@@ -1168,6 +1237,7 @@ final class FamilyStore {
                 res.upsertsDone.add(en.getKey());
             }
         }
+        res.agendaSent = AgendaStore.sendBlocking(url, key, agendaReqs);
         res.elders = CloudClient.request(url, key, "GET", "elders?select=*&order=created_at.asc,id.asc", null, null);
         if (res.elders.error != null) {
             res.error = res.elders.error;
@@ -1210,6 +1280,8 @@ final class FamilyStore {
         // Voice assistant alerts not yet marked seen (a missing table just means none).
         res.alerts = CloudClient.request(url, key, "GET",
                 "elder_alerts?elder_id=" + ids + "&seen_at=is.null&order=created_at.desc&limit=20", null, null);
+        // Her agenda: its own errors (or a cloud without migration 014) show in its tab, not here.
+        res.agenda = AgendaStore.fetchBlocking(url, key, res.ids, paired, ids, java.time.LocalDate.now());
         if (!res.telemetry.ok()) res.error = "HTTP " + res.telemetry.status + " al leer el estado.";
         else if (!res.reminders.ok()) res.error = listError(res.reminders, "las medicinas");
         else if (!res.contacts.ok()) res.error = listError(res.contacts, "los contactos");
@@ -1226,6 +1298,7 @@ final class FamilyStore {
     private void applyRefresh(RefreshResult res) {
         pendingDeletes.removeAll(res.deletesDone);
         pendingUpserts.removeAll(res.upsertsDone);
+        agenda.apply(res.agendaSent, res.agenda, new HashSet<>(res.ids));
         if (res.elders == null || !res.elders.ok() || res.ids.isEmpty()) {
             setFailed(res.error != null ? res.error : "error inesperado.");
             return;
@@ -1656,6 +1729,7 @@ final class FamilyStore {
         selectedElderId = Models.Seed.SELECTED;
         pendingDeletes.clear();
         pendingUpserts.clear();
+        agenda.clear();
     }
 
     private boolean loadSnapshot() {
@@ -1714,6 +1788,7 @@ final class FamilyStore {
             }
             selectedElderId = o.optString("selected_elder_id", elders.get(0).id);
             if (elder(selectedElderId) == null) selectedElderId = elders.get(0).id;
+            agenda.load(o.optJSONObject("agenda"));
             return true;
         } catch (JSONException e) {
             return false;
@@ -1732,6 +1807,7 @@ final class FamilyStore {
             o.put("pending_deletes", new JSONArray(pendingDeletes));
             o.put("pending_upserts", new JSONArray(pendingUpserts));
             o.put("pending_elder_fields", unsentElderFields());
+            o.put("agenda", agenda.toJson());
             prefs.edit().putString(KEY_SNAPSHOT, o.toString()).apply();
         } catch (JSONException ignored) {
             // keep the previous snapshot

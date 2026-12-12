@@ -543,6 +543,16 @@ final class PhotoOutbox: ObservableObject {
         save()
     }
 
+    /// The family switched to another cloud: every queued photo, album answer and pending adoption
+    /// belongs to the previous one, and the same grandparent ids can exist in both.
+    func forgetCloud() {
+        replaceJobs([])
+        albums = [:]
+        adoptions = [:]
+        sentOwed = []
+        cloudNotReady = false
+    }
+
     private func dropJob(_ job: PhotoJob) {
         replaceJobs(jobs.filter { $0.jobId != job.jobId })
     }

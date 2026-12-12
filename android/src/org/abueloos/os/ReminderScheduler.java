@@ -462,7 +462,7 @@ public final class ReminderScheduler {
     }
 
     /**
-     * Listens for screen-on in this process, once. Registered from rescheduleAll, which runs at boot,
+     * Listens for screen-on (and a new time or zone) in this process, once. Registered from rescheduleAll, which runs at boot,
      * after an update and on every family sync.
      */
     public static synchronized void ensureScreenOnHook(Context c) {
@@ -471,10 +471,19 @@ public final class ReminderScheduler {
         BroadcastReceiver hook = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) onScreenOn(context);
+                String action = intent.getAction();
+                if (Intent.ACTION_SCREEN_ON.equals(action)) {
+                    onScreenOn(context);
+                    EventScheduler.rescheduleAll(context);
+                } else if (Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+                    // Also in the manifest; registered here too, which always works while the app runs.
+                    SystemEventReceiver.onClockChanged(context);
+                }
             }
         };
         IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        filter.addAction(Intent.ACTION_TIME_CHANGED);
+        filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 app.registerReceiver(hook, filter, Context.RECEIVER_NOT_EXPORTED);

@@ -401,7 +401,7 @@ final class StatusScreen {
     private static View quietPlacesCard(MainActivity a, FamilyStore store, Models.Elder e, List<Models.Geofence> zones) {
         LinearLayout card = Ui.card(a);
         card.addView(Ui.cardHeader(a, "Lugares en silencio",
-                "Al llegar, su móvil pasa a vibración. Al salir vuelve a sonar al máximo.",
+                "Al llegar, su móvil pasa a vibración. Al salir vuelve a sonar como siempre.",
                 R.drawable.ic_bell_off, Ui.QUIET));
         if (zones.isEmpty()) {
             TextView t = Ui.text(a, "Ningún lugar todavía. Por ejemplo, su iglesia o su centro de salud.",

@@ -127,8 +127,14 @@ final class Header {
         return SpokenTime.now(now);
     }
 
+    /** The time and date, then today's and tomorrow's agenda (at most 3 each; nothing when empty). */
     private void sayTimeAndDate() {
-        VoiceSpeaker.speak(c, spokenNow(Calendar.getInstance()));
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        String agenda = EventSayings.clockTail(EventScheduler.eventsOn(c, today),
+                EventScheduler.eventsOn(c, today.plusDays(1)), today, zone);
+        String said = spokenNow(Calendar.getInstance());
+        VoiceSpeaker.speak(c, agenda.isEmpty() ? said : said + " " + agenda);
     }
 
     void refreshClock() {

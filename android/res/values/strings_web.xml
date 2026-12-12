@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- INTERNET, the simple browser (InternetActivity), and its two family-panel lines.
+     Every name starts with web_, tile_internet or family_ (es-ES). Card titles are two lines at
+     30 sp and sentences up to three lines at 24 sp, each measured to fit 308 dp with 5 % spare. -->
+<resources>
+    <string name="tile_internet">INTERNET</string>
+
+    <!-- Keys and titles -->
+    <string name="web_back">ATRÁS</string>
+    <string name="web_search">BUSCAR</string>
+    <string name="web_up">SUBIR</string>
+    <string name="web_down">BAJAR</string>
+    <string name="web_type">ESCRIBIR</string>
+    <string name="web_search_this">BUSCAR ESTO</string>
+    <string name="web_back_to_page">VOLVER A LA PÁGINA</string>
+    <string name="web_leave_typing">VOLVER</string>
+    <string name="web_loading">CARGANDO</string>
+    <string name="web_field_hint">Escribe aquí</string>
+    <string name="web_up_spoken">Es el principio de la página.</string>
+    <string name="web_down_spoken">Es el final de la página.</string>
+    <string name="web_hint_whatsapp">Para volver a WhatsApp, toca ATRÁS.</string>
+    <string name="web_no_mic">Ahora no puedo oírte. Toca ESCRIBIR.</string>
+
+    <!-- What she wants to search -->
+    <string name="web_ask_1">¿QUÉ QUIERES</string>
+    <string name="web_ask_2">BUSCAR?</string>
+    <string name="web_ask_s1">Toca el botón verde</string>
+    <string name="web_ask_s2">y dime qué buscas.</string>
+    <string name="web_ask_s3">O toca ESCRIBIR.</string>
+
+    <!-- Cards shown instead of a page -->
+    <string name="web_unsafe_1">ESTA PÁGINA</string>
+    <string name="web_unsafe_2">NO ES SEGURA</string>
+    <string name="web_unsafe_s1">Esta página no protege</string>
+    <string name="web_unsafe_s2">tus datos. No la abro.</string>
+    <string name="web_danger_1">PÁGINA</string>
+    <string name="web_danger_2">PELIGROSA</string>
+    <string name="web_danger_s1">Puede ser un engaño.</string>
+    <string name="web_danger_s2">No la abro.</string>
+    <string name="web_call_1">ESTÁS EN</string>
+    <string name="web_call_2">UNA LLAMADA</string>
+    <string name="web_call_s1">Ahora no lo abro.</string>
+    <string name="web_call_s2">Nadie de fiar te pide</string>
+    <string name="web_call_s3">abrir nada por teléfono.</string>
+    <!-- The 2 minutes after a call (same sentences as during it) -->
+    <string name="web_after_call_1">ACABAS DE</string>
+    <string name="web_after_call_2">COLGAR</string>
+    <string name="web_fake_bank_1">CUIDADO</string>
+    <string name="web_fake_bank_2">NO ES TU BANCO</string>
+    <string name="web_fake_bank_s1">Se parece a tu banco,</string>
+    <string name="web_fake_bank_s2">pero es de otra gente.</string>
+    <string name="web_fake_1">PUEDE SER</string>
+    <string name="web_fake_2">UN ENGAÑO</string>
+    <string name="web_fake_s1">Se parece a otra página,</string>
+    <string name="web_fake_s2">pero no es la de verdad.</string>
+    <string name="web_download_1">ESTO NO SE</string>
+    <string name="web_download_2">PUEDE DESCARGAR</string>
+    <string name="web_download_s1">Este móvil no guarda</string>
+    <string name="web_download_s2">archivos de internet.</string>
+    <string name="web_ad_1">ESTO ES</string>
+    <string name="web_ad_2">UN ANUNCIO</string>
+    <string name="web_no_open">No lo abro.</string>
+    <string name="web_crash_1">ESTA PÁGINA</string>
+    <string name="web_crash_2">SE HA CERRADO</string>
+    <string name="web_crash_s1">Toca el botón verde</string>
+    <string name="web_crash_s2">para abrirla otra vez.</string>
+    <string name="web_contact_1">NO ES UN</string>
+    <string name="web_contact_2">CONTACTO TUYO</string>
+    <string name="web_app_s1">Quiere abrir otra cosa</string>
+    <string name="web_app_s2">del móvil. No lo abro.</string>
+
+    <!-- Family panel -->
+    <string name="family_toggle_internet">Botón INTERNET en inicio</string>
+    <string name="family_internet_no_room">sí (no cabe)</string>
+    <string name="family_browser_role">Abrir los enlaces en su navegador sencillo</string>
+    <string name="family_browser_role_done">Los enlaces ya se abren en su navegador sencillo</string>
+    <string name="family_browser_role_old">En este Android se elige en Ajustes, Aplicaciones predeterminadas, Navegador</string>
+</resources>

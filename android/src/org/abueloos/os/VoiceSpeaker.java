@@ -1,6 +1,8 @@
 package org.abueloos.os;
 
 import android.content.Context;
+import android.media.AudioManager;
+import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.util.Log;
@@ -17,14 +19,25 @@ public final class VoiceSpeaker {
     /** Set by engineFailed; read right after the engine is constructed. */
     private static boolean initFailed = false;
     private static String pendingText = null;
+    /** pendingText goes on the alarm stream (a medicine reminder), not on «Radio y voz». */
+    private static boolean pendingOnAlarm = false;
 
     private VoiceSpeaker() {}
 
     public static synchronized void speak(Context c, String text) {
+        speak(c, text, false);
+    }
+
+    /**
+     * onAlarm: on the alarm stream, which always stays at the top, instead of the media stream
+     * that follows the family's «Radio y voz» level (docs/REMOTE_ORDERS.md, set_volume).
+     */
+    private static synchronized void speak(Context c, String text, boolean onAlarm) {
         if (text == null || text.trim().isEmpty()) return;
         Context app = c.getApplicationContext();
         if (tts == null) {
             pendingText = humanizePhoneNumbersForSpeech(text);
+            pendingOnAlarm = onAlarm;
             pendingDone = null;
             AbueloCoreService.enforceSafeState(app, "tts_init");
             initFailed = false;
@@ -43,7 +56,7 @@ public final class VoiceSpeaker {
                         ttsReady = true;
                         tts.setOnUtteranceProgressListener(new FocusReleaser(app));
                         if (pendingText != null) {
-                            speakNow(app, pendingText, pendingDone);
+                            speakNow(app, pendingText, pendingDone, pendingOnAlarm);
                             pendingText = null;
                             pendingDone = null;
                         }
@@ -58,9 +71,10 @@ public final class VoiceSpeaker {
             }
         } else if (ttsReady) {
             AbueloCoreService.enforceSafeState(app, "tts_speak");
-            speakNow(app, humanizePhoneNumbersForSpeech(text), null);
+            speakNow(app, humanizePhoneNumbersForSpeech(text), null, onAlarm);
         } else {
             pendingText = humanizePhoneNumbersForSpeech(text);
+            pendingOnAlarm = onAlarm;
             pendingDone = null;
         }
     }
@@ -170,15 +184,16 @@ public final class VoiceSpeaker {
     private static String ambientText = null;
     private static long ambientQueuedAt = 0L;
     private static Context ambientContext = null;
+    private static boolean ambientOnAlarm = false;
 
     /** Every utterance takes transient focus first, so music ducks instead of talking over her. */
-    private static void speakNow(Context app, String spoken, Runnable onDone) {
+    private static void speakNow(Context app, String spoken, Runnable onDone, boolean onAlarm) {
         utteranceSeq++;
         String id = "abuelo_utt_" + utteranceSeq;
         lastUtteranceId = id;
         if (onDone != null) DONE_CALLBACKS.put(id, onDone);
         AudioFocus.speech(app);
-        if (tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
+        if (tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, streamParams(onAlarm), id) != TextToSpeech.SUCCESS) {
             // Nothing will be spoken, so no progress callback will ever give the focus back.
             Log.w(TAG, "text-to-speech refused the sentence");
             DONE_CALLBACKS.remove(id);
@@ -187,20 +202,38 @@ public final class VoiceSpeaker {
         }
     }
 
+    /** null = the engine's default stream (media); else the alarm stream for this sentence only. */
+    private static Bundle streamParams(boolean onAlarm) {
+        if (!onAlarm) return null;
+        Bundle params = new Bundle();
+        params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM);
+        return params;
+    }
+
     /**
      * Speech nobody asked for with a tap (reminders, notice read-aloud, radio and assistant replies).
      * During a call (and its end card) it waits; once the call screen is done it is spoken, or
      * dropped if it waited longer than AMBIENT_MAX_WAIT_MS. Only the newest waiting sentence is kept.
      */
     public static synchronized void speakAmbient(Context c, String text) {
+        speakAmbient(c, text, false);
+    }
+
+    /** speakAmbient on the alarm stream: the spoken part of a medicine reminder. */
+    public static synchronized void speakAmbientOnAlarm(Context c, String text) {
+        speakAmbient(c, text, true);
+    }
+
+    private static synchronized void speakAmbient(Context c, String text, boolean onAlarm) {
         if (text == null || text.trim().isEmpty()) return;
         Context app = c.getApplicationContext();
         if (!StatusCenter.isInCall(app) && !InCallActivity.endCardBusy()) {
-            speak(app, text);
+            speak(app, text, onAlarm);
             return;
         }
         boolean polling = ambientText != null;
         ambientText = text;
+        ambientOnAlarm = onAlarm;
         ambientQueuedAt = android.os.SystemClock.uptimeMillis();
         ambientContext = app;
         if (!polling) MAIN.postDelayed(VoiceSpeaker::checkAmbient, AMBIENT_POLL_MS);
@@ -220,9 +253,10 @@ public final class VoiceSpeaker {
         String text = ambientText;
         boolean fresh = android.os.SystemClock.uptimeMillis() - ambientQueuedAt <= AMBIENT_MAX_WAIT_MS;
         Context app = ambientContext;
+        boolean onAlarm = ambientOnAlarm;
         ambientText = null;
         ambientContext = null;
-        if (fresh) speak(app, text);
+        if (fresh) speak(app, text, onAlarm);
     }
 
     /**
@@ -231,6 +265,20 @@ public final class VoiceSpeaker {
      */
     public static synchronized void speakThen(Context c, String text, Runnable onDone) {
         speak(c, text);
+        if (onDone == null || text == null || text.trim().isEmpty()) return;
+        if (pendingText != null) {
+            pendingDone = onDone;
+        } else if (lastUtteranceId != null) {
+            DONE_CALLBACKS.put(lastUtteranceId, onDone);
+        }
+    }
+
+    /**
+     * speakThen on the alarm stream, which stays at the top: her agenda's notices (docs/AGENDA.md),
+     * which, like the medicine reminders, must be heard whatever the «Radio y voz» level is.
+     */
+    public static synchronized void speakThenOnAlarm(Context c, String text, Runnable onDone) {
+        speak(c, text, true);
         if (onDone == null || text == null || text.trim().isEmpty()) return;
         if (pendingText != null) {
             pendingDone = onDone;

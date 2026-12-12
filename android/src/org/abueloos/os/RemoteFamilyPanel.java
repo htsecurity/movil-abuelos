@@ -153,6 +153,7 @@ final class RemoteFamilyPanel {
             case "add_button": return "Poner botón";
             case "remove_button": return "Quitar botón";
             case "refresh_apps": return "Actualizar lista";
+            case "set_volume": return "Volumen";
             default: return kind;
         }
     }

@@ -38,6 +38,10 @@ final class AskListener {
     private static final long END_SILENCE_MS = 2_000L;
     private static final int ERROR_LANGUAGE_NOT_SUPPORTED = 12;
     private static final int ERROR_LANGUAGE_UNAVAILABLE = 13;
+    /** lastError(): no speech recognition service on the phone. */
+    static final int ERROR_NO_SERVICE = -1;
+    /** lastError(): a recognizer threw while starting. */
+    static final int ERROR_START_FAILED = -2;
 
     private final Context context;
     private final Callback callback;
@@ -47,6 +51,10 @@ final class AskListener {
     /** EXTRA_PREFER_OFFLINE for this turn; dropped once when the offline Spanish pack is missing. */
     private boolean preferOffline = true;
     private boolean listening;
+    /** Why the last turn failed: a SpeechRecognizer error, ERROR_NO_SERVICE or ERROR_START_FAILED; 0 = none. */
+    private int lastError;
+    /** Some attempt of this turn said Spanish is not supported / unavailable (kept across fallbacks). */
+    private boolean languageMissing;
 
     AskListener(Context context, Callback callback) {
         this.context = context;
@@ -64,11 +72,29 @@ final class AskListener {
         return listening;
     }
 
+    /**
+     * Why the last turn ended without words (after every fallback): the SpeechRecognizer error
+     * code, ERROR_NO_SERVICE or ERROR_START_FAILED; 0 when it has not failed.
+     */
+    int lastError() {
+        return lastError;
+    }
+
+    /**
+     * True when some attempt of the last turn (the on-device one, or the default one offline) said
+     * Spanish is not supported or unavailable, even if a later fallback failed for another reason.
+     */
+    boolean languageMissingSeen() {
+        return languageMissing;
+    }
+
     /** Starts one listening turn; false (and nothing started) when no recognizer works. */
     boolean start() {
         destroy();
         triedDefault = false;
         preferOffline = true;
+        lastError = 0;
+        languageMissing = false;
         boolean preferDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context);
         return begin(preferDevice);
@@ -82,17 +108,20 @@ final class AskListener {
                 recognizer = SpeechRecognizer.createSpeechRecognizer(context);
                 triedDefault = true;
             } else {
+                lastError = ERROR_NO_SERVICE;
                 return false;
             }
             onDevice = device;
             recognizer.setRecognitionListener(new Turn());
             recognizer.startListening(intent(preferOffline));
             listening = true;
+            MicBusy.on(this);
             Log.i(AskWeb.TAG, "listening (" + (device ? "on-device" : "default") + " recognizer"
                     + (preferOffline ? ")" : ", online allowed)"));
             return true;
         } catch (RuntimeException e) {
             Log.w(AskWeb.TAG, "recognizer failed to start: " + e.getClass().getSimpleName());
+            lastError = ERROR_START_FAILED;
             destroy();
             return !triedDefault && device && begin(false);
         }
@@ -118,6 +147,7 @@ final class AskListener {
     /** Stops without an answer and frees the recognizer. */
     void destroy() {
         listening = false;
+        MicBusy.off(this);
         if (recognizer == null) return;
         try {
             recognizer.cancel();
@@ -164,13 +194,21 @@ final class AskListener {
             Log.i(AskWeb.TAG, "recognizer error " + error + (onDevice ? " (on-device)" : ""));
             boolean silence = error == SpeechRecognizer.ERROR_NO_MATCH
                     || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
+            lastError = error;
+            if (error == ERROR_LANGUAGE_NOT_SUPPORTED || error == ERROR_LANGUAGE_UNAVAILABLE) languageMissing = true;
             destroy();
             if (silence) {
                 callback.onNotHeard();
             } else if (onDevice && !triedDefault && (error == ERROR_LANGUAGE_NOT_SUPPORTED
                     || error == ERROR_LANGUAGE_UNAVAILABLE || error == SpeechRecognizer.ERROR_CLIENT
                     || error == SpeechRecognizer.ERROR_SERVER)) {
-                if (!begin(false)) callback.onUnavailable();
+                if (!begin(false)) {
+                    // A client or server error stays the reason; the fallback finding nothing does not replace it.
+                    if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_SERVER) {
+                        lastError = error;
+                    }
+                    callback.onUnavailable();
+                }
             } else if (!onDevice && preferOffline && (error == ERROR_LANGUAGE_NOT_SUPPORTED
                     || error == ERROR_LANGUAGE_UNAVAILABLE)) {
                 // No offline Spanish pack: the phone's own online recognizer may still understand her.

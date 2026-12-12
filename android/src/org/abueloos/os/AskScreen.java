@@ -301,6 +301,11 @@ final class AskScreen {
         talk.setSelected(on);
     }
 
+    /** True while an answer is on its way (the question keys only say «Pensando…»). */
+    boolean isThinking() {
+        return thinking;
+    }
+
     /** Thinking: the key is unavailable and says why when tapped. */
     void setThinking(boolean on) {
         thinking = on;
@@ -335,8 +340,7 @@ final class AskScreen {
             if (second != null) {
                 addRow(second, null);
             } else {
-                addRow(questionKey(R.string.ask_q_day, 0, Q_DAY), questionKey(R.string.ask_q_help_1,
-                        R.string.ask_q_help_2, Q_HELP));
+                addSecondQuestionRow();
             }
         });
     }
@@ -380,8 +384,16 @@ final class AskScreen {
 
     private void fillQuestions() {
         addRow(questionKey(R.string.ask_q_weather, 0, Q_WEATHER), questionKey(R.string.ask_q_news, 0, Q_NEWS));
-        addRow(questionKey(R.string.ask_q_day, 0, Q_DAY),
-                questionKey(R.string.ask_q_help_1, R.string.ask_q_help_2, Q_HELP));
+        addSecondQuestionRow();
+    }
+
+    /** Row 2: «QUÉ DÍA ES» and «QUÉ PUEDO PEDIRTE», unless the screen brings its own left key. */
+    private void addSecondQuestionRow() {
+        addRow(questionKey(R.string.ask_q_day, 0, Q_DAY), helpKey());
+    }
+
+    private Key helpKey() {
+        return questionKey(R.string.ask_q_help_1, R.string.ask_q_help_2, Q_HELP);
     }
 
     /** White half key: one line at 24 sp (floor 22), or two lines at 22 sp. */

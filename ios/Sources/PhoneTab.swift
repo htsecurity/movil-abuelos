@@ -19,6 +19,7 @@ struct PhoneTab: View {
 
             HomeButtonsSections()
             RemoteSection()
+            RemoteVolumeSection()
 
             Section {
                 LabeledContent("Su número") {

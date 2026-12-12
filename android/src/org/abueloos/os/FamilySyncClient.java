@@ -66,6 +66,8 @@ public final class FamilySyncClient {
         String eid = enc(elderId);
         // A new elder on this phone: the previous one's pending rows and notices stay behind.
         AbueloStore.stampElderProfile(c);
+        // Her agenda's notices are due by the clock, not by the network: given before any call below.
+        EventScheduler.rescheduleAll(c);
 
         try {
             // 1. Push live telemetry (Battery, Charging, GPS, Morning Check-in). updated_at is
@@ -231,6 +233,7 @@ public final class FamilySyncClient {
             } catch (RuntimeException ex) {
                 Log.w(TAG, "expired notices upload skipped: " + ex.getClass().getSimpleName());
             }
+            EventSync.syncSafely(c, elderId);
             return "sync ok: elder=" + elderId + " telemetry=" + (teleOk ? "sent" : "FAILED")
                     + " contacts=" + contactCount + " reminders=" + reminderCount + " places=" + zoneCount
                     + " pendingUploads=" + (AbueloStore.pendingUploads(c, "elder_contacts").size()

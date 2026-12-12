@@ -100,7 +100,109 @@ public final class AskSelfTest {
         check("weather tomorrow", tomorrow.kind == AskIntents.Kind.WEATHER && tomorrow.tomorrow);
         AskIntents.Match morning = AskIntents.match("¿hace frío esta mañana?", people);
         check("this morning is today", morning.kind == AskIntents.Kind.WEATHER && !morning.tomorrow);
+        kind("agenda tomorrow", "¿qué tengo mañana?", people, AskIntents.Kind.AGENDA);
+        check("agenda tomorrow flag", AskIntents.match("¿qué tengo mañana?", people).tomorrow);
+        kind("agenda week", "¿qué tengo esta semana?", people, AskIntents.Kind.AGENDA);
+        check("agenda week is not tomorrow", !AskIntents.match("¿qué tengo esta semana?", people).tomorrow);
+        kind("agenda cita", "¿tengo alguna cita?", people, AskIntents.Kind.AGENDA);
+        kind("agenda apuntado", "¿qué tengo apuntado?", people, AskIntents.Kind.AGENDA);
+        kind("agenda birthday", "¿cuándo es el cumpleaños de Lucía?", people, AskIntents.Kind.AGENDA);
+        kind("agenda alone is not a trigger", "agenda", people, AskIntents.Kind.UNKNOWN);
+        kind("médico is not a trigger", "el médico", people, AskIntents.Kind.UNKNOWN);
+        kind("today stays the summary", "¿qué tengo hoy?", people, AskIntents.Kind.SUMMARY);
+        kind("notices stay messages", "¿tengo algún aviso?", people, AskIntents.Kind.MESSAGES);
+        kind("pills before agenda", "¿tengo que tomar la pastilla mañana?", people, AskIntents.Kind.MEDS);
+        kind("a call wins", "llama a mi hija por su cumpleaños", people, AskIntents.Kind.CALL);
+        kind("weather tomorrow stays weather", "¿lloverá mañana?", people, AskIntents.Kind.WEATHER);
+        kind("weather this week stays weather", "¿va a llover esta semana?", people, AskIntents.Kind.WEATHER);
+        kind("news this week stays news", "noticias de esta semana", people, AskIntents.Kind.NEWS);
+        // The questions the timing review heard go to her agenda, each about the right day.
+        kind("what time is the doctor", "¿A qué hora tengo el médico?", people, AskIntents.Kind.AGENDA);
+        kind("doctor tomorrow", "¿Tengo médico mañana?", people, AskIntents.Kind.AGENDA);
+        kind("for tomorrow", "¿Qué tengo para mañana?", people, AskIntents.Kind.AGENDA);
+        kind("to do tomorrow", "¿Qué tengo que hacer mañana?", people, AskIntents.Kind.AGENDA);
+        kind("on thursday", "¿Qué tengo el jueves?", people, AskIntents.Kind.AGENDA);
+        kind("my birthday is no question", "Hoy es mi cumpleaños", people, AskIntents.Kind.UNKNOWN);
+        kind("when is my birthday", "¿Cuándo es mi cumpleaños?", people, AskIntents.Kind.AGENDA);
+        kind("doctor today", "¿Tengo médico hoy?", people, AskIntents.Kind.AGENDA);
+        // Not her agenda: the battery, a holiday and pain keep what they were before the agenda.
+        kind("when to charge stays battery", "¿Cuándo tengo que cargar el móvil?", people, AskIntents.Kind.BATTERY);
+        kind("when is the holiday stays the date", "¿Cuándo es la fiesta?", people, AskIntents.Kind.DATE);
+        kind("pain is no appointment", "Doctor, tengo mucho dolor", people, AskIntents.Kind.UNKNOWN);
+        kind("pain with an appointment word is still help", "Tengo médico, me duele el pecho", people, AskIntents.Kind.HELP);
+        kind("hairdresser on thursday", "¿Tengo peluquería el jueves?", people, AskIntents.Kind.AGENDA);
+        kind("a name like Dolores is no pain", "¿Cuándo es el cumpleaños de Dolores?", people, AskIntents.Kind.AGENDA);
+        kind("…nor with the doctor", "¿Tengo cita con la doctora Dolores?", people, AskIntents.Kind.AGENDA);
+        kind("the time alone stays the time", "¿Qué hora es?", people, AskIntents.Kind.TIME);
+        kind("pills at what time stay pills", "¿A qué hora tengo que tomar la pastilla?", people, AskIntents.Kind.MEDS);
+        eq("tomorrow morning is tomorrow", 1, AskIntents.match("¿Qué tengo mañana por la mañana?", people).dayAhead);
+        check("tomorrow morning weather", AskIntents.match("¿Lloverá mañana por la mañana?", people).tomorrow);
+        eq("this morning is today", 0, AskIntents.match("¿Tengo médico esta mañana?", people).dayAhead);
+        eq("the day after tomorrow", 2, AskIntents.match("¿Qué tengo pasado mañana?", people).dayAhead);
+        eq("doctor tomorrow is tomorrow", 1, AskIntents.match("¿Tengo médico mañana?", people).dayAhead);
+        eq("thursday", 4, AskIntents.match("¿Qué tengo el jueves?", people).weekday);
+        eq("today", 0, AskIntents.match("¿Tengo médico hoy?", people).dayAhead);
+        // Parts of a day: «esta tarde» is her agenda for today, not the summary.
+        part("this afternoon", "¿Qué tengo esta tarde?", people, 0, 0, AskIntents.PART_AFTERNOON);
+        part("this morning", "¿Qué tengo esta mañana?", people, 0, 0, AskIntents.PART_MORNING);
+        part("tonight", "¿Qué tengo esta noche?", people, 0, 0, AskIntents.PART_NIGHT);
+        part("today in the afternoon", "¿Qué tengo hoy por la tarde?", people, 0, 0, AskIntents.PART_AFTERNOON);
+        part("tomorrow afternoon", "¿Qué tengo mañana por la tarde?", people, 1, 0, AskIntents.PART_AFTERNOON);
+        part("tomorrow morning", "¿Qué tengo mañana por la mañana?", people, 1, 0, AskIntents.PART_MORNING);
+        part("tomorrow night", "¿Qué tengo mañana por la noche?", people, 1, 0, AskIntents.PART_NIGHT);
+        part("thursday night", "¿Qué tengo el jueves por la noche?", people, -1, 4, AskIntents.PART_NIGHT);
+        part("doctor this afternoon", "¿Tengo médico esta tarde?", people, 0, 0, AskIntents.PART_AFTERNOON);
+        part("tomorrow, the whole day", "¿Qué tengo mañana?", people, 1, 0, AskIntents.PART_NONE);
+        part("good evening is no part", "Buenas noches, ¿qué tengo mañana?", people, 1, 0, AskIntents.PART_NONE);
+        part("two parts: the whole day", "¿Qué tengo esta mañana y esta tarde?", people, 0, 0, AskIntents.PART_NONE);
+        kind("today alone stays the summary", "¿Qué tengo hoy?", people, AskIntents.Kind.SUMMARY);
+        kind("good afternoon stays the summary", "Buenas tardes", people, AskIntents.Kind.SUMMARY);
+        kind("pain this afternoon is help", "Me duele la cabeza esta tarde", people, AskIntents.Kind.HELP);
+        kind("pain tonight is no appointment", "Doctor, esta noche tengo mucho dolor", people, AskIntents.Kind.UNKNOWN);
+        kind("charging tonight stays battery", "¿Tengo que cargar el móvil esta noche?", people, AskIntents.Kind.BATTERY);
+        kind("a holiday tonight stays the date", "¿Esta noche es fiesta?", people, AskIntents.Kind.DATE);
+        kind("cold this afternoon stays weather", "¿Hará frío esta tarde?", people, AskIntents.Kind.WEATHER);
+        kind("pills tonight stay pills", "¿Qué pastilla tengo esta noche?", people, AskIntents.Kind.MEDS);
+        // Round-3 review: «tarde» / «noche» count only in their set phrases; when unsure, the whole day.
+        part("late, then tomorrow", "Se me hace tarde, ¿qué tengo mañana?", people, 1, 0, AskIntents.PART_NONE);
+        part("not to be late tomorrow", "¿Qué tengo mañana? No quiero llegar tarde", people, 1, 0, AskIntents.PART_NONE);
+        part("doctor, always late", "¿Tengo médico mañana? Que siempre llego tarde", people, 1, 0, AskIntents.PART_NONE);
+        part("it is late", "Es tarde, ¿qué tengo mañana?", people, 1, 0, AskIntents.PART_NONE);
+        part("awake all night", "¿Qué tengo mañana? He pasado toda la noche despierta", people, 1, 0,
+                AskIntents.PART_NONE);
+        part("tonight and tomorrow: all of tomorrow", "¿Qué tengo esta noche y mañana?", people, 1, 0,
+                AskIntents.PART_NONE);
+        part("today afternoon and tomorrow: all of tomorrow", "¿Qué tengo hoy por la tarde y mañana?", people, 1, 0,
+                AskIntents.PART_NONE);
+        part("this afternoon and thursday: all of thursday", "¿Qué tengo esta tarde y el jueves?", people, 0, 4,
+                AskIntents.PART_NONE);
+        // «de la …» after a clock time is no part: the whole day, never «no tienes nada» with the 10:00 doctor.
+        part("a clock time is no part", "¿Tengo algo mañana a las diez de la mañana?", people, 1, 0, AskIntents.PART_NONE);
+        part("bedtime is no part", "Me acuesto a las diez de la noche, ¿qué tengo mañana?", people, 1, 0,
+                AskIntents.PART_NONE);
+        part("getting up is no part", "¿Qué tengo mañana? Me levanto a las siete de la mañana", people, 1, 0,
+                AskIntents.PART_NONE);
+        part("leaving at five is no part", "¿Qué tengo el jueves? Salgo a las cinco de la tarde", people, -1, 4,
+                AskIntents.PART_NONE);
+        part("tomorrow at night", "¿Qué tengo mañana a la noche?", people, 1, 0, AskIntents.PART_NIGHT);
+        kind("late today stays the summary", "Se me hace tarde, ¿qué tengo hoy?", people, AskIntents.Kind.SUMMARY);
+        kind("fever tonight is no agenda", "Tengo fiebre esta noche, ¿qué hago?", people, AskIntents.Kind.UNKNOWN);
+        kind("alone and afraid is no agenda", "¿Qué tengo esta noche? Estoy sola y tengo miedo", people,
+                AskIntents.Kind.UNKNOWN);
+        kind("feeling bad is no agenda", "¿Qué tengo mañana? Me encuentro fatal", people, AskIntents.Kind.UNKNOWN);
+        part("«solo» as «only» is still her agenda", "¿Solo tengo el médico mañana?", people, 1, 0, AskIntents.PART_NONE);
+        kind("a fall tonight is still help", "Me he caído esta noche", people, AskIntents.Kind.HELP);
+        kind("help this afternoon is still help", "Necesito ayuda esta tarde", people, AskIntents.Kind.HELP);
         check("levenshtein", AskIntents.distance("carmen", "carmela") == 2);
+    }
+
+    private static void part(String name, String text, List<AskIntents.Person> people, int dayAhead, int weekday,
+                             int part) {
+        AskIntents.Match m = AskIntents.match(text, people);
+        check(name + " -> AGENDA (got " + m.kind + ")", m.kind == AskIntents.Kind.AGENDA);
+        check(name + " day " + dayAhead + "/" + weekday + " (got " + m.dayAhead + "/" + m.weekday + ")",
+                m.dayAhead == dayAhead && m.weekday == weekday);
+        check(name + " part " + part + " (got " + m.part + ")", m.part == part);
     }
 
     private static void kind(String name, String text, List<AskIntents.Person> people, AskIntents.Kind expected) {

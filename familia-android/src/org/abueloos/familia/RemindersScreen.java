@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -103,9 +104,12 @@ final class RemindersScreen {
         } else {
             page.addView(Ui.sectionHeader(a, "Avisos de " + e.name));
             LinearLayout card = Ui.card(a, 0);
+            List<MedTimes.Row> rows = medRows(list);
             for (int i = 0; i < list.size(); i++) {
                 if (i > 0) card.addView(Ui.divider(a, 90));
-                card.addView(reminderRow(a, list.get(i), live && !list.get(i).isSample));
+                Models.Reminder r = list.get(i);
+                String also = MedTimes.alsoAtCaption(MedTimes.otherTimes(rows, medRow(r)));
+                card.addView(reminderRow(a, r, live && !r.isSample, also));
             }
             page.addView(card);
             TextView foot = Ui.footer(a, "Toca un aviso para cambiarlo. Mantén pulsado para quitarlo.");
@@ -118,7 +122,7 @@ final class RemindersScreen {
         return Ui.withFloatingButton(a, scroll, "Añadir medicina", v -> {
             Models.Reminder r = new Models.Reminder();
             r.elderId = e.id;
-            r.timeHm = "09:00";
+            r.timeHm = MedTimes.DEFAULT_TIME;
             r.title = "";
             r.isFastingAlert = false;
             openEditor(a, r, true);
@@ -127,7 +131,19 @@ final class RemindersScreen {
 
     // ---- Rows --------------------------------------------------------------------------------
 
-    private static View reminderRow(MainActivity a, Models.Reminder r, boolean showStatus) {
+    /** The rules' view of reminders (MedTimes). */
+    private static List<MedTimes.Row> medRows(List<Models.Reminder> list) {
+        List<MedTimes.Row> rows = new ArrayList<>();
+        for (Models.Reminder r : list) rows.add(medRow(r));
+        return rows;
+    }
+
+    private static MedTimes.Row medRow(Models.Reminder r) {
+        return new MedTimes.Row(r.id, r.title, r.timeHm);
+    }
+
+    /** also: "También a las 14:00 y 21:00" when the same medicine rings at other times, or "". */
+    private static View reminderRow(MainActivity a, Models.Reminder r, boolean showStatus, String also) {
         LinearLayout row = Ui.row(a);
         row.setGravity(Gravity.TOP);
         row.setPadding(Ui.dp(a, 16), Ui.dp(a, 12), Ui.dp(a, 16), Ui.dp(a, 12));
@@ -141,6 +157,11 @@ final class RemindersScreen {
         LinearLayout col = Ui.vertical(a);
         TextView title = Ui.text(a, r.title.isEmpty() ? "Sin nombre" : r.title, 16, Ui.TEXT, true);
         col.addView(title);
+        if (!also.isEmpty()) {
+            TextView alsoView = Ui.caption(a, also);
+            alsoView.setPadding(0, Ui.dp(a, 2), 0, 0);
+            col.addView(alsoView);
+        }
         LinearLayout pills = Ui.row(a);
         int count = 0;
         if (r.isFastingAlert) {
@@ -192,11 +213,12 @@ final class RemindersScreen {
             if (current != null) openEditor(a, current.copy(), false);
         });
         row.setOnLongClickListener(v -> {
-            Ui.confirm(a, "¿Quitar el aviso de las " + timeHm + "?", null, "Quitar",
+            Ui.confirm(a, "¿Quitar el aviso " + MedTimes.ofTimes(Collections.singletonList(timeHm)) + "?", null, "Quitar",
                     () -> a.store().deleteReminders(Collections.singletonList(id)));
             return true;
         });
-        row.setContentDescription(r.timeHm + ", " + r.title + (r.isFastingAlert ? ", en ayunas" : ""));
+        row.setContentDescription(r.timeHm + ", " + r.title + (r.isFastingAlert ? ", en ayunas" : "")
+                + (also.isEmpty() ? "" : ", " + also));
         row.setLayoutParams(Ui.matchWrap());
         return row;
     }
@@ -267,7 +289,7 @@ final class RemindersScreen {
         final String originalTime = r.timeHm;
         // Same as the iPhone, which always saves the picker's "HH:mm": a cloud "--:--" or "9:00"
         // becomes a valid, sortable time.
-        r.timeHm = normalizedTime(r.timeHm);
+        r.timeHm = MedTimes.normalize(r.timeHm);
 
         Ui.Sheet sheet = new Ui.Sheet(a, isNew ? "Nueva medicina" : "Cambiar medicina", "Guardar");
         openSheet = sheet;
@@ -279,32 +301,19 @@ final class RemindersScreen {
         LinearLayout body = sheet.body();
         final Bitmap[] picked = {null};
 
-        // Time
-        LinearLayout timeCard = Ui.card(a);
-        timeCard.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView timeLabel = Ui.caption(a, "Hora del aviso");
-        timeLabel.setGravity(Gravity.CENTER);
-        timeCard.addView(timeLabel, Ui.matchWrap());
-        TextView timeView = Ui.text(a, r.timeHm, 44, Ui.TEXT, true);
-        timeView.setTypeface(Typeface.DEFAULT_BOLD);
-        timeView.setFontFeatureSettings("tnum");
-        timeView.setGravity(Gravity.CENTER);
-        timeView.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 4));
-        View.OnClickListener pickTime = v -> {
-            int[] hm = parseTime(r.timeHm);
-            TimePickerDialog tp = new TimePickerDialog(a, (picker, h, m) -> {
-                r.timeHm = String.format(java.util.Locale.ROOT, "%02d:%02d", h, m);
-                timeView.setText(r.timeHm);
-            }, hm[0], hm[1], true);
-            tp.show();
-        };
-        Ui.makePressable(timeView, pickTime);
-        timeView.setContentDescription("Hora del aviso, toca para cambiarla");
-        timeCard.addView(timeView, Ui.wrap());
-        LinearLayout.LayoutParams blp = Ui.wrap();
-        blp.topMargin = Ui.dp(a, 6);
-        timeCard.addView(Ui.secondaryButton(a, "Cambiar la hora", Ui.ACCENT, pickTime), blp);
-        body.addView(timeCard);
+        // Time: a new medicine can take several at once (one row each), an existing one has its own.
+        final TimesPicker times = isNew ? new TimesPicker(a, r.isFastingAlert) : null;
+        if (times != null) {
+            body.addView(Ui.sectionHeader(a, "¿A qué horas?"));
+            LinearLayout.LayoutParams tclp = Ui.matchWrap();
+            tclp.bottomMargin = 0;
+            body.addView(times.card, tclp);
+            LinearLayout.LayoutParams tflp = Ui.matchWrap();
+            tflp.bottomMargin = Ui.dp(a, 18);
+            body.addView(times.footer, tflp);
+        } else {
+            body.addView(singleTimeCard(a, r));
+        }
 
         // What to take
         LinearLayout titleCard = Ui.card(a, 0);
@@ -334,6 +343,7 @@ final class RemindersScreen {
         fastCard.addView(Ui.switchRow(a, 0, Ui.ORANGE, "Es en ayunas", null, r.isFastingAlert, (btn, on) -> {
             r.isFastingAlert = on;
             fastFooter.setText(fastingFooter(on));
+            if (times != null) times.setFasting(on);
         }));
         LinearLayout.LayoutParams flp = Ui.matchWrap();
         flp.bottomMargin = 0;
@@ -431,10 +441,23 @@ final class RemindersScreen {
         body.addView(aidsCard, alp);
         body.addView(footerWithGap(a, "La foto de la caja se envía a su móvil y sale cuando toca tomarla."));
 
+        // Copy (the same medicine at one more time of the day)
+        if (!isNew) {
+            LinearLayout copyCard = Ui.card(a, 0);
+            copyCard.addView(Ui.listRow(a, Ui.icon(a, R.drawable.ic_add, Ui.ACCENT, 22), "Copiar a otra hora", null,
+                    Ui.chevron(a), v -> copyToOtherTime(a, sheet, r, field.getText().toString().trim(), picked[0])));
+            LinearLayout.LayoutParams cclp = Ui.matchWrap();
+            cclp.bottomMargin = 0;
+            body.addView(copyCard, cclp);
+            body.addView(footerWithGap(a, "Crea otro aviso igual (nombre y foto de la caja) a la hora que elijas, "
+                    + "para que suene varias veces al día."));
+        }
+
         // Delete
         if (!isNew) {
             body.addView(Ui.destructiveRow(a, "Quitar este aviso", v ->
-                    Ui.confirm(a, "¿Quitar el aviso de las " + originalTime + "?", null, "Quitar", () -> {
+                    Ui.confirm(a, "¿Quitar el aviso " + MedTimes.ofTimes(Collections.singletonList(originalTime)) + "?",
+                            null, "Quitar", () -> {
                         store.deleteReminders(Collections.singletonList(r.id));
                         sheet.dismiss();
                     })));
@@ -451,9 +474,28 @@ final class RemindersScreen {
         sheet.setOnConfirm(() -> {
             String title = field.getText().toString().trim();
             if (title.isEmpty()) return;
-            r.title = title;
-            r.timeHm = normalizedTime(r.timeHm);
-            store.saveReminder(r, picked[0]);
+            List<MedTimes.Row> rows = medRows(store.remindersFor(r.elderId));
+            if (times != null) {
+                List<String> chosen = times.chosen();
+                String problem = MedTimes.saveProblem(rows, title, chosen, r.isFastingAlert, null);
+                if (problem != null) {
+                    Ui.alert(a, "No se puede guardar", problem);
+                    return;
+                }
+                r.title = title;
+                List<Models.Reminder> fresh = new ArrayList<>();
+                for (String t : MedTimes.sortedUnique(chosen)) fresh.add(r.newRowAt(t));
+                store.addReminders(fresh, picked[0]);
+            } else {
+                r.timeHm = MedTimes.normalize(r.timeHm);
+                String problem = MedTimes.editProblem(rows, r.id, title, r.timeHm, r.isFastingAlert);
+                if (problem != null) {
+                    Ui.alert(a, "No se puede guardar", problem);
+                    return;
+                }
+                r.title = title;
+                store.saveReminder(r, picked[0]);
+            }
             sheet.dismiss();
         });
         sheet.show();
@@ -473,27 +515,256 @@ final class RemindersScreen {
         return t;
     }
 
-    /** Always "HH:mm" (zero-padded, 24 h); 09:00 when the text is not a time. */
-    private static String normalizedTime(String hm) {
-        int[] t = parseTime(hm);
-        return String.format(java.util.Locale.ROOT, "%02d:%02d", t[0], t[1]);
+    /** The time of an existing reminder: big, tappable, with «Cambiar la hora». */
+    private static View singleTimeCard(MainActivity a, Models.Reminder r) {
+        LinearLayout timeCard = Ui.card(a);
+        timeCard.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView timeLabel = Ui.caption(a, "Hora del aviso");
+        timeLabel.setGravity(Gravity.CENTER);
+        timeCard.addView(timeLabel, Ui.matchWrap());
+        TextView timeView = Ui.text(a, r.timeHm, 44, Ui.TEXT, true);
+        timeView.setTypeface(Typeface.DEFAULT_BOLD);
+        timeView.setFontFeatureSettings("tnum");
+        timeView.setGravity(Gravity.CENTER);
+        timeView.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 4));
+        View.OnClickListener pickTime = v -> {
+            int[] hm = MedTimes.parse(r.timeHm);
+            TimePickerDialog tp = new TimePickerDialog(a, (picker, h, m) -> {
+                r.timeHm = MedTimes.format(h, m);
+                timeView.setText(r.timeHm);
+            }, hm[0], hm[1], true);
+            tp.show();
+        };
+        Ui.makePressable(timeView, pickTime);
+        timeView.setContentDescription("Hora del aviso, toca para cambiarla");
+        timeCard.addView(timeView, Ui.wrap());
+        LinearLayout.LayoutParams blp = Ui.wrap();
+        blp.topMargin = Ui.dp(a, 6);
+        timeCard.addView(Ui.secondaryButton(a, "Cambiar la hora", Ui.ACCENT, pickTime), blp);
+        return timeCard;
     }
 
-    /** "HH:mm" → {h, m}; 09:00 when odd. */
-    private static int[] parseTime(String hm) {
-        int h = 9, m = 0;
-        if (hm != null) {
-            String[] p = hm.trim().split(":");
-            try {
-                if (p.length > 0) h = Integer.parseInt(p[0].trim());
-                if (p.length > 1) m = Integer.parseInt(p[1].trim());
-            } catch (NumberFormatException ignored) {
-                h = 9;
-                m = 0;
+    /**
+     * «Copiar a otra hora»: saves the editor's changes to this reminder (when there are any), then
+     * adds the same medicine at the picked time as a new row with its own copy of the box photo.
+     */
+    private static void copyToOtherTime(MainActivity a, Ui.Sheet sheet, Models.Reminder r, String title,
+                                        Bitmap picked) {
+        FamilyStore store = a.store();
+        r.timeHm = MedTimes.normalize(r.timeHm);
+        List<MedTimes.Row> rows = medRows(store.remindersFor(r.elderId));
+        String problem = MedTimes.editProblem(rows, r.id, title, r.timeHm, r.isFastingAlert);
+        if (problem == null && r.isFastingAlert) problem = MedTimes.copyProblem(rows, title, r.timeHm, true);
+        if (problem != null) {
+            Ui.alert(a, "No se puede copiar", problem);
+            return;
+        }
+        List<MedTimes.Row> after = MedTimes.withRow(rows, new MedTimes.Row(r.id, title, r.timeHm));
+        List<String> taken = new ArrayList<>();
+        for (MedTimes.Row row : after) if (MedTimes.sameMedicine(row.title, title)) taken.add(row.timeHm);
+        int[] hm = MedTimes.parse(MedTimes.suggestedExtraTime(taken));
+        new TimePickerDialog(a, (picker, h, m) -> {
+            if (!sheet.dialog.isShowing()) return;
+            String time = MedTimes.format(h, m);
+            // Again here, on the list as it is now (a refresh may have changed it while the picker
+            // was open): the editor's own fields are what gets saved with the copy.
+            List<MedTimes.Row> now = medRows(store.remindersFor(r.elderId));
+            String clash = MedTimes.editProblem(now, r.id, title, MedTimes.normalize(r.timeHm), r.isFastingAlert);
+            if (clash == null) {
+                List<MedTimes.Row> withEdit = MedTimes.withRow(now, new MedTimes.Row(r.id, title, r.timeHm));
+                clash = MedTimes.copyProblem(withEdit, title, time, r.isFastingAlert);
+            }
+            if (clash != null) {
+                Ui.alert(a, "No se puede copiar", clash);
+                return;
+            }
+            r.title = title;
+            Models.Reminder stored = store.reminder(r.id);
+            if (stored == null || picked != null || !sameFields(stored, r)) store.saveReminder(r, picked);
+            Models.Reminder source = store.reminder(r.id) != null ? store.reminder(r.id) : r;
+            Bitmap photo = picked != null ? picked : store.boxPhoto(source);
+            store.addReminders(Collections.singletonList(source.newRowAt(time)), photo);
+            sheet.dismiss();
+            if (photo == null && (source.hasBoxPhoto || !source.photoObject.isEmpty())) {
+                Ui.alert(a, "Copiado sin la foto de la caja",
+                        "La foto aún no ha llegado a este móvil. Ponla en el aviso "
+                                + MedTimes.ofTimes(Collections.singletonList(time)) + " si quieres.");
+            }
+        }, hm[0], hm[1], true).show();
+    }
+
+    private static boolean sameFields(Models.Reminder a, Models.Reminder b) {
+        return a.title.equals(b.title) && MedTimes.normalize(a.timeHm).equals(MedTimes.normalize(b.timeHm))
+                && a.isFastingAlert == b.isFastingAlert;
+    }
+
+    /**
+     * «¿A qué horas?» of a new medicine: the meals of MedTimes.MEALS (tap to choose, «Cambiar» for
+     * another time) and up to MedTimes.MAX_TIMES in all with «Añadir otra hora». UI state only.
+     */
+    private static final class TimesPicker {
+        private static final class Choice {
+            final String label;
+            final boolean extra;
+            String timeHm;
+            boolean selected;
+
+            Choice(String label, String timeHm, boolean selected, boolean extra) {
+                this.label = label;
+                this.timeHm = timeHm;
+                this.selected = selected;
+                this.extra = extra;
             }
         }
-        if (h < 0 || h > 23) h = 9;
-        if (m < 0 || m > 59) m = 0;
-        return new int[]{h, m};
+
+        /** The first meal (Desayuno) starts chosen, like the single 09:00 of before. */
+        private static final int PRESELECTED_MEAL = 0;
+        private static final int ROW_MIN_HEIGHT_DP = 60;
+        private static final int MARK_DP = 28;
+
+        final LinearLayout card;
+        final TextView footer;
+        private final MainActivity a;
+        private final List<Choice> choices = new ArrayList<>();
+        private boolean fasting;
+
+        TimesPicker(MainActivity a, boolean fasting) {
+            this.a = a;
+            this.fasting = fasting;
+            for (int i = 0; i < MedTimes.MEALS.size(); i++) {
+                MedTimes.Meal m = MedTimes.MEALS.get(i);
+                choices.add(new Choice(m.label, m.timeHm, i == PRESELECTED_MEAL, false));
+            }
+            card = Ui.card(a, 0);
+            footer = Ui.footer(a, "");
+            render();
+        }
+
+        /** The chosen times, as the family set them (repeats included: saveProblem tells them). */
+        List<String> chosen() {
+            List<String> out = new ArrayList<>();
+            for (Choice c : choices) if (c.selected) out.add(c.timeHm);
+            return out;
+        }
+
+        void setFasting(boolean on) {
+            fasting = on;
+            render();
+        }
+
+        private void render() {
+            card.removeAllViews();
+            for (int i = 0; i < choices.size(); i++) {
+                if (i > 0) card.addView(Ui.divider(a, 58));
+                card.addView(choiceRow(choices.get(i)), Ui.matchWrap());
+            }
+            card.addView(Ui.divider(a, 16));
+            LinearLayout add = Ui.linkButton(a, R.drawable.ic_add, "Añadir otra hora", Ui.ACCENT, v -> addExtra());
+            add.setPadding(Ui.dp(a, 16), Ui.dp(a, 12), Ui.dp(a, 16), Ui.dp(a, 12));
+            add.setMinimumHeight(Ui.dp(a, ROW_MIN_HEIGHT_DP));
+            Ui.setEnabled(add, MedTimes.canAddTime(chosen().size(), fasting));
+            card.addView(add, Ui.matchWrap());
+            footer.setText(footerText());
+        }
+
+        private String footerText() {
+            List<String> chosen = chosen();
+            if (fasting) return "En ayunas: elige una sola hora, la del análisis.";
+            if (chosen.isEmpty()) return "Elige al menos una hora.";
+            String when = "Su móvil le avisará " + MedTimes.atTimes(chosen) + ".";
+            if (chosen.size() == 1) return when;
+            String each = " Se crea un aviso por cada hora y cada toma se confirma por separado.";
+            return chosen.size() >= MedTimes.MAX_TIMES
+                    ? when + each + " Como mucho " + MedTimes.MAX_TIMES + " horas."
+                    : when + each;
+        }
+
+        private View choiceRow(Choice c) {
+            LinearLayout row = Ui.row(a);
+            row.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+            row.setMinimumHeight(Ui.dp(a, ROW_MIN_HEIGHT_DP));
+
+            android.widget.FrameLayout mark = new android.widget.FrameLayout(a);
+            if (c.selected) {
+                mark.setBackground(Ui.oval(Ui.CALL_GREEN));
+                mark.addView(Ui.icon(a, R.drawable.ic_check, Color.WHITE, 18),
+                        new android.widget.FrameLayout.LayoutParams(Ui.dp(a, 18), Ui.dp(a, 18), Gravity.CENTER));
+            } else {
+                mark.setBackground(Ui.roundedStroke(Ui.CARD_BG, Ui.TEXT_TERTIARY, Ui.dp(a, 2), Ui.dp(a, MARK_DP / 2f)));
+            }
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(a, MARK_DP), Ui.dp(a, MARK_DP));
+            mlp.rightMargin = Ui.dp(a, 14);
+            row.addView(mark, mlp);
+
+            row.addView(Ui.text(a, c.label, 16, Ui.TEXT, true), Ui.weight1());
+            TextView time = Ui.text(a, c.timeHm, 22, c.selected ? Ui.TEXT : Ui.TEXT_TERTIARY, true);
+            time.setTypeface(Typeface.DEFAULT_BOLD);
+            time.setFontFeatureSettings("tnum");
+            LinearLayout.LayoutParams tlp = Ui.wrap();
+            tlp.rightMargin = Ui.dp(a, 10);
+            row.addView(time, tlp);
+            TextView change = Ui.secondaryButton(a, "Cambiar", Ui.ACCENT, v -> pickTime(c));
+            change.setContentDescription("Cambiar la hora de " + c.label + ", " + c.timeHm);
+            row.addView(change, Ui.wrap());
+            if (c.extra) {
+                ImageView remove = Ui.icon(a, R.drawable.ic_close, Ui.DANGER, 22);
+                remove.setScaleType(ImageView.ScaleType.CENTER);
+                remove.setContentDescription("Quitar la hora " + c.timeHm);
+                Ui.makePressable(remove, v -> {
+                    choices.remove(c);
+                    render();
+                });
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 44));
+                rlp.leftMargin = Ui.dp(a, 4);
+                row.addView(remove, rlp);
+                Ui.makePressable(row, v -> pickTime(c));
+            } else {
+                Ui.makePressable(row, v -> toggle(c));
+            }
+            row.setContentDescription(c.label + ", " + c.timeHm + (c.selected ? ", elegida" : ", sin elegir"));
+            return row;
+        }
+
+        private void toggle(Choice c) {
+            if (!c.selected && !MedTimes.canAddTime(chosen().size(), fasting)) {
+                Ui.alert(a, "No caben más horas", limitText());
+                return;
+            }
+            c.selected = !c.selected;
+            render();
+        }
+
+        private void pickTime(Choice c) {
+            int[] hm = MedTimes.parse(c.timeHm);
+            new TimePickerDialog(a, (picker, h, m) -> {
+                c.timeHm = MedTimes.format(h, m);
+                if (!c.selected && MedTimes.canAddTime(chosen().size(), fasting)) c.selected = true;
+                render();
+            }, hm[0], hm[1], true).show();
+        }
+
+        private void addExtra() {
+            if (!MedTimes.canAddTime(chosen().size(), fasting)) {
+                Ui.alert(a, "No caben más horas", limitText());
+                return;
+            }
+            int[] hm = MedTimes.parse(MedTimes.suggestedExtraTime(chosen()));
+            new TimePickerDialog(a, (picker, h, m) -> {
+                String t = MedTimes.format(h, m);
+                if (MedTimes.sortedUnique(chosen()).contains(t)) {
+                    Ui.alert(a, "Esa hora ya está", "Ya avisa " + MedTimes.atTimes(Collections.singletonList(t)) + ".");
+                    return;
+                }
+                if (!MedTimes.canAddTime(chosen().size(), fasting)) return;
+                choices.add(new Choice("Otra hora", t, true, true));
+                render();
+            }, hm[0], hm[1], true).show();
+        }
+
+        private String limitText() {
+            return fasting
+                    ? "Un aviso en ayunas lleva una sola hora: la del análisis."
+                    : "Como mucho " + MedTimes.MAX_TIMES + " horas por medicina.";
+        }
     }
 }

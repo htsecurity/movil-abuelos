@@ -34,6 +34,7 @@ enum RemoteAPIError: Error, Equatable {
 
 enum RemoteAPI {
     private static let timeout: TimeInterval = 20
+    static let needsCloudUpdate = "La nube de la familia aún no tiene esta función. Hay que actualizarla."
 
     // MARK: Tables
 
@@ -60,6 +61,32 @@ enum RemoteAPI {
         return check(r).map { !decodeRows($0).isEmpty }
     }
 
+    // MARK: Volume orders (RemoteVolumeSection)
+
+    private static let volumeRows = 5
+    private static let volumeColumns = "id,status,args,result,created_at,updated_at"
+
+    /// The newest set_volume orders of this grandparent, newest first. When none of them is done,
+    /// the newest done one is appended too, so the card always knows the last level put.
+    static func volumeOrders(_ cloud: RemoteCloud, elderId: String) async -> Result<[VolumeOrder], RemoteAPIError> {
+        let base = "elder_commands?elder_id=eq.\(esc(elderId))&kind=eq.\(VolumeArgs.kind)"
+        let orders: [VolumeOrder]
+        switch await rows(cloud, base + "&order=created_at.desc&limit=\(volumeRows)&select=\(volumeColumns)") {
+        case .success(let list): orders = list.map(VolumeOrder.init(row:))
+        case .failure(let error): return .failure(error)
+        }
+        guard orders.count == volumeRows, !orders.contains(where: { $0.status == "done" }) else { return .success(orders) }
+        // Without it the card would claim «nunca se ha cambiado»: a failure is reported as not checked.
+        let last = await rows(cloud, base + "&status=eq.done&order=created_at.desc&limit=1&select=\(volumeColumns)")
+        return last.map { orders + $0.map(VolumeOrder.init(row:)) }
+    }
+
+    /// One order by id (the volume card follows the one it sent). Ok(nil) when it is gone.
+    static func volumeOrder(_ cloud: RemoteCloud, id: String) async -> Result<VolumeOrder?, RemoteAPIError> {
+        await rows(cloud, "elder_commands?id=eq.\(esc(id))&select=\(volumeColumns)")
+            .map { $0.first.map(VolumeOrder.init(row:)) }
+    }
+
     // MARK: HTTP
 
     struct Response {
@@ -77,6 +104,10 @@ enum RemoteAPI {
         if (200..<300).contains(r.status) { return .success(r.data) }
         let text = r.data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
         if r.status == 404 || text.contains("PGRST205") || text.contains("42P01") { return .failure(.missingTable) }
+        // CHECK of elder_commands.kind: the cloud does not know this order kind yet (docs/REMOTE_ORDERS.md §1).
+        if r.status == 400 && (text.contains("\"23514\"") || text.contains("check constraint")) {
+            return .failure(.bad(needsCloudUpdate))
+        }
         return .failure(.http(r.status, ""))
     }
 

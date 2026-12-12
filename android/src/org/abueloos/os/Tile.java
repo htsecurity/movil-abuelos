@@ -25,6 +25,8 @@ final class Tile {
     static final int COLUMNS = 2;
     /** Content tiles at most (5 on page 1, 5 on page 2), plus MÁS COSAS. */
     static final int MAX_TILES = 10;
+    /** INTERNET, the simple browser: a phone-only key, added last and only when there is room. */
+    static final String KEY_INTERNET = "internet";
 
     final String key;
     final int labelRes;
@@ -144,6 +146,11 @@ final class Tile {
             list.add(new Tile("sos", R.string.btn_sos, null, R.drawable.nb_tile_sos, "", null, null, true));
         }
         RemoteApps.addCustomTiles(c, list, MAX_TILES);
+        // After the family's buttons, and only with room: it never pushes one of theirs out.
+        if (addsInternet(list.size(), internetTileOn(c))) {
+            list.add(new Tile(KEY_INTERNET, R.string.tile_internet, R.drawable.nb_tile_web_news,
+                    InternetActivity.class));
+        }
 
         Map<String, Tile> byKey = new LinkedHashMap<>();
         for (Tile t : list) byKey.put(t.key, t);
@@ -152,6 +159,58 @@ final class Tile {
             ordered.add(byKey.get(k));
         }
         return ordered;
+    }
+
+    /**
+     * Whether INTERNET is on. The first time this version runs the default is decided once and
+     * stored: on for a new phone, off for a phone that was already set up with an older version
+     * (so its pages do not change under her). The family switches it in the panel.
+     */
+    static boolean internetTileOn(Context c) {
+        boolean ifOn = AbueloStore.isTileEnabled(c, KEY_INTERNET, true);
+        boolean ifOff = AbueloStore.isTileEnabled(c, KEY_INTERNET, false);
+        if (ifOn == ifOff) return ifOn; // already decided (or switched by the family)
+        boolean on = internetDefault(isUpdate(c), hasSetUp(c));
+        AbueloStore.setTileEnabled(c, KEY_INTERNET, on);
+        return on;
+    }
+
+    /** INTERNET is on the home grid now (it is on and there was room for it). */
+    static boolean internetShown(Context c) {
+        for (Tile t : homeTiles(c)) {
+            if (KEY_INTERNET.equals(t.key)) return true;
+        }
+        return false;
+    }
+
+    /** Pure: a fresh install gets INTERNET; an update of a phone already set up does not. */
+    static boolean internetDefault(boolean updatedFromOlder, boolean alreadySetUp) {
+        return !(updatedFromOlder && alreadySetUp);
+    }
+
+    /** Pure: INTERNET is added only when it is on and there is room for one more content tile. */
+    static boolean addsInternet(int contentTiles, boolean on) {
+        return on && contentTiles < MAX_TILES;
+    }
+
+    /** Installed over an older version (an install never updated has both times equal). */
+    private static boolean isUpdate(Context c) {
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return pi.lastUpdateTime > pi.firstInstallTime;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return true;
+        }
+    }
+
+    /** The phone already serves an elder: a profile, the cloud, the family's order or PIN, a number. */
+    private static boolean hasSetUp(Context c) {
+        if (!AbueloStore.elderId(c).isEmpty() || !AbueloStore.supabaseUrl(c).isEmpty()) return true;
+        if (!AbueloStore.tileOrder(c).isEmpty() || AbueloStore.hasFamilyPin(c)) return true;
+        for (AbueloStore.ContactItem it : AbueloStore.contacts(c)) {
+            if (!it.phone.isEmpty()) return true; // the three placeholders have no number
+        }
+        return false;
     }
 
     /**

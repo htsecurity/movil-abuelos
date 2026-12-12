@@ -7,6 +7,10 @@ enum RemotePairing {
     /// Stored name: changing it would unpair the iPhones already in use.
     private static let service = "org.abueloos.familia.pairing"
 
+    /// Posted after a code is saved or removed (pairing, unpairing, another cloud), so screens that
+    /// show «Sin vincular» look again.
+    static let didChange = Notification.Name("RemotePairing.didChange")
+
     static func code(for elderId: String) -> String? {
         var query = baseQuery(elderId)
         query[kSecReturnData as String] = true
@@ -25,11 +29,14 @@ enum RemotePairing {
         var item = baseQuery(elderId)
         item[kSecValueData as String] = Data(code.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        let saved = SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        NotificationCenter.default.post(name: didChange, object: elderId)
+        return saved
     }
 
     static func remove(for elderId: String) {
         SecItemDelete(baseQuery(elderId) as CFDictionary)
+        NotificationCenter.default.post(name: didChange, object: elderId)
     }
 
     private static func baseQuery(_ elderId: String) -> [String: Any] {

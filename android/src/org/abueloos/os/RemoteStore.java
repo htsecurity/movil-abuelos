@@ -17,7 +17,7 @@ import java.util.Set;
 /**
  * Remote-control state of the phone (own prefs file, device-protected storage so it also works
  * before the first unlock): pairing code, executed order ids, approved and hidden packages,
- * custom home buttons, inventory fingerprints and the last orders.
+ * custom home buttons, inventory fingerprints, the family's volume levels and the last orders.
  */
 final class RemoteStore {
     /** Stored name; changing it unpairs phones already in use. */
@@ -98,6 +98,7 @@ final class RemoteStore {
         String norm = RemoteSigning.normalizeCode(code);
         if (norm == null) return false;
         prefs(c).edit().putString("pairing_code", norm).commit();
+        EventScheduler.rescheduleAll(c); // her agenda is signed with the code: drop what no longer verifies
         return true;
     }
 
@@ -105,6 +106,7 @@ final class RemoteStore {
     static String regeneratePairingCode(Context c) {
         String code = RemoteSigning.newCode();
         prefs(c).edit().putString("pairing_code", code).commit();
+        EventScheduler.rescheduleAll(c); // events signed with the old code leave her cards and alarms now
         return code;
     }
 
@@ -300,6 +302,38 @@ final class RemoteStore {
     static void setInventoryUploaded(Context c, String fingerprint, JSONObject rowHashes) {
         prefs(c).edit().putString("inventory_fp", fingerprint)
                 .putString("inventory_rows", rowHashes.toString()).commit();
+    }
+
+    // ---- Family volume levels (set_volume) ----
+
+    /**
+     * Guards the volume levels and their apply-pending flag: storing new levels and the
+     * read-apply-clear in AbueloCoreService.enforceSafeState never interleave.
+     */
+    static final Object VOLUME_LOCK = new Object();
+
+    /** The family's minimum levels; 100/100/100 when never set or unreadable. */
+    static VolumeLevels volumeLevels(Context c) {
+        SharedPreferences p = prefs(c);
+        VolumeLevels v = VolumeLevels.of(p.getInt("volume_ring", VolumeLevels.MAX_PCT),
+                p.getInt("volume_call", VolumeLevels.MAX_PCT), p.getInt("volume_media", VolumeLevels.MAX_PCT));
+        return v != null ? v : VolumeLevels.DEFAULTS;
+    }
+
+    /** Saves new levels and asks the next volume check to set them exactly (written before any stream changes). */
+    static void setVolumeLevels(Context c, VolumeLevels v) {
+        synchronized (VOLUME_LOCK) {
+            prefs(c).edit().putInt("volume_ring", v.ring).putInt("volume_call", v.call)
+                    .putInt("volume_media", v.media).putBoolean("volume_apply_pending", true).commit();
+        }
+    }
+
+    static boolean volumeApplyPending(Context c) {
+        return prefs(c).getBoolean("volume_apply_pending", false);
+    }
+
+    static void clearVolumeApplyPending(Context c) {
+        prefs(c).edit().putBoolean("volume_apply_pending", false).commit();
     }
 
     // ---- Recent orders (Panel Técnico) ----

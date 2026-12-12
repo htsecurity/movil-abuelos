@@ -133,6 +133,13 @@ public class WebButtonActivity extends Activity {
             }
 
             @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                // Unhandled, Android would kill the whole launcher process with the page.
+                rendererGone(view);
+                return true;
+            }
+
+            @Override
             public void onReceivedHttpError(WebView view, WebResourceRequest request,
                                             android.webkit.WebResourceResponse response) {
                 // A server error page (404, 500…) would show English text: the same «NO CARGA».
@@ -163,6 +170,47 @@ public class WebButtonActivity extends Activity {
     private void retry() {
         showOffline(false);
         if (web != null && url != null) web.loadUrl(url);
+    }
+
+    /**
+     * The page's renderer died (crash, low memory): this WebView is dead. It is destroyed now,
+     * even when this screen is not in front, and «ESTA PÁGINA / SE HA CERRADO» offers to open it
+     * again in a new one.
+     */
+    private void rendererGone(WebView dead) {
+        android.view.ViewParent parent = dead.getParent();
+        FrameLayout box = parent instanceof FrameLayout ? (FrameLayout) parent : null;
+        if (box != null) box.removeView(dead);
+        try {
+            dead.destroy();
+        } catch (RuntimeException e) {
+            android.util.Log.w("WebButton", "destroy failed: " + e.getClass().getSimpleName());
+        }
+        if (dead != web || box == null) return;
+        web = null;
+        if (offline != null) box.removeView(offline);
+        offline = null;
+        View crashed = problem(R.string.web_crash_1, R.string.web_crash_2, R.string.web_crash_s1,
+                R.string.web_crash_s2, false);
+        Key again = Ui.key(this, Key.Kind.GO, Key.Size.SLOT_B, R.drawable.ic_refresh, getString(R.string.kit_retry),
+                null, () -> reopen(box, crashed));
+        ((LinearLayout) crashed).addView(again, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                Key.Size.SLOT_B.heightPx(this)));
+        box.addView(crashed, matchParent());
+        Ui.crossfadeIn(crashed);
+        GuardedRoot.lock(this, Ui.LOCK_AFTER_REBUILD_MS);
+    }
+
+    /** PROBAR OTRA VEZ after a crash: a new WebView and the family's page again. */
+    private void reopen(FrameLayout box, View crashed) {
+        box.removeView(crashed);
+        web = buildWebView();
+        box.addView(web, matchParent());
+        offline = problem(R.string.web_offline_1, R.string.web_offline_2, R.string.web_offline_s1,
+                R.string.web_offline_s2, true);
+        offline.setVisibility(View.GONE);
+        box.addView(offline, matchParent());
+        if (url != null) web.loadUrl(url);
     }
 
     /**

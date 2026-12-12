@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * Starts AbueloCoreService on boot and after an update, and triggers exact medication alarms.
+ * Starts AbueloCoreService on boot and after an update, triggers exact medication alarms and her
+ * agenda's alarm, and re-arms both when the time or the time zone changes (a new zone, the
+ * family setting the clock): their alarms are absolute instants for wall-clock times.
  * The charger photo frame is started by AbueloCoreService (PowerWatcher): since Android 8 a
  * manifest receiver no longer gets ACTION_POWER_CONNECTED.
  */
@@ -23,7 +25,12 @@ public final class SystemEventReceiver extends BroadcastReceiver {
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             AbueloCoreService.start(context);
             ReminderScheduler.rescheduleAll(context);
+            EventScheduler.rescheduleAll(context);
             if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) backHome(context);
+        } else if (Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+            onClockChanged(context);
+        } else if (EventScheduler.ACTION_EVENT_ALARM.equals(action)) {
+            EventScheduler.onAlarm(context);
         } else if (ACTION_MEDICATION_ALARM.equals(action)) {
             String id = intent.getStringExtra(EXTRA_REMINDER_ID);
             AbueloStore.ReminderItem r = AbueloStore.findReminder(context, id);
@@ -44,6 +51,13 @@ public final class SystemEventReceiver extends BroadcastReceiver {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             context.startActivity(ui);
         }
+    }
+
+    /** A new time or zone: the default zone is read again, then every alarm is armed again. */
+    static void onClockChanged(Context context) {
+        java.util.TimeZone.setDefault(null);
+        ReminderScheduler.rescheduleAll(context);
+        EventScheduler.rescheduleAll(context);
     }
 
     /**

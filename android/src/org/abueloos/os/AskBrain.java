@@ -4,6 +4,7 @@ import android.content.Context;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -108,7 +109,10 @@ final class AskBrain {
             case MEDS:
                 return Answer.say(AskSayings.pills(todaysPills(c, now.toLocalDate()), now));
             case MESSAGES:
-                return Answer.say(AskSayings.notices(notices(c), 2));
+                return Answer.say(withAgendaToday(c, AskSayings.notices(notices(c), 2), LocalDate.now()));
+            case AGENDA:
+                return Answer.say(agenda(c, m.dayAhead, m.weekday, eventPart(m.part), LocalDate.now(),
+                        LocalTime.now()));
             case WEATHER:
                 return weatherAnswer(c, m.tomorrow);
             case NEWS:
@@ -187,7 +191,49 @@ final class AskBrain {
         if (!pills.isEmpty()) sb.append(AskSayings.pills(pills, now)).append(' ');
         String n = AskSayings.noticesShort(notices(c));
         if (!n.isEmpty()) sb.append(n).append(' ');
+        String agenda = EventSayings.messagesTail(EventScheduler.eventsOn(c, LocalDate.now()), LocalDate.now(),
+                java.time.ZoneId.systemDefault());
+        if (!agenda.isEmpty()) sb.append(agenda).append(' ');
         return sb.append("Si quieres las noticias, dime «noticias».").toString();
+    }
+
+    /**
+     * «¿Qué tengo mañana?», «¿… el jueves?», «¿… hoy?»: that day's events, only those of one part of
+     * it for «esta tarde», «mañana por la noche» (part: EventRules.PART_*, 0 for the whole day);
+     * anything else: the next 7 days from today (AskIntents.Match: dayAhead, weekday, part).
+     */
+    static String agenda(Context c, int dayAhead, int weekday, int part, LocalDate today, LocalTime now) {
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        LocalDate day = agendaDay(dayAhead, weekday, today);
+        if (day == null) return EventSayings.forWeek(EventScheduler.eventsFrom(c, today, 7), today, zone);
+        if (part == 0) return EventSayings.forDay(EventScheduler.eventsOn(c, day), day, today, zone);
+        return EventSayings.forPart(EventScheduler.eventsOn(c, day), EventScheduler.eventsOn(c, day.plusDays(1)), day,
+                today, part, now, zone);
+    }
+
+    /** AskIntents.PART_* as EventRules.PART_* (0: the whole day). */
+    static int eventPart(int askPart) {
+        switch (askPart) {
+            case AskIntents.PART_MORNING: return EventRules.PART_MORNING;
+            case AskIntents.PART_AFTERNOON: return EventRules.PART_AFTERNOON;
+            case AskIntents.PART_NIGHT: return EventRules.PART_NIGHT;
+            default: return 0;
+        }
+    }
+
+    /** The day asked about (a weekday is the next one, today included), or null for the week. */
+    static LocalDate agendaDay(int dayAhead, int weekday, LocalDate today) {
+        if (weekday >= 1 && weekday <= 7) {
+            return today.plusDays(((weekday - today.getDayOfWeek().getValue()) + 7) % 7);
+        }
+        return dayAhead >= 0 ? today.plusDays(dayAhead) : null;
+    }
+
+    /** The answer about calls and messages, then today's events (her agenda's cards are not messages). */
+    private static String withAgendaToday(Context c, String said, LocalDate today) {
+        String agenda = EventSayings.messagesTail(EventScheduler.eventsOn(c, today), today,
+                java.time.ZoneId.systemDefault());
+        return agenda.isEmpty() ? said : said + " " + agenda;
     }
 
     static List<AskSayings.Pill> todaysPills(Context c, LocalDate today) {
@@ -210,6 +256,7 @@ final class AskBrain {
     private static List<AskSayings.Notice> notices(Context c) {
         List<AskSayings.Notice> out = new ArrayList<>();
         for (NoticeCenter.NoticeItem n : NoticeCenter.pendingNotices(c)) {
+            if (n.isEvent()) continue; // said apart, from her agenda
             out.add(new AskSayings.Notice(n.isMissedCall(), n.senderName, n.timeHm(), n.count, n.body));
         }
         return out;

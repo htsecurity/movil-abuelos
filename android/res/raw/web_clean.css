@@ -1,0 +1,20 @@
+/* Hides the empty boxes ads leave behind once the block list stopped them (InternetActivity).
+   Only ad-specific selectors: page content and consent dialogs are never hidden. */
+ins.adsbygoogle,
+[id^="google_ads_iframe"],
+[id^="div-gpt-ad"],
+[data-google-query-id],
+iframe[src*="doubleclick.net"],
+iframe[src*="googlesyndication.com"],
+iframe[src*="amazon-adsystem.com"],
+[id^="taboola-"],
+.trc_related_container,
+.OUTBRAIN,
+.ob-widget,
+[data-ob-template],
+[id^="outbrain_widget"],
+[id^="sas_"],
+.sas_container,
+[id^="teads"] {
+  display: none !important;
+}

@@ -255,6 +255,8 @@ final class RemoteOrders {
                 return RemoteInventory.uploadIfChanged(c, true)
                         ? RemoteOrder.Outcome.done("Lista de apps actualizada")
                         : RemoteOrder.Outcome.failed("No se pudo subir la lista de apps; se reintentará.");
+            case "set_volume":
+                return RemoteVolume.set(c, cmd);
             default:
                 return RemoteOrder.Outcome.rejected("Orden desconocida: este móvil no sabe hacer eso.");
         }

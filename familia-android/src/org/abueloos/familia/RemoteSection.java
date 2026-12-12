@@ -7,7 +7,8 @@ import java.lang.ref.WeakReference;
 
 /**
  * "Apps de su móvil" card of the "Su móvil" tab (PhoneScreen), which opens RemoteAppsSheet, and the
- * MainActivity lifecycle calls that keep that sheet polling only while the app is in front.
+ * MainActivity lifecycle calls that keep that sheet and RemoteVolumeCard polling only while the app
+ * is in front.
  */
 final class RemoteSection {
     private RemoteSection() {}
@@ -85,10 +86,12 @@ final class RemoteSection {
 
     static void pauseSheets() {
         RemoteAppsSheet.pauseOpen();
+        RemoteVolumeCard.pause();
     }
 
     static void resumeSheets() {
         RemoteAppsSheet.resumeOpen();
+        RemoteVolumeCard.resume();
     }
 
     static void closeSheets() {

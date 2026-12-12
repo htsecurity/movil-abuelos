@@ -106,6 +106,46 @@ struct ElderReminder: Identifiable, Codable, Equatable {
     }
 }
 
+extension ElderReminder {
+    /// A new row for the same medicine at another time (several times a day, «Copiar a otra
+    /// hora»): new id, not confirmed yet, no box photo or voice of its own until they are set.
+    func newRow(at otherTimeHm: String) -> ElderReminder {
+        ElderReminder(elderId: elderId, timeHm: otherTimeHm, title: title, isFastingAlert: isFastingAlert,
+                      hasVoiceNote: false, hasBoxPhoto: false)
+    }
+
+    /// The rules' view of this reminder (MedTimes).
+    var medRow: MedTimes.Row { MedTimes.Row(id: id, title: title, timeHm: timeHm) }
+}
+
+/// What refresh() needs to merge the cloud's reminders without undoing newer local work.
+enum ReminderMerge {
+    /// The reminders held (and still waiting for the cloud) when the list was asked for.
+    struct Held {
+        private let fields: [String: [String]]
+        private let pending: Set<String>
+        private let saves: [String: Int]
+
+        init(_ reminders: [ElderReminder], pending: Set<String>, saves: [String: Int]) {
+            fields = Dictionary(reminders.map { ($0.id, Held.key($0)) }, uniquingKeysWith: { first, _ in first })
+            self.pending = pending
+            self.saves = saves
+        }
+
+        /// Held before, not waiting for the cloud then or now, not saved again since, and with the
+        /// same cloud fields: the answer is newer than this row, so the cloud's version wins.
+        func isUntouched(_ r: ElderReminder, pendingNow: Set<String>, savesNow: [String: Int]) -> Bool {
+            guard let before = fields[r.id] else { return false }
+            return !pending.contains(r.id) && !pendingNow.contains(r.id)
+                && saves[r.id, default: 0] == savesNow[r.id, default: 0] && before == Held.key(r)
+        }
+
+        private static func key(_ r: ElderReminder) -> [String] {
+            [r.title, r.timeHm, r.isFastingAlert ? "1" : "0"]
+        }
+    }
+}
+
 struct QuietGeofence: Identifiable, Codable, Equatable {
     var id: String = UUID().uuidString.lowercased()
     var elderId: String
@@ -154,6 +194,8 @@ private struct Snapshot: Codable {
     var reminders: [ElderReminder]
     var geofences: [QuietGeofence]
     var pendingDeletes: [PendingDelete]
+    /// Reminder ids saved here that the cloud has not taken yet. Optional: older files lack it.
+    var pendingReminderUpserts: [String]?
 }
 
 // MARK: - Store
@@ -170,6 +212,12 @@ final class FamilyStore: ObservableObject {
     @Published var geofences: [QuietGeofence] { didSet { scheduleSave() } }
     @Published var selectedElderId: String { didSet { scheduleSave() } }
     private var pendingDeletes: Set<PendingDelete> { didSet { scheduleSave() } }
+    /// Reminders saved here whose upsert the cloud has not taken yet (as Android's pendingUpserts):
+    /// sent again on every refresh, and refresh() leaves their fields alone.
+    private var pendingReminderUpserts: Set<String> { didSet { scheduleSave() } }
+    /// How many times each reminder was saved here since launch, so refresh() can tell a row saved
+    /// while the cloud's answer was on its way even when its fields did not change. Memory only.
+    private var reminderSaves: [String: Int] = [:]
 
     @Published var toast: Toast?
     @Published private(set) var cloud: CloudState
@@ -185,6 +233,20 @@ final class FamilyStore: ObservableObject {
     @Published var homeButtons: [String: [HomeButton]] = [:]
     /// Notices that left her screens in the last 7 days (012), per grandparent; nil = not read.
     @Published var expiredNotices: [String: [ExpiredNotice]] = [:]
+    /// Her agenda (014) per grandparent as last read; no entry = not read yet (Agenda.swift).
+    @Published var agenda: [String: AgendaCloud] = [:]
+    /// Events another relative changed or deleted before a save here, by event id (Agenda.swift).
+    @Published var agendaConflicts: [String: String] = [:]
+    /// The cloud has no migration 014 yet.
+    @Published var agendaMissing = false
+    /// Per event id, the newest version this iPhone saw verify with the pairing code (Agenda.swift).
+    @Published var agendaVerified: [String: ElderEvent] = [:]
+    /// eventId → the newest deletion this iPhone saw verify (F5): one record per id, here or in agendaVerified.
+    @Published var agendaDeletions: [String: ElderEvent] = [:]
+    /// Agenda changes made without a connection, sent with the next refresh (Agenda.swift).
+    @Published var agendaOutbox: [String: AgendaOutboxEntry] = [:]
+    /// Where Agenda.swift keeps those two; nil in unit tests (nothing persisted).
+    var agendaDefaults: UserDefaults? { persists ? defaults : nil }
 
     private var saveTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
@@ -192,21 +254,29 @@ final class FamilyStore: ObservableObject {
     /// Columns edited here and not yet sent, per grandparent. refresh() leaves them alone.
     private(set) var pendingElderFields: [String: [String: Any]] = [:]
     private var imageCache: [String: UIImage] = [:]
+    private let defaults: UserDefaults
+    private let session: URLSession
+    /// False in unit tests: nothing is read from or written to family.json.
+    private let persists: Bool
 
-    init() {
-        let url = UserDefaults.standard.string(forKey: "supabase_url") ?? ""
-        let key = UserDefaults.standard.string(forKey: "supabase_key") ?? ""
+    init(defaults: UserDefaults = .standard, session: URLSession = .shared, persists: Bool = true) {
+        self.defaults = defaults
+        self.session = session
+        self.persists = persists
+        let url = defaults.string(forKey: "supabase_url") ?? ""
+        let key = defaults.string(forKey: "supabase_key") ?? ""
         supabaseUrl = url
         supabaseKey = key
         cloud = (url.isEmpty || key.isEmpty) ? .notConfigured : .untested
 
-        if let snap = Self.loadSnapshot() {
+        if persists, let snap = Self.loadSnapshot() {
             elders = snap.elders
             contacts = snap.contacts
             reminders = snap.reminders
             geofences = snap.geofences
             selectedElderId = snap.selectedElderId
             pendingDeletes = Set(snap.pendingDeletes)
+            pendingReminderUpserts = Set(snap.pendingReminderUpserts ?? [])
         } else {
             elders = Seed.elders
             contacts = Seed.contacts
@@ -214,12 +284,16 @@ final class FamilyStore: ObservableObject {
             geofences = Seed.geofences
             selectedElderId = "manolo"
             pendingDeletes = []
+            pendingReminderUpserts = []
         }
-        // Sample telemetry should look like "today", not like the day it was seeded.
+        // Sample telemetry should look like "today", not like the day it was seeded. Only the sample
+        // family: a cloud grandparent whose phone has not reported yet must not look checked in.
         let today = Self.todayString()
-        for i in elders.indices where elders[i].telemetryIsSample {
+        let sampleIds = Set(Seed.elders.map(\.id))
+        for i in elders.indices where elders[i].telemetryIsSample && sampleIds.contains(elders[i].id) {
             elders[i].morningCheckinDate = today
         }
+        loadAgendaLocal()
     }
 
     var isCloudConfigured: Bool { !supabaseUrl.isEmpty && !supabaseKey.isEmpty }
@@ -256,7 +330,8 @@ final class FamilyStore: ObservableObject {
     }
 
     func reminders(for elderId: String) -> [ElderReminder] {
-        reminders.filter { $0.elderId == elderId }.sorted { $0.timeHm < $1.timeHm }
+        // By normalized time: a "9:00" written elsewhere comes before "21:00".
+        reminders.filter { $0.elderId == elderId }.sorted { MedTimes.normalize($0.timeHm) < MedTimes.normalize($1.timeHm) }
     }
 
     func geofences(for elderId: String) -> [QuietGeofence] {
@@ -455,8 +530,63 @@ final class FamilyStore: ObservableObject {
 
     /// Adds a new reminder or replaces an existing one with the same id.
     func saveReminder(_ reminder: ElderReminder, boxPhoto: UIImage?, voiceFile: URL?) {
+        let r = putReminder(reminder, boxPhoto: boxPhoto, voiceFile: voiceFile)
+        sendReminders([r], what: MedTimes.savedWhat(title: r.title, times: [r.timeHm]))
+    }
+
+    /// New reminders of one medicine at several times (MedTimes): one row and one upsert each,
+    /// one message for all. boxPhoto and voiceFile go to every row: a row owns its box file (deleted
+    /// when that row is removed or gets another photo) and its voice file.
+    func addReminders(_ rows: [ElderReminder], boxPhoto: UIImage?, voiceFile: URL?) {
+        let saved = rows.map { putReminder($0, boxPhoto: boxPhoto, voiceFile: voiceFile) }
+        guard let first = saved.first else { return }
+        sendReminders(saved, what: MedTimes.savedWhat(title: first.title, times: saved.map(\.timeHm)))
+    }
+
+    /// «Copiar a otra hora»: saves `edited` first when the editor changed it (nil = nothing to
+    /// save), then adds `copy` with its own box photo and voice; one message for both, so a failed
+    /// save of the original is never hidden by the copy's message.
+    func copyReminder(saving edited: ElderReminder?, boxPhoto: UIImage?, voiceFile: URL?,
+                      copy: ElderReminder, copyPhoto: UIImage?, copyVoice: URL?) {
+        var saved: [ElderReminder] = []
+        if let edited { saved.append(putReminder(edited, boxPhoto: boxPhoto, voiceFile: voiceFile)) }
+        saved.append(putReminder(copy, boxPhoto: copyPhoto, voiceFile: copyVoice))
+        sendReminders(saved, what: MedTimes.copiedWhat(copy.timeHm))
+    }
+
+    /// One upsert per row and one message. A row the cloud did not take stays in
+    /// pendingReminderUpserts and goes again on the next refresh; the message names its time.
+    private func sendReminders(_ rows: [ElderReminder], what: String) {
+        guard let first = rows.first else { return }
+        let elderName = name(of: first.elderId)
+        if isCloudConfigured { pendingReminderUpserts.formUnion(rows.map(\.id)) }
+        Task {
+            var failedTimes: [String] = []
+            var why = ""
+            var local = false
+            for r in rows {
+                switch await upsert("elder_reminders", Self.reminderBody(r)) {
+                case .sent: pendingReminderUpserts.remove(r.id)
+                case .local: local = true
+                case .failed(let reason):
+                    failedTimes.append(r.timeHm)
+                    why = reason
+                }
+            }
+            if failedTimes.isEmpty {
+                report(local ? .local : .sent, what: what, elder: elderName)
+            } else {
+                let part = MedTimes.failedPart(failedTimes, total: rows.count)
+                showToast("\(what) en este iPhone, pero \(part): \(why) Se reintentará.", kind: .warning)
+            }
+        }
+    }
+
+    /// Adds the reminder here or replaces the one with its id; keeps and sends boxPhoto, copies voiceFile.
+    private func putReminder(_ reminder: ElderReminder, boxPhoto: UIImage?, voiceFile: URL?) -> ElderReminder {
         var r = reminder
         r.isSample = false
+        reminderSaves[r.id, default: 0] += 1
         if let i = reminders.firstIndex(where: { $0.id == r.id }) {
             // As in saveContact: the store's photo state wins over the editor's copy.
             r.photoObject = reminders[i].photoObject
@@ -469,9 +599,11 @@ final class FamilyStore: ObservableObject {
         }
         if let voiceFile {
             let dest = Self.fileURL("voice-\(r.id).m4a")
-            try? FileManager.default.removeItem(at: dest)
-            if (try? FileManager.default.copyItem(at: voiceFile, to: dest)) != nil {
-                r.hasVoiceNote = true
+            if dest.standardizedFileURL != voiceFile.standardizedFileURL {
+                try? FileManager.default.removeItem(at: dest)
+                if (try? FileManager.default.copyItem(at: voiceFile, to: dest)) != nil {
+                    r.hasVoiceNote = true
+                }
             }
         }
         if let i = reminders.firstIndex(where: { $0.id == r.id }) {
@@ -479,20 +611,19 @@ final class FamilyStore: ObservableObject {
         } else {
             reminders.append(r)
         }
-        let elderName = name(of: r.elderId)
-        Task {
-            let outcome = await upsert("elder_reminders", [
-                "id": r.id, "elder_id": r.elderId, "time_hm": r.timeHm,
-                "title": r.title, "is_fasting_alert": r.isFastingAlert, "active": true
-            ])
-            report(outcome, what: "Aviso de las \(r.timeHm) guardado", elder: elderName)
-        }
+        return r
+    }
+
+    private static func reminderBody(_ r: ElderReminder) -> [String: Any] {
+        ["id": r.id, "elder_id": r.elderId, "time_hm": r.timeHm,
+         "title": r.title, "is_fasting_alert": r.isFastingAlert, "active": true]
     }
 
     func deleteReminders(_ ids: [String]) {
         let removed = reminders.filter { ids.contains($0.id) }
         guard let elderId = removed.first?.elderId else { return }
         reminders.removeAll { ids.contains($0.id) }
+        pendingReminderUpserts.subtract(ids)
         for r in removed {
             removeImage(key: "box-\(r.id)")
             if !r.isSample { PhotoOutbox.shared.rowRemoved(.reminders, rowId: r.id, elderId: r.elderId, path: r.photoObject, store: self) }
@@ -500,7 +631,7 @@ final class FamilyStore: ObservableObject {
         }
         let lastOne = reminders(for: elderId).isEmpty
         deleteRemote("elder_reminders", rows: removed.filter { !$0.isSample }.map(\.id),
-                     what: removed.count == 1 ? "Aviso de las \(removed[0].timeHm) quitado" : "Avisos quitados",
+                     what: removed.count == 1 ? "Aviso \(MedTimes.ofTimes([removed[0].timeHm])) quitado" : "Avisos quitados",
                      elder: name(of: elderId),
                      lastOneWarning: lastOne ? "Ojo: su móvil seguirá avisando hasta que añadas otra medicina." : nil)
     }
@@ -713,50 +844,75 @@ final class FamilyStore: ObservableObject {
 
     // MARK: Cloud
 
+    /// UserDefaults key: the cloud URL the grandparents and rows on this iPhone came from. Empty
+    /// when only the sample family is held (or the data predates this key). Survives «Desconectar»,
+    /// so reconnecting to the same cloud uploads what was added meanwhile and another cloud never gets it.
+    private static let dataCloudKey = "family_data_cloud"
+
+    /// The local grandparents and rows came from another cloud than the one configured now.
+    private var holdsOtherCloudData: Bool {
+        let origin = defaults.string(forKey: Self.dataCloudKey) ?? ""
+        return !origin.isEmpty && origin != supabaseUrl
+    }
+
     func saveCloudCredentials(url: String, key: String) async {
         var trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
         while trimmed.hasSuffix("/") { trimmed.removeLast() }
         supabaseUrl = trimmed
         supabaseKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        UserDefaults.standard.set(supabaseUrl, forKey: "supabase_url")
-        UserDefaults.standard.set(supabaseKey, forKey: "supabase_key")
+        defaults.set(supabaseUrl, forKey: "supabase_url")
+        defaults.set(supabaseKey, forKey: "supabase_key")
         guard isCloudConfigured else { cloud = .notConfigured; return }
-        if case .ok = await testConnection() {
-            await uploadLocalWork()
-            await refresh()
+        // The cloud's grandparents first, so only rows of grandparents it has are uploaded.
+        guard case .ok = await testConnection(), let rows = await fetchCloudElders() else { return }
+        if holdsOtherCloudData {
+            // Never uploaded: the same ids (and so the same rows) can exist in both clouds.
+            adoptCloudElders(rows)
+            showToast("Conectado a otra nube. Se quitaron de este iPhone los datos de la anterior y no se subió nada.", kind: .info)
+        } else {
+            await uploadLocalWork(cloudIds: Set(rows.compactMap { $0["id"] as? String }))
+            adoptCloudElders(rows)
         }
+        await refresh()
     }
 
     func disconnectCloud() {
         supabaseUrl = ""
         supabaseKey = ""
-        UserDefaults.standard.removeObject(forKey: "supabase_url")
-        UserDefaults.standard.removeObject(forKey: "supabase_key")
+        defaults.removeObject(forKey: "supabase_url")
+        defaults.removeObject(forKey: "supabase_key")
         cloud = .notConfigured
     }
 
-    /// On first connection: the example rows never existed in the cloud, so they go away;
-    /// whatever the family added while testing is uploaded so the phone gets it.
-    private func uploadLocalWork() async {
-        contacts.removeAll(where: \.isSample)
-        reminders.removeAll(where: \.isSample)
-        geofences.removeAll(where: \.isSample)
+    /// On connection to the cloud the local data came from (or with only the sample family): the
+    /// example rows never existed in the cloud, so they go away; whatever the family added is
+    /// uploaded so the phone gets it. Rows of grandparents the cloud does not have (the sample
+    /// family) cannot be uploaded and are dropped.
+    private func uploadLocalWork(cloudIds: Set<String>) async {
+        let dropped = dropRows { !cloudIds.contains($0) }
 
         var failures = 0
         for c in contacts { if case .failed = await upsert("elder_contacts", Self.payload(c)) { failures += 1 } }
+        // Pending until the cloud takes them, so the refresh() that follows keeps a failed one.
+        pendingReminderUpserts.formUnion(reminders.map(\.id))
         for r in reminders {
-            if case .failed = await upsert("elder_reminders", [
-                "id": r.id, "elder_id": r.elderId, "time_hm": r.timeHm,
-                "title": r.title, "is_fasting_alert": r.isFastingAlert, "active": true
-            ]) { failures += 1 }
+            if case .failed = await upsert("elder_reminders", Self.reminderBody(r)) {
+                failures += 1
+            } else {
+                pendingReminderUpserts.remove(r.id)
+            }
         }
         for z in geofences { if case .failed = await upsert("elder_geofences", Self.payload(z)) { failures += 1 } }
         await retryPendingDeletes()
 
         if failures > 0 {
             showToast("Conectado, pero \(failures) cosas no se pudieron subir. Revisa las reglas de acceso de Supabase.", kind: .warning)
-        } else {
+        } else if dropped.isEmpty {
             showToast("Conectado. Se quitaron los datos de ejemplo y se subió lo que añadiste.", kind: .success)
+        } else if dropped.isSubset(of: Seed.elders.map(\.id)) {
+            showToast("Conectado. Se quitaron los datos de ejemplo, también lo que añadiste a los abuelos de ejemplo, que no existen en la nube.", kind: .info)
+        } else {
+            showToast("Conectado. Se subió lo que añadiste y se quitó de este iPhone lo de los abuelos que ya no están en la nube.", kind: .info)
         }
     }
 
@@ -780,15 +936,48 @@ final class FamilyStore: ObservableObject {
         return cloud
     }
 
-    /// Pulls what the phones and other family members wrote. Merges by id, never deletes
-    /// local data on an empty answer, and leaves alone what is still waiting to be sent.
+    /// Pulls what the phones and other family members wrote. The cloud's grandparents replace
+    /// the local list; their rows are merged by id and what is still waiting to be sent is left
+    /// alone. Reminders switched off elsewhere go away here too, only on a successful answer.
     func refresh() async {
         guard isCloudConfigured else { cloud = .notConfigured; return }
         isRefreshing = true
         defer { isRefreshing = false }
         let photoReadToken = PhotoOutbox.shared.readToken()
         await retryPendingDeletes()
+        // The cloud's list of grandparents replaces the local one; on failure the last one stays.
+        // A list read just before the family switched clouds is not applied.
+        let readFrom = supabaseUrl
+        guard let elderRows = await fetchCloudElders(), readFrom == supabaseUrl else { return }
+        let dropped = adoptCloudElders(elderRows)
+        if !dropped.isEmpty {
+            // e.g. rows added to the sample family by a build that could not upload them.
+            showToast(dropped.isSubset(of: Seed.elders.map(\.id))
+                      ? "Se quitó de este iPhone lo que añadiste a los abuelos de ejemplo, que no existen en la nube."
+                      : "Se quitó de este iPhone lo de los abuelos que ya no están en la nube.", kind: .info)
+        }
         let ids = elders.map(\.id).joined(separator: ",")
+
+        for row in elderRows {
+            guard let eid = row["id"] as? String,
+                  let i = elders.firstIndex(where: { $0.id == eid }) else { continue }
+            let pending = pendingElderFields[eid] ?? [:]
+            func take<T>(_ column: String, _ kp: WritableKeyPath<ElderProfile, T>) {
+                guard pending[column] == nil, let v = row[column] as? T else { return }
+                elders[i][keyPath: kp] = v
+            }
+            take("name", \.name)
+            take("secret_family_word", \.secretFamilyWord)
+            take("show_radio_tile", \.showRadioTile)
+            take("show_bank_tile", \.showBankTile)
+            take("show_whatsapp_tile", \.showWhatsappTile)
+            take("auto_speakerphone", \.autoSpeakerphone)
+            take("block_unknown_callers", \.blockUnknownCallers)
+            if pending["doctor_window_until"] == nil {
+                elders[i].doctorWindowUntil = (row["doctor_window_until"] as? String).flatMap(Self.parseDate)
+            }
+            applyHomeV2(row, at: i, pending: pending)
+        }
 
         let (teleData, status, error) = await rawRequest("GET", "elder_telemetry?elder_id=in.(\(ids))", body: nil)
         if let error { cloud = .failed(error); return }
@@ -817,43 +1006,14 @@ final class FamilyStore: ObservableObject {
             elders[i].telemetryIsSample = false
         }
 
-        let (elderData, _, _) = await rawRequest("GET", "elders?id=in.(\(ids))", body: nil)
-        for row in Self.rows(elderData) {
-            guard let eid = row["id"] as? String,
-                  let i = elders.firstIndex(where: { $0.id == eid }) else { continue }
-            let pending = pendingElderFields[eid] ?? [:]
-            func take<T>(_ column: String, _ kp: WritableKeyPath<ElderProfile, T>) {
-                guard pending[column] == nil, let v = row[column] as? T else { return }
-                elders[i][keyPath: kp] = v
-            }
-            take("name", \.name)
-            take("secret_family_word", \.secretFamilyWord)
-            take("show_radio_tile", \.showRadioTile)
-            take("show_bank_tile", \.showBankTile)
-            take("show_whatsapp_tile", \.showWhatsappTile)
-            take("auto_speakerphone", \.autoSpeakerphone)
-            take("block_unknown_callers", \.blockUnknownCallers)
-            if pending["doctor_window_until"] == nil {
-                elders[i].doctorWindowUntil = (row["doctor_window_until"] as? String).flatMap(Self.parseDate)
-            }
-            applyHomeV2(row, at: i, pending: pending)
-        }
-
-        let (remData, _, _) = await rawRequest("GET", "elder_reminders?elder_id=in.(\(ids))&active=eq.true", body: nil)
-        for row in Self.rows(remData) {
-            guard let rid = row["id"] as? String, !isPendingDelete("elder_reminders", rid) else { continue }
-            if let i = reminders.firstIndex(where: { $0.id == rid }) {
-                reminders[i].confirmedDate = row["confirmed_date"] as? String ?? ""
-            } else if let eid = row["elder_id"] as? String {
-                reminders.append(ElderReminder(
-                    id: rid, elderId: eid,
-                    timeHm: row["time_hm"] as? String ?? "--:--",
-                    title: row["title"] as? String ?? "Medicina",
-                    isFastingAlert: row["is_fasting_alert"] as? Bool ?? false,
-                    hasVoiceNote: false, hasBoxPhoto: false,
-                    confirmedDate: row["confirmed_date"] as? String ?? ""))
-            }
-            adoptCloudPhoto(.reminders, rowId: rid, row: row, readToken: photoReadToken)
+        await retryPendingReminderUpserts()
+        // What this iPhone held when the list was asked for: a row saved or changed while the
+        // answer was on its way is newer than the answer and is left alone.
+        let heldBefore = ReminderMerge.Held(reminders, pending: pendingReminderUpserts, saves: reminderSaves)
+        let (remData, remStatus, remError) = await rawRequest(
+            "GET", "elder_reminders?elder_id=in.(\(ids))&active=eq.true", body: nil)
+        if remError == nil, (200..<300).contains(remStatus) {
+            mergeReminders(Self.rows(remData), held: heldBefore, readToken: photoReadToken)
         }
 
         let (conData, _, _) = await rawRequest("GET", "elder_contacts?elder_id=in.(\(ids))&order=sort_order.asc", body: nil)
@@ -913,8 +1073,161 @@ final class FamilyStore: ObservableObject {
             }
         }
         await refreshHomeV2(ids: ids)
+        await refreshAgenda(ids: ids)
         cloud = .ok(Date())
         PhotoOutbox.shared.kick(self)
+    }
+
+    // MARK: Grandparents list
+
+    /// Every grandparent the cloud lets this key see, oldest first. Nil when it cannot be read or
+    /// shows nobody: `cloud` says why and the last known list stays.
+    private func fetchCloudElders() async -> [[String: Any]]? {
+        let (data, status, error) = await rawRequest("GET", "elders?select=*&order=created_at.asc,id.asc", body: nil)
+        if let error { cloud = .failed(error); return nil }
+        if status == 401 || status == 403 { cloud = .failed("la clave no es válida (HTTP \(status))."); return nil }
+        guard (200..<300).contains(status) else { cloud = .failed("HTTP \(status) al leer los abuelos."); return nil }
+        let rows = Self.rows(data).filter { !($0["id"] as? String ?? "").isEmpty }
+        guard !rows.isEmpty else {
+            cloud = .failed("conecta, pero no ve a ningún abuelo. Faltan las reglas de acceso (RLS) en Supabase.")
+            return nil
+        }
+        return rows
+    }
+
+    /// Puts the configured cloud's grandparents in place and records that the local data is now
+    /// this cloud's. Data that came from another cloud is dropped first, never mixed with it.
+    /// Returns the grandparents whose rows the family added were dropped (see replaceElders).
+    @discardableResult
+    private func adoptCloudElders(_ rows: [[String: Any]]) -> Set<String> {
+        let otherCloud = holdsOtherCloudData
+        if otherCloud { forgetOtherCloudData() }
+        let dropped = replaceElders(with: rows, keepProfiles: !otherCloud)
+        defaults.set(supabaseUrl, forKey: Self.dataCloudKey)
+        return dropped
+    }
+
+    /// Sends again the reminders the cloud did not take (same id and current fields: safe to repeat).
+    private func retryPendingReminderUpserts() async {
+        for id in pendingReminderUpserts {
+            guard let r = reminders.first(where: { $0.id == id }), !r.isSample else {
+                pendingReminderUpserts.remove(id)
+                continue
+            }
+            if await upsert("elder_reminders", Self.reminderBody(r)) == .sent { pendingReminderUpserts.remove(id) }
+        }
+    }
+
+    /// The cloud's active reminders (a 2xx answer only) merged by id, as Android's mergeReminders:
+    /// rows held before the answer and untouched since take the cloud's time, title and fasting
+    /// flag; such rows of a listed grandparent that the cloud no longer has were switched off
+    /// elsewhere and go away here (local box image and voice only, nothing is sent).
+    private func mergeReminders(_ rows: [[String: Any]], held: ReminderMerge.Held, readToken: Int) {
+        var seen = Set<String>()
+        for row in rows {
+            guard let rid = row["id"] as? String, !isPendingDelete("elder_reminders", rid) else { continue }
+            seen.insert(rid)
+            let confirmed = row["confirmed_date"] as? String ?? ""
+            if let i = reminders.firstIndex(where: { $0.id == rid }) {
+                reminders[i].confirmedDate = confirmed
+                if held.isUntouched(reminders[i], pendingNow: pendingReminderUpserts, savesNow: reminderSaves) {
+                    if let v = row["time_hm"] as? String { reminders[i].timeHm = v }
+                    if let v = row["title"] as? String { reminders[i].title = v }
+                    if let v = row["is_fasting_alert"] as? Bool { reminders[i].isFastingAlert = v }
+                }
+            } else if let eid = row["elder_id"] as? String {
+                reminders.append(ElderReminder(
+                    id: rid, elderId: eid,
+                    timeHm: row["time_hm"] as? String ?? "--:--",
+                    title: row["title"] as? String ?? "Medicina",
+                    isFastingAlert: row["is_fasting_alert"] as? Bool ?? false,
+                    hasVoiceNote: false, hasBoxPhoto: false,
+                    confirmedDate: confirmed))
+            }
+            adoptCloudPhoto(.reminders, rowId: rid, row: row, readToken: readToken)
+        }
+        let listed = Set(elders.map(\.id))
+        let gone = Set(reminders.filter {
+            !$0.isSample && listed.contains($0.elderId) && !seen.contains($0.id)
+                && held.isUntouched($0, pendingNow: pendingReminderUpserts, savesNow: reminderSaves)
+        }.map(\.id))
+        guard !gone.isEmpty else { return }
+        for id in gone {
+            removeImage(key: "box-\(id)")
+            try? FileManager.default.removeItem(at: Self.fileURL("voice-\(id).m4a"))
+        }
+        reminders.removeAll { gone.contains($0.id) }
+    }
+
+    /// Everything on this iPhone that came from the previous cloud: its rows, unsent changes,
+    /// alerts, photos waiting to go up and the pairing codes of its phones.
+    private func forgetOtherCloudData() {
+        let oldIds = Set(elders.map(\.id))
+        contacts = []
+        reminders = []
+        geofences = []
+        pendingDeletes = []
+        pendingReminderUpserts = []
+        for task in elderPushTasks.values { task.cancel() }
+        elderPushTasks = [:]
+        pendingElderFields = [:]
+        alerts = []
+        seenAlertIds = []
+        homeButtons = [:]
+        expiredNotices = [:]
+        forgetAgenda()
+        imageCache = [:]
+        PhotoOutbox.shared.forgetCloud()
+        for id in oldIds { RemotePairing.remove(for: id) }
+    }
+
+    /// Drops the local rows of the grandparents `gone` matches, and the sample rows. Returns the
+    /// grandparents that lost rows the family added (sample rows are not counted).
+    private func dropRows(of gone: (String) -> Bool) -> Set<String> {
+        let dropped = Set(contacts.filter { !$0.isSample && gone($0.elderId) }.map(\.elderId))
+            .union(reminders.filter { !$0.isSample && gone($0.elderId) }.map(\.elderId))
+            .union(geofences.filter { !$0.isSample && gone($0.elderId) }.map(\.elderId))
+        contacts.removeAll { $0.isSample || gone($0.elderId) }
+        reminders.removeAll { $0.isSample || gone($0.elderId) }
+        geofences.removeAll { $0.isSample || gone($0.elderId) }
+        return dropped
+    }
+
+    /// The cloud list replaces the local one, in its order (the sample family goes away, as in the
+    /// Android app). With `keepProfiles`, profiles already held keep their telemetry and settings;
+    /// rows of grandparents no longer listed are dropped on this iPhone only. `rows` is never empty.
+    /// Returns the grandparents whose rows the family added were dropped.
+    private func replaceElders(with rows: [[String: Any]], keepProfiles: Bool) -> Set<String> {
+        let list = rows.compactMap { row -> ElderProfile? in
+            guard let id = row["id"] as? String, !id.isEmpty else { return nil }
+            let held = keepProfiles ? elders.first { $0.id == id } : nil
+            return held ?? Self.cloudElder(id: id, row: row)
+        }
+        guard !list.isEmpty else { return [] }
+        if list != elders { elders = list }
+        let kept = Set(list.map(\.id))
+        let dropped = dropRows { !kept.contains($0) }
+        for id in Set(pendingElderFields.keys).union(elderPushTasks.keys) where !kept.contains(id) {
+            elderPushTasks[id]?.cancel()
+            elderPushTasks[id] = nil
+            pendingElderFields[id] = nil
+        }
+        if !kept.contains(selectedElderId) { selectedElderId = list[0].id }
+        return dropped
+    }
+
+    /// A grandparent first seen in the cloud. Its columns are merged by refresh(); its phone has
+    /// not reported yet.
+    private static func cloudElder(id: String, row: [String: Any]) -> ElderProfile {
+        ElderProfile(
+            id: id, name: row["name"] as? String ?? id, age: row["age"] as? Int ?? 0, phone: "", deviceName: "",
+            secretFamilyWord: "",
+            showRadioTile: true, showBankTile: false, showWhatsappTile: true,
+            autoSpeakerphone: true, blockUnknownCallers: false, doctorWindowUntil: nil,
+            batteryPercent: 0, isCharging: false, inQuietMode: false, morningCheckinDate: "",
+            locationName: "", latitude: 0, longitude: 0,
+            telemetryUpdatedAt: nil, telemetryIsSample: true
+        )
     }
 
     // MARK: HTTP
@@ -953,7 +1266,7 @@ final class FamilyStore: ObservableObject {
         if let prefer { req.setValue(prefer, forHTTPHeaderField: "Prefer") }
         if let body { req.httpBody = try? JSONSerialization.data(withJSONObject: body) }
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let (data, resp) = try await session.data(for: req)
             return (data, (resp as? HTTPURLResponse)?.statusCode ?? 0, nil)
         } catch {
             return (nil, 0, "no hay conexión con la nube (\(error.localizedDescription)).")
@@ -1003,6 +1316,7 @@ final class FamilyStore: ObservableObject {
     }
 
     private func scheduleSave() {
+        guard persists else { return }
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 400_000_000)
@@ -1010,7 +1324,8 @@ final class FamilyStore: ObservableObject {
             let snap = Snapshot(version: Self.snapshotVersion, selectedElderId: self.selectedElderId,
                                 elders: self.elders, contacts: self.contacts,
                                 reminders: self.reminders, geofences: self.geofences,
-                                pendingDeletes: Array(self.pendingDeletes))
+                                pendingDeletes: Array(self.pendingDeletes),
+                                pendingReminderUpserts: Array(self.pendingReminderUpserts))
             if let data = try? JSONEncoder().encode(snap) {
                 try? data.write(to: Self.fileURL("family.json"), options: .atomic)
             }
@@ -1025,6 +1340,9 @@ final class FamilyStore: ObservableObject {
         imageCache = [:]
         pendingElderFields = [:]
         pendingDeletes = []
+        forgetAgenda()
+        pendingReminderUpserts = []
+        defaults.removeObject(forKey: Self.dataCloudKey)
         elders = Seed.elders
         contacts = Seed.contacts
         reminders = Seed.reminders

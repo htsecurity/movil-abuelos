@@ -5,6 +5,9 @@ struct ContentView: View {
     @EnvironmentObject var store: FamilyStore
     @State private var tab = 0
     @State private var showCloud = false
+    /// Times «Su móvil» was left (RemoteVolumeSection drops unsent volume choices on a new visit).
+    /// Counted on leaving, so the tab already has the new value when its rows appear again.
+    @State private var phoneTabVisits = 0
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -18,9 +21,14 @@ struct ContentView: View {
             FamilyScreen(title: "Medicinas", showCloud: $showCloud) { RemindersTab() }
                 .tabItem { Label("Medicinas", systemImage: "pills.fill") }
                 .tag(2)
-            FamilyScreen(title: "Su móvil", showCloud: $showCloud) { PhoneTab() }
-                .tabItem { Label("Su móvil", systemImage: "iphone.gen3") }
+            FamilyScreen(title: "Agenda", showCloud: $showCloud) { AgendaTab() }
+                .tabItem { Label("Agenda", systemImage: "calendar") }
                 .tag(3)
+            FamilyScreen(title: "Su móvil", showCloud: $showCloud) {
+                PhoneTab().environment(\.phoneTabVisit, phoneTabVisits)
+            }
+                .tabItem { Label("Su móvil", systemImage: "iphone.gen3") }
+                .tag(4)
         }
         .tint(Brand.accent)
         .toggleStyle(SwitchToggleStyle(tint: Brand.callGreen))
@@ -28,6 +36,9 @@ struct ContentView: View {
         .sheet(isPresented: $showCloud) { CloudSettingsView() }
         .task { await store.refresh() }
         .task { PhotoOutbox.shared.attach(store) }
+        .onChange(of: tab) { left, _ in
+            if left == 4 { phoneTabVisits += 1 }  // 4 = «Su móvil» (3 is Agenda)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { PhotoOutbox.shared.kick(store) }
         }

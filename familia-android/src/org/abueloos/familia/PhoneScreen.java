@@ -129,8 +129,9 @@ final class PhoneScreen {
         section(a, page, "Contra estafas", scam, "Si le llama un número que no está en sus contactos, su móvil le"
                 + " recuerda que pida esta palabra. Quien no la sepa, no es de la familia.");
 
-        // Apps of the phone -------------------------------------------------------------------
+        // Apps and volume of the phone --------------------------------------------------------
         page.addView(RemoteSection.buildAppsCard(a));
+        page.addView(RemoteVolumeCard.build(a));
 
         // 5. Sync status ---------------------------------------------------------------------
         page.addView(syncStatus(a));

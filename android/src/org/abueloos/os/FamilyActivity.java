@@ -54,6 +54,7 @@ public class FamilyActivity extends Activity {
     private static final Locale SPANISH = new Locale("es", "ES");
     private static final String STATE_UNLOCKED = "family_unlocked";
     private static final int DIALER_ROLE_REQUEST = 101;
+    private static final int BROWSER_ROLE_REQUEST = 102;
 
     private static final float DIGIT_SP_REGULAR = 40f;
     private static final float DIGIT_SP_COMPACT = 36f;
@@ -302,7 +303,7 @@ public class FamilyActivity extends Activity {
         relockAfterTrip();
         if (!unlocked) {
             render();
-        } else if (requestCode == DIALER_ROLE_REQUEST) {
+        } else if (requestCode == DIALER_ROLE_REQUEST || requestCode == BROWSER_ROLE_REQUEST) {
             renderPanel();
         }
     }
@@ -721,6 +722,15 @@ public class FamilyActivity extends Activity {
         addToggle(col, R.string.family_toggle_bank, bankOn, () -> AbueloStore.setTileEnabled(this, "bank", !bankOn));
         boolean radioOn = AbueloStore.isTileEnabled(this, "radio", true);
         addToggle(col, R.string.family_toggle_radio, radioOn, () -> AbueloStore.setTileEnabled(this, "radio", !radioOn));
+        boolean internetOn = Tile.internetTileOn(this);
+        TextView internet = addToggle(col, R.string.family_toggle_internet, internetOn,
+                () -> AbueloStore.setTileEnabled(this, Tile.KEY_INTERNET, !internetOn));
+        if (internetOn && !Tile.internetShown(this)) {
+            // On, but the home grid is full of the family's own buttons: say so, never «sí» alone.
+            internet.setText(getString(R.string.family_toggle_state, getString(R.string.family_toggle_internet),
+                    getString(R.string.family_internet_no_room)));
+        }
+        addBrowserRole(col);
         boolean quietOn = AbueloStore.isTemporaryQuietActive(this);
         addToggle(col, R.string.family_toggle_quiet, quietOn, () -> {
             AbueloStore.setTemporaryQuietMinutes(this, quietOn ? 0 : 60);
@@ -756,7 +766,45 @@ public class FamilyActivity extends Activity {
         }
     }
 
-    private void addToggle(LinearLayout col, int labelRes, boolean on, Runnable flip) {
+    /**
+     * «Abrir los enlaces en su navegador sencillo»: asks Android to make INTERNET the browser
+     * (the BROWSER role, Android 10+) and shows whether it already is.
+     */
+    private void addBrowserRole(LinearLayout col) {
+        boolean held = false;
+        android.app.role.RoleManager rm = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            rm = getSystemService(android.app.role.RoleManager.class);
+            held = rm != null && rm.isRoleHeld(android.app.role.RoleManager.ROLE_BROWSER);
+        }
+        final android.app.role.RoleManager roles = rm;
+        final boolean isHeld = held;
+        String label = getString(R.string.family_browser_role);
+        TextView b = addButton(col, getString(R.string.family_toggle_state, label,
+                getString(held ? R.string.family_yes : R.string.family_no)), () -> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || roles == null
+                    || !roles.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER)) {
+                toast(getString(R.string.family_browser_role_old));
+                return;
+            }
+            if (isHeld) {
+                toast(getString(R.string.family_browser_role_done));
+                return;
+            }
+            try {
+                beginInAppTrip();
+                startActivityForResult(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_BROWSER),
+                        BROWSER_ROLE_REQUEST);
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Log.w(TAG, "browser role request failed: " + e.getClass().getSimpleName());
+                toast(getString(R.string.family_browser_role_old));
+            }
+        });
+        Ui.setDescription(b, label);
+        Ui.setState(b, getString(held ? R.string.kit_state_on : R.string.kit_state_off));
+    }
+
+    private TextView addToggle(LinearLayout col, int labelRes, boolean on, Runnable flip) {
         String label = getString(labelRes);
         TextView b = addButton(col, getString(R.string.family_toggle_state, label,
                 getString(on ? R.string.family_yes : R.string.family_no)), () -> {
@@ -765,6 +813,7 @@ public class FamilyActivity extends Activity {
         });
         Ui.setDescription(b, label);
         Ui.setState(b, getString(on ? R.string.kit_state_on : R.string.kit_state_off));
+        return b;
     }
 
     /** «Liberar Device Owner» only after the family types LIBERAR. */

@@ -69,10 +69,19 @@ fi
 echo "==> 4. Configurando navegación clásica de 3 botones grandes (sin gestos accidentales en bordes)..."
 adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1 || true
 
-echo "==> 5. Asignando AbueloOS como Pantalla de Inicio y Teléfono Principal XXL (ROLE_DIALER)..."
+echo "==> 5. Asignando AbueloOS como Pantalla de Inicio, Teléfono Principal XXL (ROLE_DIALER) y navegador sencillo..."
 adb shell cmd role add-role-holder --user 0 android.app.role.HOME "$PKG" 0 >/dev/null 2>&1 || true
 adb shell cmd role add-role-holder --user 0 android.app.role.DIALER "$PKG" 0 >/dev/null 2>&1 || true
 adb shell cmd role add-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG" 0 >/dev/null 2>&1 || true
+# INTERNET, the simple browser, opens the links she taps in WhatsApp and other apps (SMS links
+# never reach her: the notice card drops them): BROWSER role. On Android 12+ the apps below stop
+# catching their web links, so a YouTube, Maps or Google link opens in it as well.
+adb shell cmd role add-role-holder --user 0 android.app.role.BROWSER "$PKG" 0 >/dev/null 2>&1 || true
+if [ "${SDK_VER:-0}" -ge 31 ] 2>/dev/null; then
+  for LINK_APP in com.google.android.youtube com.google.android.apps.maps com.google.android.googlequicksearchbox; do
+    adb shell pm set-app-links-allowed --user 0 --package "$LINK_APP" false >/dev/null 2>&1 || true
+  done
+fi
 # The HOME call can fail on a busy phone (exit 255 after 5 s in a rehearsal), so check it and retry once.
 home_role_holders() {
   adb shell cmd role get-role-holders --user 0 android.app.role.HOME 2>/dev/null | tr -d '\r' || true

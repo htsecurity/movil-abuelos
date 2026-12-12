@@ -57,6 +57,8 @@ public final class ReminderActivity extends Activity {
     /** The chime plays this long before the voice starts. */
     private static final long CHIME_MS = 2500L;
     private static final long[] QUIET_VIBRATION = {0, 700, 400, 700, 400, 700};
+    /** Reminder screens created and not yet destroyed (main thread only). */
+    private static int alive = 0;
     private static final int PHOTO_MAX_PX = 1280;
     private static final int CARD_PADDING_DP = 12;
     private static final float NAME_MAX_SP = 28f;
@@ -91,6 +93,7 @@ public final class ReminderActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        alive++;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
@@ -414,7 +417,13 @@ public final class ReminderActivity extends Activity {
                 ReminderScheduler.snoozeOrSkip(this, item, ReminderScheduler.SNOOZE_MIN);
             }
         }
+        alive = Math.max(0, alive - 1);
         super.onDestroy();
+    }
+
+    /** True while a medicine reminder is on screen: her agenda's voice waits for it (docs/AGENDA.md). */
+    static boolean isShowing() {
+        return alive > 0;
     }
 
     private void finishQuietly() {
@@ -476,7 +485,7 @@ public final class ReminderActivity extends Activity {
         if (StatusCenter.isInCall(this)) return;
         if (playFamilyRecording(item)) return;
         releaseFocus(); // the voice takes its own
-        VoiceSpeaker.speakAmbient(this, spokenText(item));
+        VoiceSpeaker.speakAmbientOnAlarm(this, spokenText(item)); // alarm stream: always at the top
     }
 
     private boolean playFamilyRecording(AbueloStore.ReminderItem r) {

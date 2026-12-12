@@ -39,6 +39,8 @@ import java.util.Locale;
  * seen (it then expires within 2 h, D13). YA LO HE VISTO shows «AVISO QUITADO» for 800 ms with
  * touches locked, then the next notice. Its own reading waits for the voice to finish (up to 3 s),
  * and stops when she leaves the screen or a call starts (D22).
+ * A card of her agenda (docs/AGENDA.md) shows when, what and where, has no call key, and is read
+ * aloud when opened; opening it stops its own voice and ends it within 30 min.
  */
 public final class NoticeActivity extends Activity {
     private static final int ICON_DP = 48;
@@ -50,6 +52,9 @@ public final class NoticeActivity extends Activity {
      */
     private static final int WHEN_MAX_LINES = 3;
     private static final int TINY_CARD_SIDE_DP = 4;
+    /** An agenda title may take this many lines of the hero type. */
+    private static final int EVENT_TITLE_LINES = 3;
+    private static final int EVENT_PLACE_LINES = 2;
     private static final float NUMBER_SP = 36f;
     private static final float NUMBER_COMPACT_SP = 32f;
     private static final float NUMBER_FLOOR_SP = 24f;
@@ -264,13 +269,15 @@ public final class NoticeActivity extends Activity {
         int gap = Ui.gapPx(this);
 
         content.addView(buildCard(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        content.addView(buildCallKey(), keyParams(Key.Size.SLOT_B.heightPx(this), gap));
+        // An agenda card never offers a call: its card takes the key's place instead of a blank gap.
+        if (!item.isEvent()) content.addView(buildCallKey(), keyParams(Key.Size.SLOT_B.heightPx(this), gap));
         Key seen = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY, R.drawable.ic_check,
                 getString(R.string.notice_seen), null, this::dismissCurrent);
         content.addView(seen, keyParams(Key.Size.SECONDARY.heightPx(this), gap));
         content.addView(Ui.buildHomeButton(this), keyParams(Ui.dp(this, 80, 72), gap));
 
         if (item.isMissedCall()) readOnce(callSentence());
+        if (item.isEvent()) readOnce(eventSentence());
     }
 
     private LinearLayout.LayoutParams keyParams(int height, int topMargin) {
@@ -280,15 +287,9 @@ public final class NoticeActivity extends Activity {
     }
 
     private LinearLayout buildCard() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(getColor(R.color.attention_bg));
-        bg.setStroke(Ui.dp(this, Ui.EDGE_DP), getColor(R.color.attention_edge));
-        bg.setCornerRadius(Ui.dp(this, Ui.RADIUS_KEY_DP));
-        card.setBackground(bg);
+        if (item.isEvent()) return buildEventCard();
+        LinearLayout card = cardShell();
         int pad = Ui.dp(this, 16, 12);
-        card.setPadding(pad, pad, pad, pad);
         int inner = Ui.dp(this, 8, 6);
 
         card.addView(buildKickerRow(), matchWrap(0));
@@ -341,6 +342,57 @@ public final class NoticeActivity extends Activity {
         Ui.setDescription(card, item.isMissedCall() ? callSentence() : smsIntro(item.body));
         card.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         return card;
+    }
+
+    /** The amber card itself (attention colours, edge, rounded, padded). */
+    private LinearLayout cardShell() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(getColor(R.color.attention_bg));
+        bg.setStroke(Ui.dp(this, Ui.EDGE_DP), getColor(R.color.attention_edge));
+        bg.setCornerRadius(Ui.dp(this, Ui.RADIUS_KEY_DP));
+        card.setBackground(bg);
+        int pad = Ui.dp(this, 16, 12);
+        card.setPadding(pad, pad, pad, pad);
+        return card;
+    }
+
+    /** Her agenda: when («MAÑANA 10:00»), what (up to 3 lines), where. Tapping it reads it again. */
+    private LinearLayout buildEventCard() {
+        LinearLayout card = cardShell();
+        int inner = Ui.dp(this, 8, 6);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Ui.dp(this, ICON_DP));
+        row.addView(iconView(R.drawable.ic_event, ICON_DP), new LinearLayout.LayoutParams(Ui.dp(this, ICON_DP), Ui.dp(this, ICON_DP)));
+        String kicker = EventSayings.kickerOf(item.eventDate, item.eventTime, java.time.ZonedDateTime.now());
+        TextView k = Ui.autoText(this, kicker, Ui.Type.BODY, R.color.attention_ink, 2, Ui.Type.CAPTION.regularSp);
+        LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        klp.setMarginStart(Ui.dp(this, 12));
+        row.addView(k, klp);
+        if (!Ui.isTiny(this)) {
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Ui.dp(this, SPEAKER_DP), Ui.dp(this, SPEAKER_DP));
+            slp.setMarginStart(Ui.dp(this, 8));
+            row.addView(iconView(R.drawable.ic_volume_up, SPEAKER_DP), slp);
+        }
+        card.addView(row, matchWrap(0));
+        card.addView(Ui.autoText(this, item.senderName, Ui.Type.HERO, R.color.ink, EVENT_TITLE_LINES), matchWrap(inner));
+        if (!item.body.trim().isEmpty()) {
+            card.addView(Ui.autoText(this, getString(R.string.agenda_place, item.body), Ui.Type.BODY, R.color.ink,
+                    EVENT_PLACE_LINES), matchWrap(inner));
+        }
+        card.addView(new Space(this), new LinearLayout.LayoutParams(1, 0, 1f));
+        Ui.onRakuTap(card, this::repeatAloud);
+        Ui.setDescription(card, eventSentence());
+        card.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        return card;
+    }
+
+    private String eventSentence() {
+        return EventSayings.sayingOf(item.senderName, item.body, item.eventDate, item.eventTime,
+                java.time.ZonedDateTime.now());
     }
 
     private LinearLayout buildKickerRow() {
@@ -635,6 +687,8 @@ public final class NoticeActivity extends Activity {
         ownSpeech = true;
         if (item.isMissedCall()) {
             VoiceSpeaker.speak(this, callSentence());
+        } else if (item.isEvent()) {
+            VoiceSpeaker.speak(this, eventSentence());
         } else {
             VoiceSpeaker.speak(this, pageSpoken(pager == null ? 0 : pager.index()));
         }
