@@ -384,6 +384,16 @@ cd ios && xcodegen generate && open AbueloOSFamilia.xcodeproj
 
 Sin nube, la app enseña una familia de ejemplo para probarla.
 
+## Instalar el APK
+
+Las [versiones publicadas](https://github.com/htsecurity/movil-abuelos/releases) llevan un APK instalable, con un nombre como `AbueloOS-0.1.0.apk`. Si el archivo se llama `AbueloOS-0.1.0-debug.apk`, la firma es de depuración: se puede instalar para probarlo, pero una actualización firmada con la clave de publicación no sustituye a esa instalación (ni al revés). Hay que desinstalar antes.
+
+1. Descarga el APK de la release.
+2. En el móvil, permite instalar de orígenes desconocidos. Android lo pide al abrir el archivo. No está en Google Play.
+3. Abre el APK e instálalo. La pantalla de inicio se llama «Abuelo».
+4. Para dejarlo como lanzador, pulsa el botón de inicio y elige Abuelo, o ve a Ajustes → Aplicaciones predeterminadas → Aplicación de inicio. En el panel oculto (mantener 4 segundos la parte derecha de la franja de la hora) también está «Cambiar Launcher predeterminado», y «Activar Abuelo como Teléfono Principal» para la pantalla de llamada.
+5. Para hacerlo propietario del dispositivo (bloquear idioma, modo avión, desinstalar y el reseteo desde Ajustes) sigue [Preparar el móvil](#preparar-el-móvil). Copia antes el APK descargado a `android/abueloos.apk`, para que `bash scripts/provision_phone.sh` instale ese archivo. Hace falta un móvil recién reseteado, con la bienvenida terminada **sin** cuenta de Google: el script ejecuta `dpm set-device-owner`. La app no tiene un botón para hacerse propietaria.
+
 ## Preparar el móvil
 
 1. Móvil recién reseteado: completa la bienvenida **sin** cuenta de Google (debe haber 0 cuentas).

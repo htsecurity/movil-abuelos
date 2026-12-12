@@ -1,0 +1,215 @@
+# Builds an installable AbueloOS APK (the grandparent launcher, Android 9+).
+# Release signing uses Actions secrets. If they are all unset, the APK is
+# debug-signed and its name ends in -debug.apk so it is obvious.
+name: AbueloOS APK
+
+on:
+  release:
+    types: [published]
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release to attach the APK to (example v0.1.0). Empty skips the release upload."
+        required: false
+        type: string
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: abueloos-apk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK, Pillow, and a font
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y unzip wget fonts-dejavu-core python3-pip
+          if ! python3 -m pip install --break-system-packages pillow; then
+            sudo python3 -m pip install --break-system-packages pillow
+          fi
+          python3 -c 'from PIL import Image, ImageDraw, ImageFont'
+          SDK="$HOME/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          ZIP="$RUNNER_TEMP/commandlinetools.zip"
+          URLS=(
+            "https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip"
+            "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          )
+          downloaded=0
+          for url in "${URLS[@]}"; do
+            if wget -q -O "$ZIP" "$url"; then
+              downloaded=1
+              break
+            fi
+          done
+          if [ "$downloaded" != 1 ]; then
+            echo "Could not download Android command-line tools." >&2
+            exit 1
+          fi
+          unzip -q "$ZIP" -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          set +o pipefail
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null || true
+          set -o pipefail
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+            "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+      - name: Prepare signing
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          present=0
+          missing=0
+          for value in "$ANDROID_KEYSTORE_BASE64" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD"; do
+            if [ -n "$value" ]; then present=1; else missing=1; fi
+          done
+          if [ "$present" = 1 ] && [ "$missing" = 1 ]; then
+            echo "Signing secrets are incomplete. Set all four (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), or leave all of them unset for a debug-signed APK." >&2
+            exit 1
+          fi
+          if [ "$present" = 1 ]; then
+            ks="$RUNNER_TEMP/abueloos-release.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ks"
+            keytool -list -keystore "$ks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+            echo "ANDROID_KEYSTORE_PATH=$ks" >> "$GITHUB_ENV"
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "Release keystore decoded. Alias: $ANDROID_KEY_ALIAS"
+          else
+            echo "::warning title=Debug signing::ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are unset. Building a debug-signed APK named AbueloOS-<version>-debug.apk."
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Resolve APK name
+        id: version
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag=""
+          if [ "$EVENT_NAME" = "release" ] && [ -n "$RELEASE_TAG_NAME" ]; then
+            tag="$RELEASE_TAG_NAME"
+          elif [ "$EVENT_NAME" = "push" ] && [[ "$REF_NAME" == v* ]]; then
+            tag="$REF_NAME"
+          elif [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          fi
+          if [ -n "$tag" ] && ! [[ "$tag" =~ ^v[0-9A-Za-z._+-]+$ ]]; then
+            echo "release tag must look like v0.1.0 (got: $tag)" >&2
+            exit 1
+          fi
+          if [ -n "$tag" ]; then
+            version="${tag#v}"
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            version="pr-${PR_NUMBER}"
+          else
+            version="${SHA:0:7}"
+          fi
+          suffix=""
+          if [ "${{ steps.signing.outputs.mode }}" = "debug" ]; then
+            suffix="-debug"
+          fi
+          name="AbueloOS-${version}${suffix}.apk"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "APK name: $name"
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --stacktrace --no-daemon
+
+      - name: Check the signature and publish the file name
+        id: apk
+        env:
+          APK_NAME: ${{ steps.version.outputs.name }}
+          SIGN_MODE: ${{ steps.signing.outputs.mode }}
+        run: |
+          set -euo pipefail
+          src="$(find android/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
+          if [ -z "$src" ]; then
+            echo "Gradle did not produce a release APK." >&2
+            exit 1
+          fi
+          bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
+          "$bt/apksigner" verify --verbose --print-certs "$src"
+          "$bt/zipalign" -c -p 4 "$src"
+          if [ "$SIGN_MODE" = "debug" ]; then
+            if ! "$bt/apksigner" verify --print-certs "$src" | grep -q "Android Debug"; then
+              echo "Expected a debug signature (CN=Android Debug)." >&2
+              exit 1
+            fi
+          fi
+          mkdir -p dist
+          cp "$src" "dist/$APK_NAME"
+          echo "path=dist/$APK_NAME" >> "$GITHUB_OUTPUT"
+          ls -lh "dist/$APK_NAME"
+          {
+            echo "### AbueloOS APK"
+            echo ""
+            echo "- File: \`$APK_NAME\`"
+            echo "- Signing: $SIGN_MODE"
+            echo "- Size: $(du -h "dist/$APK_NAME" | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.name }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+
+      - name: Attach the APK to the GitHub release
+        if: steps.version.outputs.tag != '' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          APK_PATH: ${{ steps.apk.outputs.path }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber --repo "$REPO"
+            echo "Uploaded $(basename "$APK_PATH") to release $TAG"
+          elif [ "$EVENT_NAME" = "release" ]; then
+            echo "Release $TAG was not found." >&2
+            exit 1
+          else
+            echo "No GitHub Release named $TAG yet. The APK is the workflow artifact. Publishing the release runs this workflow again and attaches it."
+          fi
