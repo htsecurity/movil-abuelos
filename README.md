@@ -6,51 +6,42 @@
   <a href="android/ITALIANO.md" lang="it">Italiano · Scarica AbueloOS 3.4.1 per Android</a>
 </p>
 
-<p align="center">
-  <img src="docs/banner.png" alt="AbueloOS: un móvil que tus abuelos sí saben usar. Android para ellos, iPhone o Android para la familia. Gratis y open source." width="100%">
-</p>
+# AbueloOS
+
+**Hicimos AbueloOS para nuestra abuela. Para llamarnos, le basta con tocar una foto en la pantalla de inicio de su Android.**
+
+Con **AbueloOS Familia**, desde un iPhone o un Android puedes organizar contactos y recordatorios. Las funciones a distancia necesitan vinculación y una nube familiar compatible.
+
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">AbueloOS 3.4 · Instalar o actualizar por cable</a></strong> &nbsp;·&nbsp; <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">Ver la historia de Violeta (52 s)</a> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0">v3.4.0</a></p>
+
+<sub>Android 9 o posterior · Familia en Android 8 o iOS 17 · Código abierto · <a href="LICENSE">MIT</a></sub>
+
+<table>
+<tr>
+<td width="29%" align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/"><img width="220" src="docs/a-tu-manera/portada.jpg" alt="Ver la historia de Violeta · 52 s"></a></td>
+<td valign="middle">
+<h3>A tu manera</h3>
+<p>Para su padre, botones en blanco y negro y una frase de Vallejo cada mañana. Para su madre, mucho color y las caras de sus cuatro hijos.</p>
+<p>Violeta adaptó el código para cada uno. En la versión pública puedes activar pictogramas y añadir fotos a los recordatorios.</p>
+<p><strong><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">▶ Ver vídeo y transcripción</a></strong> · 52 s</p>
+<sub>Recreación con IA · Datos de ejemplo · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
+</td>
+</tr>
+</table>
+
+## Empezar
 
 **[AbueloOS 3.4 · Instalar o actualizar por cable](https://htsecurity.github.io/abueloos-instalador/)**
 
-La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador solo instala AbueloOS. Usa el segundo APK en el móvil del familiar.
+La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador por cable ofrece la 3.4. Si necesitas la versión en italiano, usa el APK 3.4.1 en el teléfono de la persona mayor. Familia se instala por separado.
 
-[AbueloOS 3.4 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/AbueloOS-3.4.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [v3.4.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
-
-<p align="center">
-  <a href="https://github.com/htsecurity/movil-abuelos/stargazers"><img alt="Estrellas" src="https://img.shields.io/github/stars/htsecurity/movil-abuelos?style=flat&amp;label=estrellas&amp;logo=github"></a>
-  <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Última versión" src="docs/badges/version.svg"></a>
-  <a href="LICENSE"><img alt="Licencia MIT" src="docs/badges/licencia.svg"></a>
-  <a href="#compilar"><img alt="Su móvil: Android 9 o superior" src="docs/badges/su-movil.svg"></a>
-  <a href="#compilar"><img alt="La familia: iPhone con iOS 17 o Android 8" src="docs/badges/familia.svg"></a>
-</p>
-
-<p align="center">⭐ ¿te gusta la idea? dale una estrella arriba a la derecha, lo hemos hecho dos hermanos y es gratis</p>
-
-## Lo han contado
-
-- [El post en X](https://x.com/WormWoodMotorCO/status/2129667541828014284) (1,8 millones de visualizaciones).
-- [MuyComputer](https://www.muycomputer.com/2026/12/08/abueloos-cuando-la-tecnologia-se-adapta-a-nuestros-mayores/): «AbueloOS convierte Android en un móvil para mayores».
-- [El Chapuzas Informático](https://elchapuzasinformatico.com/2026/12/claude-elimina-basura-preinstalada-xiaomi-abueloos/): «Utiliza Claude para eliminar la basura preinstalada de Xiaomi y crear una interfaz simplificada para los abuelos: AbueloOS».
-- [RevistaTIC](https://revistatic.net/movil/abueloos-adapta-movil-android-personas-mayores): «AbueloOS adapta gratis el móvil Android a personas mayores».
-- [El Periódico Digital](https://www.elperiodico.digital/accesibilidad/como-abueloos-hace-el-movil-mas-facil-para-nuestros-mayores-545440.html): «Cómo AbueloOS hace el móvil más fácil para nuestros mayores».
-
-⭐ Si te parece útil para tu familia, dale una estrella arriba a la derecha. Así lo encuentra más gente.
-
-https://github.com/user-attachments/assets/2ae18fb3-26d3-4fee-b799-f344c9acdf77
-
-<sub>El anuncio (1:11). Escenas recreadas con IA: las personas no son reales. La app de la familia sale con datos de ejemplo. Voces y música generadas con IA. Si no se reproduce: [descargar el vídeo](docs/abueloos-promo.mp4) o [verlo en YouTube](https://youtube.com/shorts/l6SKEIl_D9g).</sub>
-
-AbueloOS convierte un Android normal en un teléfono sencillo para personas mayores:
-botones enormes con dibujos, las caras de la familia arriba, y nada que se pueda romper o desconfigurar.
-AbueloOS Familia (iPhone o Android) deja a hijos y nietos ver cómo está y cambiarle cosas a distancia.
-
-> *English:* AbueloOS turns a stock Android phone into a big-button, can't-break-it phone for elderly
-> people, plus a family app (iPhone or Android) to check on it and change its settings remotely. MIT licensed.
-> Before handing it over, connect Wi-Fi and remove the SIM PIN (see [Antes de dárselo](#antes-de-dárselo)).
-> Video tutorial (Spanish): [install it for free by asking an AI](https://youtu.be/6awlkdtrnnU).
+[AbueloOS 3.4.1 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.1](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.1) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **¿No sabes programar?** Instálalo gratis pidiéndoselo a una IA: [mira el tutorial en vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
 o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia).
+
+<details>
+<summary>Más sobre el proyecto</summary>
 
 **¿Lo quieres ya preparado?** Si no te apetece montarlo tú, apúntate a la
 [lista de espera del móvil ya preparado](https://htsecurity.github.io/movil-abuelos/#lista). El formulario aún no está
@@ -58,6 +49,25 @@ abierto: mientras tanto, escríbenos al correo o al WhatsApp que salen en esa p�
 No pagas nada ahora, te contactamos cuando esté listo y decides entonces. **¿Te atascas montándolo?** Abre una
 [incidencia (*issue*)](https://github.com/htsecurity/movil-abuelos/issues/new/choose) y te ayudamos. Las incidencias
 son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia.
+
+[**Pide ayuda sin compartir datos personales**](https://github.com/htsecurity/movil-abuelos/issues/new/choose)
+
+</details>
+
+<details>
+<summary>Lo han contado · Ver el anuncio anterior</summary>
+
+- [El post en X](https://x.com/WormWoodMotorCO/status/2129667541828014284) (1,8 millones de visualizaciones).
+- [MuyComputer](https://www.muycomputer.com/2026/12/08/abueloos-cuando-la-tecnologia-se-adapta-a-nuestros-mayores/): «AbueloOS convierte Android en un móvil para mayores».
+- [El Chapuzas Informático](https://elchapuzasinformatico.com/2026/12/claude-elimina-basura-preinstalada-xiaomi-abueloos/): «Utiliza Claude para eliminar la basura preinstalada de Xiaomi y crear una interfaz simplificada para los abuelos: AbueloOS».
+- [RevistaTIC](https://revistatic.net/movil/abueloos-adapta-movil-android-personas-mayores): «AbueloOS adapta gratis el móvil Android a personas mayores».
+- [El Periódico Digital](https://www.elperiodico.digital/accesibilidad/como-abueloos-hace-el-movil-mas-facil-para-nuestros-mayores-545440.html): «Cómo AbueloOS hace el móvil más fácil para nuestros mayores».
+
+[**Ver el anuncio anterior**](https://github.com/user-attachments/assets/2ae18fb3-26d3-4fee-b799-f344c9acdf77)
+
+<sub>El anuncio (1:11). Escenas recreadas con IA: las personas no son reales. La app de la familia sale con datos de ejemplo. Voces y música generadas con IA. Si no se reproduce: [descargar el vídeo](docs/abueloos-promo.mp4) o [verlo en YouTube](https://youtube.com/shorts/l6SKEIl_D9g).</sub>
+
+</details>
 
 ![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
 
