@@ -11,22 +11,15 @@
 
 Avec **AbueloOS Familia**, vous pouvez gérer les contacts et les rappels sur iPhone ou Android. Les fonctions à distance nécessitent un jumelage et un cloud familial compatible. Les applications sont en espagnol.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">AbueloOS 3.4 · Installer ou mettre à jour par USB</a></strong> &nbsp;·&nbsp; <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">Voir l’histoire de Violeta (52 s)</a> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0">v3.4.0</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Installer par USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk">APK 3.4.1 · Espagnol et italien</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guide en italien</a></p>
 
 <sub>Android 9+ · Famille sur Android 8+ ou iOS 17+ · Code ouvert · <a href="LICENSE">MIT</a></sub>
 
-<table>
-<tr>
-<td width="29%" align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/"><img width="220" src="docs/a-tu-manera/portada.jpg" alt="Voir l’histoire de Violeta · 52 s"></a></td>
-<td valign="middle">
-<h3>À chacun son téléphone</h3>
-<p>Pour son père, des boutons en noir et blanc et un vers de Vallejo chaque matin. Pour sa mère, des couleurs vives et les photos de ses quatre enfants.</p>
-<p>Violeta a modifié le code pour ses parents. La version publique propose des pictogrammes et des rappels avec photo.</p>
-<p><strong><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">▶ Voir le film en espagnol</a></strong> · 52 s</p>
-<sub>Reconstitution par IA · Données fictives · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
-</td>
-</tr>
-</table>
+<p align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/"><img width="100%" src="docs/a-tu-manera/historia-fr.jpg" alt="À chacun son téléphone · Voir l’histoire de Violeta · 52 s"></a></p>
+
+**À chacun son téléphone.** Violeta a adapté AbueloOS pour ses parents. Son père voulait des boutons en noir et blanc et un vers de Vallejo chaque matin. Sa mère préférait les couleurs vives et les photos de ses quatre enfants. La version publique propose des pictogrammes et des rappels avec photo.
+
+<a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">▶ Voir le film en espagnol</a> &nbsp;·&nbsp; <sub>Reconstitution par IA · Données fictives · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
 
 ## Bien démarrer
 

@@ -3,7 +3,7 @@
   <a href="README.en.md">English</a> |
   <a href="README.fr.md">Français</a> |
   <a href="README.pt.md">Português</a> |
-  <a href="android/ITALIANO.md" lang="it">Italiano · Scarica AbueloOS 3.4.1 per Android</a>
+  <a href="android/ITALIANO.md" lang="it">Italiano</a>
 </p>
 
 # AbueloOS
@@ -12,22 +12,15 @@
 
 Con **AbueloOS Familia**, desde un iPhone o un Android puedes organizar contactos y recordatorios. Las funciones a distancia necesitan vinculación y una nube familiar compatible.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">AbueloOS 3.4 · Instalar o actualizar por cable</a></strong> &nbsp;·&nbsp; <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">Ver la historia de Violeta (52 s)</a> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0">v3.4.0</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk">APK 3.4.1 · Español e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guía en italiano</a></p>
 
 <sub>Android 9 o posterior · Familia en Android 8 o iOS 17 · Código abierto · <a href="LICENSE">MIT</a></sub>
 
-<table>
-<tr>
-<td width="29%" align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/"><img width="220" src="docs/a-tu-manera/portada.jpg" alt="Ver la historia de Violeta · 52 s"></a></td>
-<td valign="middle">
-<h3>A tu manera</h3>
-<p>Para su padre, botones en blanco y negro y una frase de Vallejo cada mañana. Para su madre, mucho color y las caras de sus cuatro hijos.</p>
-<p>Violeta adaptó el código para cada uno. En la versión pública puedes activar pictogramas y añadir fotos a los recordatorios.</p>
-<p><strong><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">▶ Ver vídeo y transcripción</a></strong> · 52 s</p>
-<sub>Recreación con IA · Datos de ejemplo · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
-</td>
-</tr>
-</table>
+<p align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/"><img width="100%" src="docs/a-tu-manera/historia-es.jpg" alt="A tu manera · Ver la historia de Violeta · 52 s"></a></p>
+
+**A tu manera.** Violeta adaptó AbueloOS para sus padres. Para él, botones en blanco y negro y una frase de Vallejo cada mañana. Para ella, colores vivos y las fotos de sus cuatro hijos. La versión pública incluye pictogramas opcionales y recordatorios con foto.
+
+<a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">▶ Ver vídeo y transcripción</a> &nbsp;·&nbsp; <sub>Recreación con IA · Datos de ejemplo · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
 
 ## Empezar
 

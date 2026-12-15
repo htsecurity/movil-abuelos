@@ -11,22 +11,15 @@
 
 With **AbueloOS Familia**, you can manage contacts and reminders from your iPhone or Android phone. Remote features require pairing and a compatible family cloud. The apps are in Spanish.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">AbueloOS 3.4 · Install or update via USB</a></strong> &nbsp;·&nbsp; <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/en.html">Watch Violeta’s story (52 s)</a> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0">v3.4.0</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Install via USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk">APK 3.4.1 · Spanish and Italian</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guide in Italian</a></p>
 
 <sub>Android 9+ · Family app on Android 8+ or iOS 17+ · Open source · <a href="LICENSE">MIT</a></sub>
 
-<table>
-<tr>
-<td width="29%" align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/en.html"><img width="220" src="docs/a-tu-manera/portada.jpg" alt="Watch Violeta’s story · 52 s"></a></td>
-<td valign="middle">
-<h3>A phone of their own</h3>
-<p>For her father, black and white buttons and a line by Vallejo each morning. For her mother, bright colours and photos of her four children.</p>
-<p>Violeta adapted the code for each parent. The public release includes optional pictograms and photo reminders.</p>
-<p><strong><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/en.html">▶ Watch with English subtitles</a></strong> · 52 s</p>
-<sub>AI re-enactment · Sample data · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
-</td>
-</tr>
-</table>
+<p align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/en.html"><img width="100%" src="docs/a-tu-manera/historia-en.jpg" alt="A phone of their own · Watch Violeta’s story · 52 s"></a></p>
+
+**A phone of their own.** Violeta adapted AbueloOS for her parents. Her father wanted black and white buttons and a line by Vallejo each morning. Her mother preferred bright colours and photos of her four children. The public release includes optional pictograms and photo reminders.
+
+<a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/en.html">▶ Watch with English subtitles</a> &nbsp;·&nbsp; <sub>AI re-enactment · Sample data · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
 
 ## Get started
 
