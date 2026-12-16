@@ -1,0 +1,107 @@
+// CI and release builds. Day-to-day compilation stays `bash build.sh` (aapt2/javac/d8).
+// This project compiles the same sources, manifest, and generated artwork.
+plugins {
+    id 'com.android.application' version '8.9.1'
+}
+
+def repoRoot = rootProject.projectDir.parentFile
+def familyPhoto = new File(repoRoot, 'assets/foto_familia.jpg')
+def generatedResDir = file('build/generated/abuelo-res')
+generatedResDir.mkdirs()
+
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH') ?: ''
+def storePass = System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: ''
+def aliasName = System.getenv('ANDROID_KEY_ALIAS') ?: ''
+def keyPass = System.getenv('ANDROID_KEY_PASSWORD') ?: ''
+def releaseKeystore = keystorePath ? file(keystorePath) : null
+def hasReleaseKey = releaseKeystore != null && releaseKeystore.isFile() &&
+        storePass && aliasName && keyPass
+
+android {
+    namespace 'org.abueloos.os'
+    compileSdk 36
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'org.abueloos.os'
+        minSdk 28
+        targetSdk 36
+        // Keep in step with AndroidManifest.xml (versionCode 2 / versionName 2.0).
+        versionCode 2
+        versionName '2.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    buildFeatures {
+        buildConfig false
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseKey) {
+                storeFile = releaseKeystore
+                storePassword = storePass
+                keyAlias = aliasName
+                keyPassword = keyPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res', generatedResDir]
+        }
+    }
+}
+
+tasks.register('generateAbueloAssets') {
+    inputs.file('tools/make_assets.py')
+    inputs.dir('res_nano')
+    outputs.dir(generatedResDir)
+    doLast {
+        if (!familyPhoto.exists()) {
+            familyPhoto.parentFile.mkdirs()
+            exec {
+                environment 'ABUELO_PHOTO', familyPhoto.absolutePath
+                commandLine 'python3', '-c',
+                        'import os; from PIL import Image; Image.new("RGB",(1080,720),(15,23,42)).save(os.environ["ABUELO_PHOTO"],"JPEG",quality=90)'
+            }
+        }
+        generatedResDir.mkdirs()
+        exec {
+            commandLine 'python3', file('tools/make_assets.py').absolutePath,
+                    familyPhoto.absolutePath, generatedResDir.absolutePath
+        }
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn 'generateAbueloAssets'
+}
+
+gradle.projectsEvaluated {
+    if (hasReleaseKey) {
+        logger.lifecycle("AbueloOS: signing the release APK with alias '${aliasName}'.")
+    } else {
+        logger.lifecycle('AbueloOS: release keystore secrets are missing. Signing with the debug key. Label this APK as debug.')
+    }
+}

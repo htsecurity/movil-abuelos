@@ -12,6 +12,8 @@ vendor/
 
 # Build output
 android/build/
+android/.gradle/
+android/local.properties
 android/abueloos.apk
 android/abueloos.apk.idsig
 familia-android/keystore/
