@@ -25,6 +25,7 @@ import java.util.List;
 public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
     private static final String TAG = "AbueloDPM";
 
+    /** Never the location: that one needs the person's yes (LocationConsent). */
     private static final String[] AUTO_PERMISSIONS = {
             Manifest.permission.CALL_PHONE,
             Manifest.permission.ANSWER_PHONE_CALLS,
@@ -34,9 +35,6 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
             Manifest.permission.WRITE_CONTACTS,
             Manifest.permission.RECORD_AUDIO,
             Manifest.permission.CAMERA,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.ACCESS_BACKGROUND_LOCATION,
             Manifest.permission.POST_NOTIFICATIONS,
             Manifest.permission.READ_MEDIA_IMAGES,
             Manifest.permission.READ_EXTERNAL_STORAGE,
@@ -174,7 +172,7 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
             dpm.setMasterVolumeMuted(admin, false);
             applyWake(c,false,false);
 
-            // 3. Auto-grant all runtime permissions so the elder NEVER sees a permission popup
+            // 3. Auto-grant the runtime permissions so the elder NEVER sees a permission popup
             for (String perm : AUTO_PERMISSIONS) {
                 // POST_NOTIFICATIONS and READ_MEDIA_IMAGES only exist from Android 13. Before that
                 // the call for an unknown permission can block (seen on Android 10), so skip them.
@@ -199,19 +197,14 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
                 dpm.setTimeZone(admin, "Europe/Madrid");
             } catch (RuntimeException ignored) {}
 
-            // 5. Force GPS Location ON for family safety & automatic Church/Mass geofence
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                dpm.setLocationEnabled(admin, true);
-            }
-
-            // 6. Hide carrier SIM Toolkit popups & commercial OEM adware (HIDDEN_APPS).
+            // 5. Hide carrier SIM Toolkit popups & commercial OEM adware (HIDDEN_APPS).
             for (String junk : HIDDEN_APPS) {
                 try {
                     dpm.setApplicationHidden(admin, junk, true);
                 } catch (RuntimeException ignored) {}
             }
 
-            // 6b. Silence noisy marketing/tips notifications (e.g. Motorola Tips popup over clock!)
+            // 5b. Silence noisy marketing/tips notifications (e.g. Motorola Tips popup over clock!)
             String[] noisyPackages = {
                     "com.motorola.moto",
                     "com.motorola.actions",
@@ -228,13 +221,13 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
                             DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED);
                 } catch (RuntimeException ignored) {}
             }
-            // 7. Set AbueloOS as persistent default Home Launcher
+            // 6. Set AbueloOS as persistent default Home Launcher
             IntentFilter homeFilter = new IntentFilter(Intent.ACTION_MAIN);
             homeFilter.addCategory(Intent.CATEGORY_HOME);
             homeFilter.addCategory(Intent.CATEGORY_DEFAULT);
             dpm.addPersistentPreferredActivity(admin, homeFilter, new ComponentName(c, HomeActivity.class));
 
-            // 8. Disable Assistant / Circle-to-Search long-press escapes if allowed by OS
+            // 7. Disable Assistant / Circle-to-Search long-press escapes if allowed by OS
             String[] disabledGestures = {
                     "assist_long_press_home_enabled",
                     "assist_touch_gesture_enabled",
@@ -246,8 +239,11 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
                 } catch (RuntimeException ignored) {}
             }
 
-            // 9. Enforce LockTask Kiosk Shield (hides '|||' Recents button & blocks Notification Shade)
+            // 8. Enforce LockTask Kiosk Shield (hides '|||' Recents button & blocks Notification Shade)
             enforceKioskShield(c);
+
+            // 9. Location follows the person's yes, given on the phone (never granted from here).
+            LocationConsent.applyPolicy(c);
 
             Log.i(TAG, "Device Owner policies enforced cleanly");
         } catch (RuntimeException e) {

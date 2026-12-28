@@ -46,7 +46,7 @@ import java.util.Map;
 public class HomeActivity extends Activity {
     static final String EXTRA_SPLASH = "abuelo_splash";
     private static final String TAG = "AbueloOS";
-    private static final long FAMILY_HOLD_MS = 4000L;
+    static final long FAMILY_HOLD_MS = 4000L;
     private static final long LIVE_SYNC_MS = 10_000L;
     private static final long PAGE2_IDLE_MS = 60_000L;
     private static final long RADIO_HINT_EVERY_MS = 10 * 60_000L;
@@ -283,7 +283,8 @@ public class HomeActivity extends Activity {
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         if (page == PAGE_FIRST) {
-            header = new Header(this, this::onFamilyHoldStart, () -> handler.removeCallbacks(openFamily));
+            header = new Header(this, this::onFamilyHoldStart, () -> handler.removeCallbacks(openFamily),
+                    this::askStopSharing);
             col.addView(header.view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     Header.heightPx(this)));
             slotBox = new FrameLayout(this);
@@ -396,6 +397,7 @@ public class HomeActivity extends Activity {
             k.append(t.key).append('|').append(t.label(this)).append('|').append(t.target()).append(',');
         }
         k.append(RadioActivity.isOn() ? "radio-on" : "radio-off");
+        k.append(LocationConsent.allowed(this)).append(LocationConsent.reachesFamily(this));
         return k.toString();
     }
 
@@ -1003,6 +1005,30 @@ public class HomeActivity extends Activity {
                     Log.w(TAG, "startLockTask deferred", e);
                 }
             }
+        }
+    }
+
+    /** «Dejar de compartir» on the band: her own way out, so it never asks for the family's number. */
+    private void askStopSharing() {
+        boolean shared = LocationConsent.sharing(this); // without a cloud it is only used on this phone
+        Sheet.ask(this, R.drawable.ic_info,
+                getString(shared ? R.string.home_sharing_stop_title : R.string.home_use_stop_title),
+                getString(shared ? R.string.home_sharing_stop_sentence : R.string.home_use_stop_sentence),
+                getString(shared ? R.string.home_sharing_stop_yes : R.string.home_use_stop_yes),
+                this::stopSharing, getString(R.string.home_sharing_stop_no));
+    }
+
+    private void stopSharing() {
+        boolean shared = LocationConsent.sharing(this);
+        boolean saved = LocationConsent.stop(this);
+        AbueloCoreService.requestSyncNow(this);
+        buildFrame();
+        if (saved) {
+            Sheet.confirm(this, R.drawable.ic_check,
+                    getString(shared ? R.string.home_sharing_stopped_title : R.string.home_use_stopped_title),
+                    getString(shared ? R.string.home_sharing_stopped_sentence : R.string.home_use_stopped_sentence));
+        } else {
+            Sheet.message(this, R.drawable.ic_error, null, getString(R.string.location_save_failed));
         }
     }
 

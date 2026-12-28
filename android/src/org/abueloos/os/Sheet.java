@@ -21,7 +21,7 @@ import android.widget.TextView;
  * Full-screen sheets over the current screen. They consume every touch and are always spoken.
  * confirm: closes itself (2 s by default). error: stays until a key is pressed. message: at least
  * 4 s and until the voice ends, then any tap closes it (the tap never reaches the screen below).
- * countdown: «VOY A LLAMAR A», the spoken warning, then 3, 2, 1 with a red «NO LLAMAR» (back = NO LLAMAR).
+ * ask: a question with two keys. countdown: «VOY A LLAMAR A», the spoken warning, then 3, 2, 1 with a red «NO LLAMAR» (back = NO LLAMAR).
  */
 public final class Sheet {
     private static final String TAG = "AbueloSheet";
@@ -109,6 +109,24 @@ public final class Sheet {
         s.closableAt = SystemClock.uptimeMillis() + Ui.MESSAGE_MIN_MS;
         s.addTop(iconRes, null, R.color.ink, title, sentence, R.color.ink);
         s.addFlex();
+        s.show(title, sentence);
+        return s;
+    }
+
+    /** A spoken question with two keys: STOP does it; NEUTRAL (or back) leaves everything as it was. */
+    static Sheet ask(Activity a, int iconRes, CharSequence title, CharSequence sentence,
+                     CharSequence stopLabel, Runnable onStop, CharSequence keepLabel) {
+        Sheet s = new Sheet(a, R.color.page);
+        s.closable = false;
+        s.backAction = s::dismiss;
+        s.addTop(iconRes, null, R.color.ink, title, sentence, R.color.ink);
+        s.addFlex();
+        s.addKey(Ui.key(a, Key.Kind.NEUTRAL, Key.Size.SLOT_B, 0, keepLabel, null, s::dismiss),
+                Key.Size.SLOT_B.heightPx(a));
+        s.addKey(Ui.key(a, Key.Kind.STOP, Key.Size.SLOT_B, 0, stopLabel, null, () -> {
+            s.dismiss();
+            onStop.run();
+        }), Key.Size.SLOT_B.heightPx(a));
         s.show(title, sentence);
         return s;
     }

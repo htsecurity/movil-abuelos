@@ -18,7 +18,8 @@ import java.util.Calendar;
 /**
  * The home band (§5.5), on night: the big clock with the battery (icon + number, nothing else)
  * under it on the left; the weekday, the date and the part of the day on the right. Tapping the
- * left says the time and the date. Holding the right column 4 s asks HomeActivity for the family
+ * left says the time and the date. While her position is shared, the part of the day gives way to
+ * «Dejar de compartir». Holding the right column 4 s asks HomeActivity for the family
  * panel (HomeActivity refuses during a call). The battery is never spoken from here.
  */
 final class Header {
@@ -37,6 +38,11 @@ final class Header {
     private static final float WEEKDAY_SP = 24f;
     private static final float LINE_SP = 22f;
     private static final float LINE_FLOOR_SP = 20f;
+    /** «Dejar de compartir»: 48 dp is what the band leaves under the day and the date. */
+    private static final int SHARING_DP = 48;
+    private static final int SHARING_RADIUS_DP = 10;
+    private static final float SHARING_FLOOR_SP = 13f;
+    private static final float SHARING_DATE_FLOOR_SP = 14f;
 
     final LinearLayout view;
     private final Context c;
@@ -49,7 +55,7 @@ final class Header {
     private final TextView dayPart;
 
     @SuppressLint("ClickableViewAccessibility")
-    Header(Context c, Runnable onHiddenFamilyHoldStart, Runnable onHiddenFamilyHoldCancel) {
+    Header(Context c, Runnable onHiddenFamilyHoldStart, Runnable onHiddenFamilyHoldCancel, Runnable onStopSharing) {
         this.c = c;
         view = new LinearLayout(c);
         view.setOrientation(LinearLayout.HORIZONTAL);
@@ -88,7 +94,23 @@ final class Header {
         view.addView(left, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.MATCH_PARENT));
 
-        LinearLayout right = new LinearLayout(c);
+        // Hidden 4-second hold for the family, on the whole column. Not a key: no click, no pressed look.
+        LinearLayout right = new LinearLayout(c) {
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent e) {
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) onHiddenFamilyHoldStart.run();
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    onHiddenFamilyHoldCancel.run();
+                    // The hold opened the panel: letting go is not a tap on «Dejar de compartir».
+                    if (e.getEventTime() - e.getDownTime() >= HomeActivity.FAMILY_HOLD_MS) {
+                        e.setAction(MotionEvent.ACTION_CANCEL);
+                    }
+                }
+                super.dispatchTouchEvent(e);
+                return true;
+            }
+        };
         right.setOrientation(LinearLayout.VERTICAL);
         right.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         weekday = fixed(Ui.text(c, "", Ui.Type.TITLE, R.color.night_accent), WEEKDAY_SP);
@@ -100,19 +122,36 @@ final class Header {
             right.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
         }
-        // Hidden 4-second hold for the family. Not a key: it gives no click and no pressed look.
-        right.setOnTouchListener((v, e) -> {
-            int action = e.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                onHiddenFamilyHoldStart.run();
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                onHiddenFamilyHoldCancel.run();
-            }
-            return true;
-        });
+        // HomeActivity builds the band again when this changes (contentKey).
+        if (LocationConsent.allowed(c)) addSharing(right, onStopSharing);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         rlp.setMarginStart(Ui.dp(c, COLUMN_GAP_DP));
         view.addView(right, rlp);
+    }
+
+    /**
+     * While the location is accepted the band says so, and one tap ends it (after a question),
+     * without the family's number. It takes the place of the part of the day.
+     */
+    private void addSharing(LinearLayout right, Runnable onStopSharing) {
+        dayPart.setVisibility(View.GONE);
+        int line = (heightPx(c) - view.getPaddingTop() - view.getPaddingBottom() - Ui.dp(c, SHARING_DP)) / 2;
+        for (TextView t : new TextView[]{weekday, date}) {
+            t.getLayoutParams().height = line;
+            t.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            t.setAutoSizeTextTypeUniformWithConfiguration(Math.round(Ui.textPx(c, SHARING_DATE_FLOOR_SP, false)),
+                    Math.round(Ui.textPx(c, t == weekday ? WEEKDAY_SP : LINE_SP, false)), 1, TypedValue.COMPLEX_UNIT_PX);
+        }
+        boolean seen = LocationConsent.reachesFamily(c);
+        TextView sharing = Ui.autoText(c, c.getString(seen ? R.string.home_sharing : R.string.home_accepted),
+                Ui.Type.MICRO, R.color.attention_ink, 2, SHARING_FLOOR_SP);
+        int pad = Ui.dp(c, 4);
+        sharing.setPadding(pad, 0, pad, 0);
+        sharing.setGravity(Gravity.CENTER);
+        sharing.setBackground(Ui.rounded(c, R.color.attention_bg, SHARING_RADIUS_DP));
+        Ui.setDescription(sharing, c.getString(seen ? R.string.home_sharing_description : R.string.home_accepted_description));
+        Ui.onRakuTap(sharing, onStopSharing);
+        right.addView(sharing, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(c, SHARING_DP)));
     }
 
     /** The band's total height: 120 | 108 dp. */

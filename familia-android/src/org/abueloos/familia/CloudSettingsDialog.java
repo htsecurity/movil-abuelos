@@ -32,7 +32,7 @@ final class CloudSettingsDialog {
         body.addView(statusCard);
         body.addView(Ui.footer(a, "La nube es el buzón entre esta app y los móviles de los abuelos: aquí "
                 + "dejas contactos, medicinas y ajustes, y su móvil los recoge cada "
-                + FamilyStore.PHONE_SYNC_MINUTES + " minutos y deja su batería y ubicación."));
+                + FamilyStore.PHONE_SYNC_MINUTES + " minutos y deja su batería y, si se acepta en su móvil, su ubicación."));
 
         // ---- Supabase ----------------------------------------------------------------------
         body.addView(Ui.sectionHeader(a, "Supabase"));

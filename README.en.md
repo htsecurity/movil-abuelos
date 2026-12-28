@@ -80,12 +80,12 @@ do not put your email, your phone number, or your family's details in them.
 - Full-screen medicine reminders, with SÍ (“I've taken it”, «ya me la he tomado») and AVÍSAME LUEGO (remind me later), and a gentle reminder after a call.
 - A two-button camera and LUPA (magnifier) for small print, from 2× to 6×, with a light.
 - A four-station radio, one tap each.
-- Automatic silence in places you mark (church, the doctor) and sound again on the way out.
+- Automatic silence in places you mark (church, the doctor) and sound again on the way out, if using its location is accepted.
 - As device owner it stops anyone changing the language, turning on airplane mode, uninstalling apps, or factory-resetting from Settings.
 
 **On the family's phone (AbueloOS Familia, iPhone or Android)**
 
-- Battery, whether they have already used the phone today and, if the phone allows it, where it is.
+- Battery, whether they have already used the phone today and, only if accepted on their phone, where it is.
 - Contacts and the order of the speed-dial faces.
 - Medicines and the time of each one.
 - The buttons on their home screen (radio, bank, WhatsApp), with a live preview.
@@ -375,6 +375,8 @@ AbueloOS blocks a factory reset from Settings. To remove it, see [How to undo it
    the right side of the time bar for 4 seconds) and tap “Vincular la app de la familia” (“Link the family app”). A code appears:
    type it in the family app, under “Apps de su móvil” (“Apps on their phone”), and tap “Vincular” (“Link”).
    How it works: [docs/REMOTE_ORDERS.md](docs/REMOTE_ORDERS.md).
+6. To see where the phone is, first ask the person who uses it. If they agree, on their phone open FAMILIA › «Ubicación»
+   (“Location”) and tap «Compartir la ubicación con la familia…» (“Share the location with the family…”).
 
 ⚠️ Migration `002` is for **a single family**: anyone who has the `anon` key can read **and change** that family's data:
 see the phone's last location, change contacts (including “answer by itself”), medicines, the secret
@@ -391,7 +393,9 @@ saying which phones you use and what you see on screen (do not paste the key, em
   (The radio and WhatsApp do connect, of course, to their own servers.)
 - Maps in the family app come from Apple Maps (iPhone) or OpenStreetMap (Android): when you look at them,
   that service learns which area of the map you are viewing. “Abrir en Mapas” (“Open in Maps”) hands their position to your phone's maps app.
-- Location is sent only if the phone has location permission; it refreshes every 10 minutes.
+- Location stays off until someone accepts it on the phone (FAMILIA › «Ubicación»), also with full protection. Without
+  that yes it is neither used nor sent. Once accepted, it refreshes every 10 minutes and can be turned off at any time,
+  there or with «Dejar de compartir» (“Stop sharing”) on the home screen. Help alerts never include it.
 - PREGUNTAR listens only after you tap TOCA Y HABLA (“tap and speak”), using Android's speech recognizer: it uses the model
   on the phone itself if the Spanish pack is installed and, if not, Google's online recognizer.
   AbueloOS does not record or keep the audio.

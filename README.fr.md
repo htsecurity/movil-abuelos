@@ -80,12 +80,12 @@ sont publiques : n'y mets pas ton adresse, ton téléphone ni les données de ta
 - Des alertes de médicaments en plein écran, avec SÍ (« je l'ai pris », « ya me la he tomado ») et AVÍSAME LUEGO (préviens-moi plus tard), et un rappel doux après un appel.
 - Un appareil photo à 2 boutons et LUPA (loupe) pour lire les petits caractères, de 2× à 6×, avec une lumière.
 - Une radio de 4 stations, une touche chacune.
-- Silence automatique dans les lieux marqués (messe, médecin) et retour du son en sortant.
+- Silence automatique dans les lieux marqués (messe, médecin) et retour du son en sortant, si l'usage de sa position est accepté.
 - En tant que « propriétaire de l'appareil », il empêche de changer la langue, de passer en mode avion, de désinstaller des apps ou de le réinitialiser.
 
 **Sur le téléphone de la famille (AbueloOS Familia, iPhone ou Android)**
 
-- La batterie, s'il a déjà utilisé le téléphone aujourd'hui et, si le téléphone le permet, où il se trouve.
+- La batterie, s'il a déjà utilisé le téléphone aujourd'hui et, seulement si c'est accepté sur son téléphone, où il se trouve.
 - Les contacts et l'ordre des visages d'appel rapide.
 - Les médicaments et leur heure.
 - Les boutons de son écran (radio, banque, WhatsApp), avec un aperçu en direct.
@@ -375,6 +375,8 @@ AbueloOS bloque la réinitialisation depuis Réglages. Pour le retirer, voir [Co
    4 secondes le côté droit de la barre de l'heure) et touche « Vincular la app de la familia » (« Lier l'app de la famille »). Un code apparaît :
    écris-le dans l'app de la famille, sous « Apps de su móvil » (« Apps de son téléphone »), et appuie sur « Vincular » (« Lier »).
    Comment ça marche : [docs/REMOTE_ORDERS.md](docs/REMOTE_ORDERS.md).
+6. Pour voir où se trouve le téléphone, demande d'abord à la personne qui l'utilise. Si elle est d'accord, ouvre sur son
+   téléphone FAMILIA › « Ubicación » (« Position ») et touche « Compartir la ubicación con la familia… » (« Partager la position avec la famille… »).
 
 ⚠️ La migration `002` est pour **une seule famille** : quiconque a la clé `anon` peut lire **et modifier** les données
 de cette famille : voir la dernière position du téléphone, changer les contacts (y compris « décrocher tout seul »), les médicaments, le mot
@@ -391,7 +393,10 @@ en disant quels téléphones vous utilisez et ce que tu vois à l'écran (sans c
   (La radio et WhatsApp se connectent, bien sûr, à leurs propres serveurs.)
 - Les cartes de l'app de la famille viennent d'Apple Maps (iPhone) ou d'OpenStreetMap (Android) : en les regardant,
   ce service sait quelle zone de la carte tu consultes. « Abrir en Mapas » (« Ouvrir dans Plans ») transmet sa position à l'app de cartes de ton téléphone.
-- La position n'est envoyée que si le téléphone a l'autorisation de localisation ; elle se renouvelle toutes les 10 minutes.
+- La position reste désactivée tant que personne ne l'accepte sur le téléphone (FAMILIA › « Ubicación »), même avec la
+  protection complète. Sans ce oui, elle n'est ni utilisée ni envoyée. Une fois acceptée, elle se renouvelle toutes les
+  10 minutes et on peut l'arrêter à tout moment, au même endroit ou avec « Dejar de compartir » (« Arrêter le partage »)
+  sur l'écran d'accueil. Les alertes d'aide ne la contiennent jamais.
 - PREGUNTAR n'écoute qu'après avoir touché TOCA Y HABLA (« touche et parle »), avec le reconnaisseur vocal d'Android : il utilise le modèle
   du téléphone lui-même si le paquet d'espagnol est installé et, sinon, le reconnaisseur en ligne de Google.
   AbueloOS n'enregistre pas l'audio et ne le garde pas.

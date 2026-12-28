@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FAMILIA: the location consent (LocationPanel) -->
+    <string name="location_section">Ubicación</string>
+    <string name="location_off">No se usa ni se comparte. Antes de activarla, pregunta a la persona que usa este móvil.</string>
+    <string name="location_share">Compartir la ubicación con la familia…</string>
+    <string name="location_use">Usar la ubicación de este móvil…</string>
+    <string name="location_ask_title">¿Compartir la ubicación de este móvil?</string>
+    <string name="location_ask_body">La familia verá en su app dónde está este móvil, también con la pantalla apagada. Además sirve para «¿dónde estoy?», para el tiempo y para el silencio automático en misa o en el médico.\n\nHazlo solo si la persona que usa este móvil está de acuerdo. Se puede quitar cuando quiera, aquí o en la pantalla de inicio.</string>
+    <string name="location_ask_title_no_cloud">¿Usar la ubicación de este móvil?</string>
+    <string name="location_ask_body_no_cloud">Sirve para «¿dónde estoy?» y para el tiempo. Este móvil no está conectado a la app de la familia, así que la familia no la recibe. Si lo conectas después, habrá que aceptarlo otra vez.\n\nHazlo solo si la persona que usa este móvil está de acuerdo. Se puede quitar cuando quiera, aquí o en la pantalla de inicio.</string>
+    <string name="location_ask_yes">Sí, está de acuerdo</string>
+    <string name="location_on">Se comparte. La familia ve en su app dónde está este móvil.</string>
+    <string name="location_on_no_cloud">Este móvil usa su ubicación, pero la familia no la recibe: no está conectado a su app.</string>
+    <string name="location_blocked">Está aceptada, pero Android no deja usar la ubicación. Ahora no se envía.</string>
+    <string name="location_fix">Activar la ubicación en Android</string>
+    <string name="location_stop">Dejar de compartir la ubicación</string>
+    <string name="location_stop_use">Dejar de usar la ubicación</string>
+    <string name="location_stopped">Este móvil ya no envía dónde está.</string>
+    <string name="location_save_failed">No se ha podido guardar. Inténtalo otra vez.</string>
+
+    <!-- Home: shown only while it is accepted -->
+    <string name="home_sharing">Tu familia ve dónde estás\nDejar de compartir</string>
+    <string name="home_sharing_description">Tu familia ve dónde estás. Dejar de compartir mi ubicación.</string>
+    <string name="home_accepted">Ubicación aceptada\nDejar de usarla</string>
+    <string name="home_accepted_description">La ubicación está aceptada en este móvil. Dejar de usarla.</string>
+    <string name="home_sharing_stop_title">¿DEJAR DE COMPARTIR DÓNDE ESTÁS?</string>
+    <string name="home_sharing_stop_sentence">Tu familia no verá dónde estás. Las llamadas funcionan igual.</string>
+    <string name="home_sharing_stop_yes">DEJAR DE COMPARTIR</string>
+    <string name="home_sharing_stop_no">SEGUIR IGUAL</string>
+    <string name="home_sharing_stopped_title">YA NO SE COMPARTE</string>
+    <string name="home_sharing_stopped_sentence">Este móvil ya no envía dónde estás.</string>
+    <string name="home_use_stop_title">¿DEJAR DE USAR LA UBICACIÓN?</string>
+    <string name="home_use_stop_sentence">Este móvil no podrá decirte dónde estás. Las llamadas funcionan igual.</string>
+    <string name="home_use_stop_yes">DEJAR DE USARLA</string>
+    <string name="home_use_stopped_title">YA NO SE USA</string>
+    <string name="home_use_stopped_sentence">Este móvil ya no usa la ubicación.</string>
+
+    <!-- PREGUNTAR: «¿dónde estoy?» without a place to say -->
+    <string name="where_location_off">No sé dónde estás: la ubicación está apagada.</string>
+    <string name="where_unknown">Ahora no sé decirte dónde estás.</string>
+</resources>

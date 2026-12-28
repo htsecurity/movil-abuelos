@@ -14,7 +14,7 @@ struct CloudSettingsView: View {
                 Section {
                     statusRow
                 } footer: {
-                    Text("La nube es el buzón entre este iPhone y los móviles de los abuelos: aquí dejas contactos, medicinas y ajustes, y su móvil los recoge cada \(FamilyStore.phoneSyncMinutes) minutos y deja su batería y ubicación.")
+                    Text("La nube es el buzón entre este iPhone y los móviles de los abuelos: aquí dejas contactos, medicinas y ajustes, y su móvil los recoge cada \(FamilyStore.phoneSyncMinutes) minutos y deja su batería y, si se acepta en su móvil, su ubicación.")
                 }
 
                 Section("Supabase") {

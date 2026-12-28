@@ -118,12 +118,12 @@ son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia
 - Avisos de medicinas a pantalla completa, con SÍ («ya me la he tomado») y AVÍSAME LUEGO, y aviso suave después de una llamada.
 - Cámara de 2 botones y LUPA para leer letra pequeña, de 2× a 6× con luz.
 - Radio de 4 emisoras con un solo toque.
-- Modo silencio automático en lugares marcados (misa, médico) y vuelta al sonido al salir.
+- Modo silencio automático en lugares marcados (misa, médico) y vuelta al sonido al salir, si se acepta usar su ubicación.
 - Como «propietario del dispositivo» impide cambiar el idioma, poner modo avión, desinstalar apps o resetearlo.
 
 **En el móvil de la familia (AbueloOS Familia, iPhone o Android)**
 
-- Batería, si ya ha usado el móvil hoy y, si lo permite, dónde está.
+- Batería, si ya ha usado el móvil hoy y, solo si se acepta en su móvil, dónde está.
 - Contactos y orden de las caras de marcación rápida.
 - Medicinas a una o varias horas al día (al menos 2 horas entre tomas) y «Copiar a otra hora».
 - Agenda: citas, cumpleaños y visitas (una vez, cada semana o cada año), firmadas con el código de vinculación.
@@ -286,7 +286,7 @@ Si aun así no avanza, sigue los pasos a mano (más abajo) o abre una incidencia
    en `.env` (en el Mac es un archivo oculto: en el Finder, pulsa Cmd + Mayús + punto para verlo).
    Guarda una copia de las dos: las actualizaciones tienen que firmarse con esa misma clave.
 3. **Lo instala** en el móvil y lo pone como **dueño del móvil** (propietario del dispositivo), **pantalla de inicio**
-   y teléfono, con los permisos que necesita.
+   y teléfono, con los permisos que necesita. La ubicación no: esa se acepta después, en el móvil (pantalla FAMILIA).
 4. Comprueba que ha funcionado. En el móvil tiene que verse AbueloOS, con sus botones grandes. En la prueba,
    mientras lo preparaba, salió un momento la pantalla de presentación de AbueloOS y, unos 5 segundos después de
    empezar a instalarlo, su pantalla de inicio, sin tocar nada. Si sigue viéndose la pantalla de inicio
@@ -441,6 +441,8 @@ AbueloOS bloquea el reseteo desde Ajustes. Para quitarlo, ver [Cómo deshacerlo]
    escríbelo en la app de la familia, en «Apps de su móvil», y pulsa «Vincular».
    Cómo funciona: [docs/REMOTE_ORDERS.md](docs/REMOTE_ORDERS.md). La agenda y el volumen a distancia también
    necesitan este vínculo; la agenda se explica en [docs/AGENDA.md](docs/AGENDA.md).
+6. Para ver dónde está, pregúntale antes a la persona que usa el móvil. Si está de acuerdo, en su móvil abre
+   FAMILIA › Ubicación y toca «Compartir la ubicación con la familia…». Se quita ahí o con «Dejar de compartir» en Inicio.
 
 ⚠️ La migración `002` es para **una sola familia**: quien tenga la clave `anon` puede leer **y cambiar** los datos
 de esa familia: ver la última posición del móvil, cambiar contactos (incluido «descolgar solo»), medicinas, la palabra
@@ -460,7 +462,9 @@ contando qué móviles usáis y qué ves en pantalla (sin pegar la clave, correo
   ese servicio sabe qué zona del mapa estás mirando. «Abrir en Mapas» le pasa su posición a la app de mapas de tu móvil.
 - El aviso de los WhatsApp usa el acceso a notificaciones de Android. AbueloOS solo mira las de WhatsApp y, de ellas, quién
   escribe y a qué hora. No lee el mensaje, no lo guarda y no lo envía a la nube. Se apaga en la pantalla FAMILIA.
-- La posición solo se envía si el móvil tiene permiso de ubicación; se renueva cada 10 minutos.
+- La ubicación está apagada hasta que alguien la acepta en el móvil (FAMILIA › Ubicación), también con la protección
+  completa. Sin ese sí no se usa ni se envía. Aceptada, se renueva cada 10 minutos y se puede quitar cuando se quiera.
+  Los avisos de ayuda nunca la incluyen. [Más información](docs/privacidad.html#ubicacion).
 - PREGUNTAR solo escucha después de pulsar TOCA Y HABLA, con el reconocedor de voz de Android: usa el modelo del
   propio móvil si tiene instalado el paquete de español y, si no, el reconocedor en línea de Google.
   AbueloOS no graba ni guarda el audio.

@@ -150,7 +150,7 @@ bash scripts/provision_phone.sh
 
 Cuéntale a la persona lo que hace y **no lo ejecutes hasta que te diga que sí**:
 - instala AbueloOS y lo hace propietario del dispositivo, pantalla de inicio, teléfono y filtro de llamadas;
-- da los permisos que necesita y lo deja fuera del ahorro de batería;
+- da los permisos que necesita, menos el de ubicación, y lo deja fuera del ahorro de batería;
 - **quita la pantalla de bloqueo** y cambia ajustes del sistema (tiempo de pantalla, brillo, animaciones);
 - silencia avisos de algunas apps de fábrica;
 - si existe `vendor/WhatsApp.apk`, comprueba que lo firma WhatsApp y lo instala (no lo descargues tú sin
@@ -190,6 +190,9 @@ parte derecha de la franja de la hora.
 - **Control a distancia** (necesita la nube del punto anterior, con la misma URL y clave en la app de la
   familia): en el móvil, pantalla FAMILIA › «Vincular la app de la familia» enseña un código; la persona lo
   escribe en la app de la familia. Detalles: `docs/REMOTE_ORDERS.md`.
+- **Ubicación**: está apagada, también con la protección completa. No la actives tú ni des ese permiso por `adb`.
+  Dile a la persona que pregunte a quien va a usar el móvil y que, si está de acuerdo, lo acepte ella en el móvil:
+  FAMILIA › Ubicación. Se quita ahí o con «Dejar de compartir» en la pantalla de inicio.
 
 ## Cómo deshacerlo
 
@@ -230,6 +233,8 @@ Always answer the human in their own language.
 8. Before the human hands the phone over, tell them the README's «Antes de dárselo» steps: connect the Wi-Fi
    and remove the SIM PIN in Android Settings (FAMILIA screen › «Abrir Ajustes de Android (wifi, cuentas)»), then
    protect the phone again. These steps are the human's; you do not run them.
+9. Location stays off, even as device owner. Never turn it on or grant it over `adb`: the human asks the person who
+   will use the phone and accepts it on the phone (FAMILIA › «Ubicación»).
 
 No promise of minutes: the full kiosk needs a phone with no Google account. To undo it, the human taps
 «Quitar la protección (liberar Device Owner)» on the FAMILIA screen, types LIBERAR, confirms with

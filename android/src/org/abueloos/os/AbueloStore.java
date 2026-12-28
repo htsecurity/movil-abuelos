@@ -239,12 +239,14 @@ public final class AbueloStore {
     }
 
     public static void setSupabaseConfig(Context c, String url, String anonKey) {
+        LocationCleanup.Cloud before = LocationCleanup.Cloud.now(c);
         String u = url == null ? "" : url.trim();
         while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
         prefs(c).edit()
                 .putString("supabase_url", u)
                 .putString("supabase_anon_key", anonKey == null ? "" : anonKey.trim())
                 .apply();
+        LocationConsent.forgetIfMoved(c, before);
     }
 
     /**
@@ -262,7 +264,9 @@ public final class AbueloStore {
 
     /** Which row of public.elders this phone is. Written by CloudConfigReceiver (ADB). */
     public static void setElderId(Context c, String elderId) {
+        LocationCleanup.Cloud before = LocationCleanup.Cloud.now(c);
         prefs(c).edit().putString("elder_id", elderId == null ? "" : elderId.trim()).apply();
+        LocationConsent.forgetIfMoved(c, before);
     }
 
     // ---- Rows created on the phone that the cloud has not accepted yet ----
@@ -648,11 +652,13 @@ public final class AbueloStore {
 
     /** Makes this phone that elder's (from the backend's list); the next sync loads the rest. */
     public static void chooseElder(Context c, String elderId, String name, boolean demo) {
+        LocationCleanup.Cloud before = LocationCleanup.Cloud.now(c);
         prefs(c).edit()
                 .putString("elder_id", elderId == null ? "" : elderId.trim())
                 .putString("elder_name", name == null ? "" : name.trim())
                 .putBoolean("demo_profile", demo)
                 .apply();
+        LocationConsent.forgetIfMoved(c, before);
         stampElderProfile(c);
     }
 

@@ -52,7 +52,21 @@ public final class FamilySyncClient {
         synchronized (SYNC_LOCK) {
             String outcome = syncAllLocked(c, loc);
             Log.i(TAG, outcome);
+            LocationCleanup.run(c); // also without a cloud now: the one it left still has to be cleared
             return outcome;
+        }
+    }
+
+    /** Removes the last position of a person this phone no longer shares; true once the cloud did it. */
+    static boolean clearPosition(LocationCleanup.Cloud cloud) {
+        try {
+            JSONObject none = new JSONObject().put("latitude", JSONObject.NULL)
+                    .put("longitude", JSONObject.NULL).put("accuracy_m", JSONObject.NULL);
+            return httpJson(cloud.url + "/rest/v1/elder_telemetry?elder_id=eq." + enc(cloud.elderId), "PATCH",
+                    cloud.key, none.toString(), "return=minimal") != null;
+        } catch (Exception e) {
+            Log.w(TAG, "could not clear an old position yet: " + e.getClass().getSimpleName());
+            return false;
         }
     }
 
@@ -79,12 +93,13 @@ public final class FamilySyncClient {
             tele.put("in_quiet_mode", AbueloStore.isTemporaryQuietActive(c));
             tele.put("morning_checkin_date", AbueloStore.lastMorningCheckin(c));
             tele.put("updated_at", nowIsoUtc());
-            if (loc != null) {
+            // Asked again here: the yes may have been taken back since the position was read.
+            if (loc != null && LocationConsent.allowed(c)) {
                 tele.put("latitude", loc.getLatitude());
                 tele.put("longitude", loc.getLongitude());
                 tele.put("accuracy_m", loc.getAccuracy());
             } else {
-                // No recent position: clear it, so the family map never shows an old one as current.
+                // Not accepted, or no recent position: clear it, so the family map never shows an old one as current.
                 tele.put("latitude", JSONObject.NULL);
                 tele.put("longitude", JSONObject.NULL);
                 tele.put("accuracy_m", JSONObject.NULL);

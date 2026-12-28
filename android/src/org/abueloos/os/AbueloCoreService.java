@@ -9,7 +9,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.location.LocationListener;
@@ -84,8 +83,8 @@ public final class AbueloCoreService extends Service {
     /** Newest fix this service asked for itself; last-known locations stay null on a phone
      *  where no other app requests positions, so without this the family never sees one. */
     private volatile Location ownFix;
-    /** True once requestLocationUpdates succeeded; until then every tick retries (the permission
-     *  may arrive after the service started, e.g. when device-owner setup grants it). */
+    /** True once requestLocationUpdates succeeded; until then every tick retries (the yes and
+     *  the permission may arrive after the service started). */
     private boolean locationStarted;
 
     /** A full class, not a lambda: before Android 11 the three provider/status callbacks have
@@ -224,16 +223,22 @@ public final class AbueloCoreService extends Service {
 
     private static final long FIX_INTERVAL_MS = 10 * 60_000L;
 
-    private boolean hasLocationPermission() {
-        return checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED
-                || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED;
+    /** The person's yes and Android's permission: both, or no position is used at all. */
+    private boolean mayUseLocation() {
+        return LocationConsent.allowed(this) && LocationConsent.hasPermission(this);
     }
 
-    /** Starts position updates as soon as there is permission; cheap to call every tick. */
+    /** Starts position updates once they are allowed and stops them when no longer; cheap every tick. */
     private void ensureLocationUpdates() {
-        if (locationStarted || !hasLocationPermission()) return;
+        if (!mayUseLocation()) {
+            if (locationStarted) stopLocationUpdates();
+            return;
+        }
+        if (locationStarted) return;
+        // Wait until the phone's location is on: before Android 12 the provider is chosen here, and
+        // with everything off it would settle for GPS, which gives nothing indoors.
+        LocationManager lm = getSystemService(LocationManager.class);
+        if (lm == null || !lm.isLocationEnabled()) return;
         // Android 14+: the foreground service may have started without the location type
         // (no permission then); claim it now so updates keep coming in the background.
         if (Build.VERSION.SDK_INT >= 34) startInForeground();
@@ -269,13 +274,28 @@ public final class AbueloCoreService extends Service {
         }
     }
 
+    private void stopLocationUpdates() {
+        try {
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (lm != null) lm.removeUpdates(fixListener);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not stop location updates", e);
+        }
+        ownFix = null;
+        locationStarted = false;
+        if (Build.VERSION.SDK_INT >= 34) startInForeground(); // drops the location type
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         requestSafeState();
         if (intent != null && ACTION_SYNC_NOW.equals(intent.getAction())) {
             startInForeground(); // answers this startForegroundService call even if already running
             lastCloudSyncAt = 0L;
-            handler.post(this::checkGeofencesAndSync);
+            handler.post(() -> {
+                ensureLocationUpdates(); // the yes may have just been given or taken back
+                checkGeofencesAndSync();
+            });
         }
         return START_STICKY;
     }
@@ -325,7 +345,7 @@ public final class AbueloCoreService extends Service {
             // permission throws, the service never becomes foreground and Android then kills the
             // whole app (it is the launcher). So claim location only when it is allowed.
             int types = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
-            if (hasLocationPermission()) types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+            if (mayUseLocation()) types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
             try {
                 startForeground(NOTIF_ID, notif, types);
                 return;
@@ -488,7 +508,7 @@ public final class AbueloCoreService extends Service {
             }
             AbueloStore.setInChurchGeofence(this, insideQuietZone, zoneName);
         } else {
-            // No usable position (location off, no permission, or hours without a fix):
+            // No usable position (not accepted, location off, no permission, or hours without a fix):
             // never leave the phone stuck on vibrate because of an old church/clinic fix.
             AbueloStore.setInChurchGeofence(this, false, "");
         }
@@ -505,6 +525,7 @@ public final class AbueloCoreService extends Service {
 
     @SuppressLint("MissingPermission")
     private Location bestLastLocation() {
+        if (!LocationConsent.allowed(this)) return null;
         try {
             LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
             if (lm == null) return null;

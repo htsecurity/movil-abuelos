@@ -2,6 +2,17 @@
 
 Las notas completas de cada versión están en [Releases](https://github.com/htsecurity/movil-abuelos/releases).
 
+## Próxima versión
+
+- **La ubicación ya no se activa sola.** Con la protección completa, AbueloOS se daba el permiso de ubicación y encendía
+  la localización sin preguntar. Ahora no la usa ni la envía hasta que alguien lo acepta en el móvil, en
+  **FAMILIA › Ubicación**. Se quita ahí o con «Dejar de compartir» en Inicio, sin número secreto.
+- **Al actualizar queda apagada**, aunque antes se compartiera: si queréis seguir usándola, hay que aceptarla.
+  Hasta entonces la familia no ve dónde está el móvil y no funcionan «¿dónde estoy?» ni el silencio automático en misa o en el médico.
+- En los móviles que se actualizan, el permiso de Android sigue dado, pero AbueloOS no lo usa. Se puede quitar en Ajustes.
+- Las llamadas, URGENCIA y los avisos de ayuda funcionan igual.
+- «¿Dónde estoy?» ya no dice que la familia ve dónde está si no se comparte.
+
 ## v3.4.2 · Avisos de WhatsApp en voz alta
 
 - **WhatsApp ya no llega en silencio** ([#14](https://github.com/htsecurity/movil-abuelos/issues/14)). Con la protección completa,

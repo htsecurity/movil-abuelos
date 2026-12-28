@@ -585,6 +585,7 @@ public class FamilyActivity extends Activity {
         addSecretNumber(col);
         if(AbueloDeviceAdminReceiver.isDeviceOwner(this))addWakeOption(col);
         addProfiles(col);
+        LocationPanel.add(this, col);
         addFunctions(col);
         RemoteFamilyPanel.add(this, col, this::renderPanel);
         col.addView(FamilyPanelViews.sectionHeader(this, getString(R.string.family_all_apps)));
@@ -595,6 +596,31 @@ public class FamilyActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         hlp.topMargin = Ui.gapPx(this);
         content.addView(Ui.buildHomeButton(this), hlp);
+    }
+
+    /** For LocationPanel: draws the panel again, unless the gate came back meanwhile. */
+    void refreshPanel() {
+        if (panelOpen()) renderPanel();
+    }
+
+    /** For LocationPanel: opens a page of Android Settings under the panel's own guards. */
+    void openSettings(Intent i) {
+        open(i);
+    }
+
+    /** For LocationPanel: Android's own permission question, which counts as a trip away from the panel. */
+    void askPermission(int request, String... permissions) {
+        beginInAppTrip();
+        requestPermissions(permissions, request);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        expectingReturn = false;
+        relockAfterTrip();
+        AbueloCoreService.requestSyncNow(this);
+        render();
     }
 
     private void addStatus(LinearLayout col) {

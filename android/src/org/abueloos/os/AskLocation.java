@@ -66,6 +66,7 @@ final class AskLocation {
 
     @SuppressLint("MissingPermission")
     static Location lastFix(Context c) {
+        if (!LocationConsent.allowed(c)) return null;
         try {
             LocationManager lm = c.getSystemService(LocationManager.class);
             if (lm == null) return null;

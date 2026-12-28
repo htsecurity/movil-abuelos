@@ -80,12 +80,12 @@ são públicas: não ponhas nelas o teu correio, o teu telefone nem dados da tua
 - Avisos de medicamentos em ecrã inteiro, com SÍ («já tomei», «ya me la he tomado») e AVÍSAME LUEGO (avisa-me depois), e um aviso suave depois de uma chamada.
 - Câmara de 2 botões e LUPA (lupa) para ler letra pequena, de 2× a 6×, com luz.
 - Rádio de 4 estações, um toque cada.
-- Silêncio automático em lugares marcados (missa, médico) e volta do som ao sair.
+- Silêncio automático em lugares marcados (missa, médico) e volta do som ao sair, se for aceite usar a localização.
 - Como «proprietário do dispositivo» impede mudar o idioma, pôr modo de avião, desinstalar apps ou repô-lo.
 
 **No telemóvel da família (AbueloOS Familia, iPhone ou Android)**
 
-- Bateria, se já usou o telemóvel hoje e, se o telemóvel o permitir, onde está.
+- Bateria, se já usou o telemóvel hoje e, só se for aceite no telemóvel dele, onde está.
 - Contactos e a ordem das caras de marcação rápida.
 - Medicamentos e a hora de cada um.
 - Os botões do ecrã dele (rádio, banco, WhatsApp), com pré-visualização ao vivo.
@@ -375,6 +375,8 @@ O AbueloOS bloqueia a reposição a partir das Definições. Para o tirar, ver [
    4 segundos a parte direita da faixa da hora) e toca em «Vincular la app de la familia» («Ligar a app da família»). Sai um código:
    escreve-o na app da família, em «Apps de su móvil» («Apps do telemóvel dele»), e prime «Vincular» («Ligar»).
    Como funciona: [docs/REMOTE_ORDERS.md](docs/REMOTE_ORDERS.md).
+6. Para ver onde está, pergunta antes à pessoa que usa o telemóvel. Se estiver de acordo, no telemóvel dela abre
+   FAMILIA › «Ubicación» («Localização») e toca em «Compartir la ubicación con la familia…» («Partilhar a localização com a família…»).
 
 ⚠️ A migração `002` é para **uma só família**: quem tiver a chave `anon` pode ler **e mudar** os dados
 dessa família: ver a última posição do telemóvel, mudar contactos (incluindo «atender sozinho»), medicamentos, a palavra
@@ -391,7 +393,9 @@ a contar que telemóveis usam e o que vês no ecrã (sem colar a chave, correios
   (A rádio e o WhatsApp ligam-se, claro, aos servidores deles.)
 - Os mapas da app da família vêm do Apple Maps (iPhone) ou do OpenStreetMap (Android): ao vê-los,
   esse serviço sabe que zona do mapa estás a olhar. «Abrir en Mapas» («Abrir em Mapas») passa a posição dele à app de mapas do teu telemóvel.
-- A posição só se envia se o telemóvel tiver permissão de localização; renova-se de 10 em 10 minutos.
+- A localização fica desligada até alguém a aceitar no telemóvel (FAMILIA › «Ubicación»), mesmo com a proteção
+  completa. Sem esse sim não se usa nem se envia. Depois de aceite, renova-se de 10 em 10 minutos e pode desligar-se
+  quando se quiser, aí ou com «Dejar de compartir» («Deixar de partilhar») no ecrã inicial. Os avisos de ajuda nunca a incluem.
 - O PREGUNTAR só escuta depois de premir TOCA Y HABLA («toca e fala»), com o reconhecedor de voz do Android: usa o modelo do
   próprio telemóvel se tiver instalado o pacote de espanhol e, se não, o reconhecedor em linha da Google.
   O AbueloOS não grava nem guarda o áudio.

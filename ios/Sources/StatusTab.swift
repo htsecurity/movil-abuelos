@@ -191,8 +191,8 @@ struct LocationCard: View {
             Card {
                 CardHeader(title: "Ubicación",
                            subtitle: elder.telemetryIsSample
-                               ? "Su móvil todavía no ha enviado dónde está. Saldrá aquí en cuanto se conecte y tenga posición."
-                               : "Su móvil no ha enviado su posición en la última media hora. Saldrá aquí en cuanto la tenga (unos minutos con wifi o GPS y la ubicación encendida).",
+                               ? "Su móvil todavía no ha enviado dónde está. Solo lo hace si se acepta en su móvil, en FAMILIA › Ubicación."
+                               : "No hay una posición reciente. Su móvil solo la envía si se ha aceptado en él, en FAMILIA › Ubicación. Después sale aquí en unos minutos, con wifi o GPS.",
                            systemImage: "location.slash", tint: .secondary)
             }
         }

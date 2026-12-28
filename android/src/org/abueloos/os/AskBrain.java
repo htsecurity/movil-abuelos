@@ -156,10 +156,17 @@ final class AskBrain {
     }
 
     private static Answer where(Context c, List<AbueloStore.ContactItem> people) {
-        String place = AskLocation.describe(c, AskLocation.recent(c));
-        String text = place != null ? place : AppText.get(R.string.no_street);
+        AskLocation.Spot spot = AskLocation.recent(c);
+        String place = AskLocation.describe(c, spot);
+        String text = place != null ? place : AppText.get(noPlace(c, spot));
         if (!people.isEmpty()) text += AppText.get(R.string.offer_call) + people.get(0).name + ".";
         return new Answer(text, Action.WHERE_BUTTONS, firstTwo(people));
+    }
+
+    /** Only says the family can see her when it is shared and there is a recent position. */
+    private static int noPlace(Context c, AskLocation.Spot spot) {
+        if (!LocationConsent.allowed(c)) return R.string.where_location_off;
+        return spot != null && LocationConsent.sharing(c) ? R.string.no_street : R.string.where_unknown;
     }
 
     static Answer weatherAnswer(Context c, boolean tomorrow) {
