@@ -5,8 +5,8 @@
      WhatsApp-Ghost Photo Viewer, and Device Owner Guardian. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.abueloos.os"
-    android:versionCode="9"
-    android:versionName="3.4.2">
+    android:versionCode="10"
+    android:versionName="3.4.3">
 
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36" />
 
