@@ -167,8 +167,8 @@ public final class WhatsAppListener extends NotificationListenerService {
         boolean tell = mayTell && !EventRules.inNight(LocalTime.now())
                 && WhatsAppRules.speaksAgain(said == null ? 0L : said, now, group);
         if (tell) spoken.put(key, now);
-        NoticeCenter.onWhatsApp(this, key, title == null ? "" : title.toString(), group,
-                WhatsAppRules.phoneInId(n.getNotification().getShortcutId()), when, tell);
+        NoticeCenter.onWhatsApp(this, key, title.toString(), group,
+                group ? "" : WhatsAppRules.phoneOf(title.toString(), n.getNotification().getShortcutId()), when, tell);
     }
 
     /** When the newest message of the chat was written; the notification's own time on an old WhatsApp. */

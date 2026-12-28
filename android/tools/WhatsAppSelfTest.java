@@ -45,6 +45,11 @@ public final class WhatsAppSelfTest {
         eq("without Android's flag the title decides", true, WhatsAppRules.isGroup(false, false, true));
         eq("no flag and no title is one person", false, WhatsAppRules.isGroup(false, false, false));
 
+        eq("the chat's own number", "+34600111222", WhatsAppRules.phoneOf("+34 600 11 12 22", ""));
+        eq("the number in the id wins over the title", "+34600999888", WhatsAppRules.phoneOf("+34 600 11 12 22", "34600999888@s.whatsapp.net"));
+        eq("a stranger who calls himself her daughter's number", "", WhatsAppRules.phoneOf("~600 111 222", null));
+        eq("the same behind invisible marks", "", WhatsAppRules.phoneOf("\u200e\u00a0~\u202f+34 600 11 12 22", ""));
+        eq("that name is a stranger", true, WhatsAppRules.isStranger("~600 111 222", "600 111 222"));
         eq("the number inside WhatsApp's chat id", "+34600111222", WhatsAppRules.phoneInId("34600111222@s.whatsapp.net"));
         eq("a group id has no number", "", WhatsAppRules.phoneInId("120363041234567890@g.us"));
         eq("a hidden id has no number", "", WhatsAppRules.phoneInId("123456789012345@lid"));

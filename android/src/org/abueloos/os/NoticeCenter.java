@@ -486,14 +486,12 @@ public final class NoticeCenter {
     /**
      * A WhatsApp arrived (WhatsAppListener): one card per chat, the next messages only add to its
      * count. Someone WhatsApp shows as a bare number or «~Nombre» is unknown unless the number is
-     * one of her contacts (chatPhone: the one in the chat's id, "" when there is none). With tell
+     * one of her contacts (phone: WhatsAppRules.phoneOf, "" in a group or when there is none). With tell
      * false the card is stored in silence, and one she already has keeps its place.
      */
-    static void onWhatsApp(Context c, String notificationKey, String title, boolean group, String chatPhone,
+    static void onWhatsApp(Context c, String notificationKey, String title, boolean group, String phone,
                            long whenMs, boolean tell) {
         String name = WhatsAppRules.displayName(title);
-        String phone = group ? "" : WhatsAppRules.phoneIn(name);
-        if (phone.isEmpty() && !group) phone = chatPhone;
         AbueloStore.ContactItem contact = phone.isEmpty() ? null : AbueloStore.findContactByNumber(c, phone);
         boolean known = contact != null || group || !WhatsAppRules.isStranger(title, name);
         if (group && name.isEmpty()) name = c.getString(R.string.notice_whatsapp_group_no_name);

@@ -58,6 +58,16 @@ final class WhatsAppRules {
         return ANY_SPACE.matcher(NOT_SPOKEN.matcher(title).replaceAll("")).replaceAll(" ").trim();
     }
 
+    /**
+     * The number of a chat with one person: the one in its id, or the one WhatsApp shows as the title of
+     * someone without a name. Never one after «~»: a stranger can call himself her daughter's number.
+     */
+    static String phoneOf(String title, String chatId) {
+        String own = phoneInId(chatId);
+        if (!own.isEmpty()) return own;
+        return clean(title).startsWith("~") ? "" : phoneIn(displayName(title));
+    }
+
     /** The number when WhatsApp shows one instead of a name (someone not in the phone's contacts), else "". */
     static String phoneIn(String name) {
         if (name == null || !PHONE.matcher(ANY_HYPHEN.matcher(name).replaceAll("-")).matches()) return "";
