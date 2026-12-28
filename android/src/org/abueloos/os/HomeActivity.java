@@ -129,7 +129,7 @@ public class HomeActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        AbueloCoreService.start(this);
+        AbueloCoreService.startWhenFree(this, null);
         root = new GuardedRoot(this);
         root.setBackgroundColor(getColor(R.color.page));
         setContentView(root);
@@ -570,6 +570,9 @@ public class HomeActivity extends Activity {
         } else if (top.isMissedCall()) {
             icon = R.drawable.ic_call_missed;
             kind = getString(R.string.home_notice_call);
+        } else if (top.isWhatsApp()) {
+            icon = R.drawable.ic_sms;
+            kind = getString(R.string.home_notice_whatsapp);
         } else {
             icon = R.drawable.ic_sms;
             kind = getString(R.string.home_notice_sms);

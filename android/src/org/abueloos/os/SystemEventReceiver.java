@@ -23,7 +23,8 @@ public final class SystemEventReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)
                 || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
-            AbueloCoreService.start(context);
+            // At boot her home screen may be opening on this same thread: the service waits for it.
+            AbueloCoreService.startWhenFree(context, goAsync()::finish);
             ReminderScheduler.rescheduleAll(context);
             EventScheduler.rescheduleAll(context);
             if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) backHome(context);

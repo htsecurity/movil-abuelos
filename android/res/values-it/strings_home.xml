@@ -18,6 +18,7 @@
     <string name="home_hidden_number">NUMERO NASCOSTO</string>
     <string name="home_notice_call">CHIAMATA PERSA</string>
     <string name="home_notice_sms">MESSAGGIO</string>
+    <string name="home_notice_whatsapp">WHATSAPP</string>
     <string name="home_notice_unknown">SCONOSCIUTO</string>
     <string name="home_maintenance_1">LA TUA FAMIGLIA</string>
     <string name="home_maintenance_2">STA USANDO IL TELEFONO</string>

@@ -96,10 +96,11 @@ if ! is_home_holder; then
   echo "    ⚠️  Android aún no tiene a AbueloOS como pantalla de inicio. Como propietario del dispositivo, AbueloOS se pone él solo como inicio al arrancar; si al final no aparece, pulsa el botón de inicio del móvil."
 fi
 
-echo "==> 6. Permisos especiales (Brillo mínimo, No Molestar, Exención de batería y Alarmas exactas)..."
+echo "==> 6. Permisos especiales (Brillo mínimo, No Molestar, Avisos de WhatsApp, Exención de batería y Alarmas exactas)..."
 adb shell appops set "$PKG" WRITE_SETTINGS allow >/dev/null 2>&1 || true
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
 adb shell cmd notification allow_dnd "$PKG" >/dev/null 2>&1 || true
+adb shell cmd notification allow_listener "$PKG/.WhatsAppListener" >/dev/null 2>&1 || true # says who sent a WhatsApp
 adb shell dumpsys deviceidle whitelist "+$PKG" >/dev/null 2>&1 || true
 
 echo "==> 7. Ajustes de fluidez, pantalla sin bloqueo intermedio (Efecto Móvil de Tapa) y sincronización horaria..."

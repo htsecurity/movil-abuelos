@@ -38,6 +38,8 @@ import java.util.List;
  * seen (it then expires within 2 h, D13). YA LO HE VISTO shows «AVISO QUITADO» for 800 ms with
  * touches locked, then the next notice. Its own reading waits for the voice to finish (up to 3 s),
  * and stops when she leaves the screen or a call starts (D22).
+ * A WhatsApp shows who wrote, never the text, and its key opens WhatsApp (from someone she does not
+ * know: no such key, a call to family face 1 like an unknown SMS).
  * A card of her agenda (docs/AGENDA.md) shows when, what and where, has no call key, and is read
  * aloud when opened; opening it stops its own voice and ends it within 30 min.
  */
@@ -275,6 +277,7 @@ public final class NoticeActivity extends Activity {
         content.addView(Ui.buildHomeButton(this), keyParams(Ui.dp(this, 80, 72), gap));
 
         if (item.isMissedCall()) readOnce(callSentence());
+        if (item.isWhatsApp()) readOnce(whatsAppSentence());
         if (item.isEvent()) readOnce(eventSentence());
     }
 
@@ -296,7 +299,7 @@ public final class NoticeActivity extends Activity {
                 R.color.attention_ink, WHEN_MAX_LINES);
         card.addView(when, matchWrap(inner));
 
-        if (!item.isMissedCall()) {
+        if (item.isSms()) {
             body = Ui.text(this, "", Ui.Type.BODY, R.color.ink);
             body.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
             body.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
@@ -315,7 +318,7 @@ public final class NoticeActivity extends Activity {
             card.addView(warning, matchWrap(inner));
         }
 
-        if (!item.isMissedCall()) {
+        if (item.isSms()) {
             pageCaption = Ui.text(this, "", Ui.Type.CAPTION, R.color.attention_ink);
             pageCaption.setMaxLines(1);
             pageCaption.setVisibility(View.INVISIBLE);
@@ -337,7 +340,8 @@ public final class NoticeActivity extends Activity {
         }
 
         Ui.onRakuTap(card, this::repeatAloud);
-        Ui.setDescription(card, item.isMissedCall() ? callSentence() : smsIntro(item.body));
+        Ui.setDescription(card, item.isMissedCall() ? callSentence()
+                : item.isWhatsApp() ? whatsAppSentence() : smsIntro(item.body));
         card.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         return card;
     }
@@ -408,6 +412,10 @@ public final class NoticeActivity extends Activity {
         } else if (item.isMissedCall()) {
             kicker = item.count > 1 ? getString(R.string.notice_kicker_call_times, item.count)
                     : getString(R.string.notice_kicker_call);
+        } else if (item.isWhatsAppGroup()) {
+            kicker = getString(R.string.notice_kicker_whatsapp_group);
+        } else if (item.isWhatsApp()) {
+            kicker = getString(R.string.notice_kicker_whatsapp);
         } else {
             kicker = getString(R.string.notice_kicker_sms);
         }
@@ -429,7 +437,8 @@ public final class NoticeActivity extends Activity {
     private TextView buildHero() {
         if (!unknown) {
             String name = who.isEmpty() ? getString(R.string.notice_hidden_number) : who;
-            return Ui.autoText(this, name, Ui.Type.HERO, R.color.ink, 1);
+            // A chat has no message text here: a long group name may take the free line.
+            return Ui.autoText(this, name, Ui.Type.HERO, R.color.ink, item.isWhatsApp() && !Ui.isTiny(this) ? 2 : 1);
         }
         String shown = who.isEmpty() ? getString(R.string.notice_hidden_number) : who;
         TextView t = Ui.text(this, shown, Ui.Type.HERO, R.color.ink);
@@ -454,6 +463,12 @@ public final class NoticeActivity extends Activity {
      * layout does not move).
      */
     private Key buildCallKey() {
+        if (item.isWhatsApp() && !unknown) {
+            Key open = Ui.key(this, Key.Kind.GO, Key.Size.SLOT_B, R.drawable.ic_sms,
+                    getString(R.string.notice_open_whatsapp), null, this::openWhatsApp);
+            open.setFallbackLabel(getString(R.string.notice_open_verb));
+            return open;
+        }
         String target = null;
         String number = null;
         boolean dismissOnCall = false;
@@ -477,6 +492,26 @@ public final class NoticeActivity extends Activity {
         call.setFallbackLabel(getString(R.string.notice_call_verb));
         if (dial == null || target == null || target.isEmpty()) call.hide();
         return call;
+    }
+
+    /** Opens the app on its chats, with the same flags as its home button. The card has done its job. */
+    private void openWhatsApp() {
+        Intent app = getPackageManager().getLaunchIntentForPackage(item.whatsAppPackage());
+        if (app == null) {
+            Sheet.message(this, getString(R.string.home_app_missing, getString(R.string.home_whatsapp_name)));
+            return;
+        }
+        cancelWaitingSpeech();
+        ownSpeech = false;
+        VoiceSpeaker.stop();
+        try {
+            startActivity(app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            Sheet.message(this, getString(R.string.home_app_missing, getString(R.string.home_whatsapp_name)));
+            return;
+        }
+        NoticeCenter.dismissNotice(this, item.id);
+        finish();
     }
 
     private AbueloStore.ContactItem familyFaceOne() {
@@ -685,6 +720,8 @@ public final class NoticeActivity extends Activity {
         ownSpeech = true;
         if (item.isMissedCall()) {
             VoiceSpeaker.speak(this, callSentence());
+        } else if (item.isWhatsApp()) {
+            VoiceSpeaker.speak(this, whatsAppSentence());
         } else if (item.isEvent()) {
             VoiceSpeaker.speak(this, eventSentence());
         } else {
@@ -702,6 +739,12 @@ public final class NoticeActivity extends Activity {
         return item.count > 1
                 ? getString(R.string.notice_read_call_times, who, item.count, when)
                 : getString(R.string.notice_read_call, who, when);
+    }
+
+    private String whatsAppSentence() {
+        if (unknown) return getString(R.string.notice_read_unknown_whatsapp);
+        String when = SpokenTime.whenPhrase(item.timestampMs);
+        return getString(item.isWhatsAppGroup() ? R.string.notice_read_whatsapp_group : R.string.notice_read_whatsapp, who, when);
     }
 
     private String smsIntro(String text) {

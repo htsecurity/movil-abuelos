@@ -212,6 +212,24 @@ public final class AbueloStore {
         prefs(c).edit().putBoolean("tile_" + key, enabled).apply();
     }
 
+    /** «Avisar de los WhatsApp»: on by default, but nothing arrives without Android's notification access. */
+    static boolean whatsAppNotices(Context c) {
+        return prefs(c).getBoolean("whatsapp_notices", true);
+    }
+
+    static void setWhatsAppNotices(Context c, boolean on) {
+        prefs(c).edit().putBoolean("whatsapp_notices", on).apply();
+    }
+
+    /** Post time of the last WhatsApp notification handled (0 = never ran). */
+    static long whatsAppHandledUntil(Context c) {
+        return prefs(c).getLong("whatsapp_handled_until_ms", 0L);
+    }
+
+    static void setWhatsAppHandledUntil(Context c, long postTimeMs) {
+        prefs(c).edit().putLong("whatsapp_handled_until_ms", postTimeMs).apply();
+    }
+
     public static String supabaseUrl(Context c) {
         return prefs(c).getString("supabase_url", "");
     }

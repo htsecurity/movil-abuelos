@@ -34,6 +34,8 @@ import java.util.regex.Pattern;
  *   from an unknown number after 12 h, and any notice 2 h after she has opened it. Expired
  *   notices leave her screens but stay in a 7-day history for the family (D27).
  * - On arrival: a soft chime, the screen wakes and the voice says who it is (held during a call).
+ * - A WhatsApp (KIND_WHATSAPP, WhatsAppListener) is a card with who wrote, never the text. It ends
+ *   when she reads the chat, and it never reaches the history or the family's cloud.
  * - Her agenda's notices (KIND_EVENT, docs/AGENDA.md) are cards here too, posted by EventScheduler,
  *   which also speaks them (EventVoice). They end with their card (never in the history) and are
  *   never cut by the MAX_NOTICES cap.
@@ -81,6 +83,10 @@ public final class NoticeCenter {
     public static final int KIND_SMS = 2;
     /** A notice of her agenda: senderName = title, body = place, id = EventRules card id. */
     public static final int KIND_EVENT = 3;
+    /** A WhatsApp from one person / in a group: senderName = the chat, body always empty. */
+    public static final int KIND_WHATSAPP = 4;
+    public static final int KIND_WHATSAPP_GROUP = 5;
+    private static final String WHATSAPP_ID = "wa_";
 
     /** Matches URLs / shortlinks commonly used in Spanish smishing campaigns (bank/parcel/traffic scams). */
     private static final Pattern SUSPICIOUS_URL = Pattern.compile(
@@ -159,6 +165,24 @@ public final class NoticeCenter {
             return kind == KIND_MISSED_CALL;
         }
 
+        /** Only an SMS has its text here. */
+        public boolean isSms() {
+            return kind == KIND_SMS;
+        }
+
+        public boolean isWhatsApp() {
+            return kind == KIND_WHATSAPP || kind == KIND_WHATSAPP_GROUP;
+        }
+
+        public boolean isWhatsAppGroup() {
+            return kind == KIND_WHATSAPP_GROUP;
+        }
+
+        /** The app the message is in: WhatsApp, or WhatsApp Business when that one posted it. */
+        String whatsAppPackage() {
+            return id.contains("|" + WhatsAppRules.BUSINESS + "|") ? WhatsAppRules.BUSINESS : WhatsAppRules.PERSONAL;
+        }
+
         /** The stored number has enough digits to be dialled (whether she may be offered it is canCallBack). */
         public boolean isCallable() {
             return digitCount(phone) >= MIN_CALLABLE_DIGITS;
@@ -220,7 +244,7 @@ public final class NoticeCenter {
             List<NoticeItem> expired = new ArrayList<>();
             boolean eventGone = false;
             for (NoticeItem it : loadList(c, KEY_ITEMS)) {
-                if (now >= it.expiresAtMs() && it.isEvent()) {
+                if (now >= it.expiresAtMs() && !keepsHistory(it)) {
                     eventGone = true; // an agenda card just ends: the family sees it in the agenda acks
                 } else if (now >= it.expiresAtMs()) {
                     expired.add(it.withExpired(now));
@@ -232,7 +256,7 @@ public final class NoticeCenter {
             if (changed) {
                 saveList(c, KEY_ITEMS, live);
                 if (!expired.isEmpty()) addToHistory(c, expired, now);
-                Log.i(TAG, expired.size() + " notice(s) expired" + (eventGone ? ", agenda card ended" : ""));
+                Log.i(TAG, expired.size() + " notice(s) expired" + (eventGone ? ", agenda or WhatsApp card ended" : ""));
             }
         }
         scheduleExpiryCheck(c, live);
@@ -275,6 +299,7 @@ public final class NoticeCenter {
      */
     static String labelWithoutContact(NoticeItem item) {
         String stored = item.senderName.trim();
+        if (item.isWhatsApp() && item.known) return stored; // a chat's name as WhatsApp shows it
         if (item.known && !stored.isEmpty()) return titleCase(stored);
         if (item.isCallable()) return PhoneFormat.display(item.phone);
         if (stored.isEmpty() || stored.equals(HIDDEN_NAME) || stored.equals(NO_SENDER_NAME)) return "";
@@ -449,6 +474,38 @@ public final class NoticeCenter {
         announceArrival(c, stored);
     }
 
+    static String whatsAppId(String notificationKey) {
+        return WHATSAPP_ID + notificationKey;
+    }
+
+    /**
+     * A WhatsApp arrived (WhatsAppListener): one card per chat, the next messages only add to its
+     * count. Someone WhatsApp shows as a bare number or «~Nombre» is unknown unless the number is
+     * one of her contacts. With tell false the card is stored in silence.
+     */
+    static void onWhatsApp(Context c, String notificationKey, String title, boolean group, long whenMs, boolean tell) {
+        String name = WhatsAppRules.displayName(title);
+        String phone = group ? "" : WhatsAppRules.phoneIn(name);
+        AbueloStore.ContactItem contact = phone.isEmpty() ? null : AbueloStore.findContactByNumber(c, phone);
+        boolean known = contact != null || group || !WhatsAppRules.isStranger(title, name);
+        if (group && name.isEmpty()) name = c.getString(R.string.notice_whatsapp_group_no_name);
+
+        String id = whatsAppId(notificationKey);
+        NoticeItem stored;
+        synchronized (NoticeCenter.class) {
+            List<NoticeItem> list = loadList(c, KEY_ITEMS);
+            int count = 1;
+            for (NoticeItem it : list) if (it.id.equals(id)) count = it.count + 1;
+            list.removeIf(it -> it.id.equals(id));
+            stored = new NoticeItem(id, group ? KIND_WHATSAPP_GROUP : KIND_WHATSAPP, name, phone, "",
+                    clampToNow(whenMs), System.currentTimeMillis(), count, known, 0L, 0L);
+            list.add(0, stored);
+            trimAndSave(c, list);
+        }
+        notifyChanged(c);
+        if (tell) announceArrival(c, stored);
+    }
+
     /**
      * She has seen this notice on the Aviso screen: from now on it expires within SEEN_LIFETIME_MS
      * (an agenda card within EventRules.SEEN_CARD_MIN, and its voice stops).
@@ -586,6 +643,8 @@ public final class NoticeCenter {
     static String arrivalSentence(Context c, NoticeItem item) {
         if (isUnknownSender(c, item)) return c.getString(R.string.notice_arrival_unknown);
         String who = senderLabel(c, item);
+        if (item.isWhatsAppGroup()) return c.getString(R.string.notice_arrival_whatsapp_group, who);
+        if (item.isWhatsApp()) return c.getString(R.string.notice_arrival_whatsapp, who);
         return item.isMissedCall()
                 ? c.getString(R.string.notice_arrival_call, who)
                 : c.getString(R.string.notice_arrival_sms, who);
@@ -715,9 +774,14 @@ public final class NoticeCenter {
         saveList(c, KEY_ITEMS, kept);
     }
 
+    /** The history goes to the family's cloud: agenda cards have their own way, WhatsApp never leaves the phone. */
+    private static boolean keepsHistory(NoticeItem it) {
+        return !it.isEvent() && !it.isWhatsApp();
+    }
+
     private static void addToHistory(Context c, List<NoticeItem> expired, long now) {
         List<NoticeItem> history = new ArrayList<>();
-        for (NoticeItem it : expired) if (!it.isEvent()) history.add(it);
+        for (NoticeItem it : expired) if (keepsHistory(it)) history.add(it);
         history.addAll(loadList(c, KEY_HISTORY));
         saveList(c, KEY_HISTORY, pruneHistory(history, now));
     }

@@ -26,6 +26,7 @@
     <string name="home_hidden_number">NÚMERO OCULTO</string>
     <string name="home_notice_call">LLAMADA PERDIDA</string>
     <string name="home_notice_sms">MENSAJE</string>
+    <string name="home_notice_whatsapp">WHATSAPP</string>
     <string name="home_notice_unknown">DESCONOCIDO</string>
     <string name="home_maintenance_1">TU FAMILIA ESTÁ CON</string>
     <string name="home_maintenance_2">EL MÓVIL</string>

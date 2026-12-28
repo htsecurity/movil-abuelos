@@ -7,6 +7,9 @@
     <string name="notice_kicker_call">Te ha llamado</string>
     <string name="notice_kicker_call_times">Te ha llamado %1$d veces</string>
     <string name="notice_kicker_sms">Mensaje de</string>
+    <string name="notice_kicker_whatsapp">WhatsApp de</string>
+    <string name="notice_kicker_whatsapp_group">WhatsApp, grupo</string>
+    <string name="notice_whatsapp_group_no_name">sin nombre</string>
     <string name="notice_kicker_unknown">NO LO CONOCES</string>
     <string name="notice_hidden_number">NÚMERO OCULTO</string>
     <string name="notice_unknown_warning">Si dice que es de tu familia, cuélgale y llama tú a %1$s.</string>
@@ -16,6 +19,8 @@
     <!-- Keys -->
     <string name="notice_call_to">LLAMAR A %1$s</string>
     <string name="notice_call_verb">LLAMAR</string>
+    <string name="notice_open_whatsapp">ABRIR WHATSAPP</string>
+    <string name="notice_open_verb">ABRIR</string>
     <string name="notice_seen">YA LO HE VISTO</string>
     <string name="notice_dismissed">AVISO QUITADO</string>
     <string name="notice_call_busy">Ahora no se puede, estás en una llamada.</string>
@@ -24,6 +29,8 @@
     <string name="notice_arrival_call">%1$s te ha llamado. Toca la tarjeta amarilla.</string>
     <string name="notice_arrival_sms">Tienes un mensaje de %1$s. Toca la tarjeta amarilla.</string>
     <string name="notice_arrival_unknown">Cuidado, es un número que no conoces. Toca la tarjeta amarilla.</string>
+    <string name="notice_arrival_whatsapp">Tienes un WhatsApp de %1$s. Toca la tarjeta amarilla.</string>
+    <string name="notice_arrival_whatsapp_group">Tienes un WhatsApp en el grupo %1$s. Toca la tarjeta amarilla.</string>
 
     <!-- Voice on the Aviso screen -->
     <string name="notice_read_call">%1$s te ha llamado %2$s.</string>
@@ -32,4 +39,7 @@
     <string name="notice_read_unknown_call">Cuidado, es un número que no conoces. Te ha llamado el %1$s, %2$s.</string>
     <string name="notice_read_hidden_call">Cuidado, es un número que no conoces. Te ha llamado un número oculto, %1$s.</string>
     <string name="notice_read_unknown_sms">Cuidado, es un número que no conoces. Dice: %1$s</string>
+    <string name="notice_read_whatsapp">WhatsApp de %1$s, %2$s. Para leerlo, toca el botón verde.</string>
+    <string name="notice_read_whatsapp_group">WhatsApp en el grupo %1$s, %2$s. Para leerlo, toca el botón verde.</string>
+    <string name="notice_read_unknown_whatsapp">Cuidado, te ha escrito por WhatsApp alguien que no conoces. No le des dinero ni claves.</string>
 </resources>

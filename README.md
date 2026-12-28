@@ -12,7 +12,7 @@
 
 Con **AbueloOS Familia**, desde un iPhone o un Android puedes organizar contactos y recordatorios. Las funciones a distancia necesitan vinculación y una nube familiar compatible.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk">APK 3.4.1 · Español e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guía en italiano</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk">APK 3.4.2 · Español e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guía en italiano</a></p>
 
 <sub>Android 9 o posterior · Familia en Android 8 o iOS 17 · Código abierto · <a href="LICENSE">MIT</a></sub>
 
@@ -26,9 +26,9 @@ Con **AbueloOS Familia**, desde un iPhone o un Android puedes organizar contacto
 
 **[AbueloOS 3.4 · Instalar o actualizar por cable](https://htsecurity.github.io/abueloos-instalador/)**
 
-La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador por cable ofrece la 3.4. Si necesitas la versión en italiano, usa el APK 3.4.1 en el teléfono de la persona mayor. Familia se instala por separado.
+La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador por cable ofrece la 3.4.2, en español e italiano. Familia se instala por separado.
 
-[AbueloOS 3.4.1 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.1](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.1) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.2](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.2) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **¿No sabes programar?** Instálalo gratis pidiéndoselo a una IA: [mira el tutorial en vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
 o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia).
@@ -63,6 +63,13 @@ son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia
 </details>
 
 ![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
+
+## Novedades de la 3.4.2
+
+- **Avisa en voz alta de los WhatsApp.** Con la protección completa, Android calla todas las notificaciones del móvil y los
+  WhatsApp llegaban sin sonido. Ahora sale una tarjeta amarilla y una frase: «Tienes un WhatsApp de Pilar». Se enciende en
+  **Familia → Funciones → Avisar en voz alta de los WhatsApp**. Solo mira quién escribe y a qué hora: no lee, guarda ni envía el mensaje.
+- El instalador por cable deja elegir la protección completa aunque el móvil no diga cuántas cuentas tiene (pasaba en un Samsung con Android 11).
 
 ## Novedades de la 3.4
 
@@ -394,7 +401,7 @@ adb install familia-android/familia.apk
 Tiene su propia clave en `familia-android/keystore/`, con la contraseña en `familia-android/keystore/familia.pass`.
 Guarda esa carpeta igual que la otra.
 
-**iPhone**:
+**iPhone** (hace falta un Mac con Xcode: hoy no hay otra forma de instalarla):
 
 ```bash
 brew install xcodegen
@@ -403,11 +410,19 @@ cd ios && xcodegen generate && open AbueloOSFamilia.xcodeproj
 
 Sin nube, la app enseña una familia de ejemplo para probarla.
 
+¿No tienes un Mac? Puedes usar Familia en un Android, o prescindir de ella: los contactos, las medicinas y los botones también
+se cambian en su propio móvil, en la pantalla FAMILIA (mantén pulsada 4 segundos la parte derecha de la franja de la hora).
+
 ## Preparar el móvil
 
 1. Móvil recién reseteado: completa la bienvenida **sin** cuenta de Google (debe haber 0 cuentas).
 2. Activa las opciones de desarrollador y la depuración USB.
 3. Conéctalo por USB y ejecuta `bash scripts/provision_phone.sh`.
+
+En un **Xiaomi, Redmi o POCO**, activa también «Instalar vía USB» y «Depuración USB (ajustes de seguridad)» en las opciones de
+desarrollador; el móvil puede pedir una cuenta Mi para activarlas (ciérrala después si vas a poner la protección completa).
+Si descargas el APK en el propio móvil, Android pide permiso para instalar aplicaciones desde el navegador: acéptalo solo para
+el APK de [Releases](https://github.com/htsecurity/movil-abuelos/releases) y quítalo al terminar.
 
 El script instala AbueloOS, lo hace propietario del dispositivo, lanzador y teléfono por defecto, y da los permisos.
 Si dejas el APK oficial de WhatsApp en `vendor/WhatsApp.apk`, también lo instala (comprueba antes que lo firma WhatsApp).
@@ -443,6 +458,8 @@ contando qué móviles usáis y qué ves en pantalla (sin pegar la clave, correo
   (La radio y WhatsApp se conectan, claro, a sus propios servidores.)
 - Los mapas de la app de la familia vienen de Apple Maps (iPhone) o de OpenStreetMap (Android): al verlos,
   ese servicio sabe qué zona del mapa estás mirando. «Abrir en Mapas» le pasa su posición a la app de mapas de tu móvil.
+- El aviso de los WhatsApp usa el acceso a notificaciones de Android. AbueloOS solo mira las de WhatsApp y, de ellas, quién
+  escribe y a qué hora. No lee el mensaje, no lo guarda y no lo envía a la nube. Se apaga en la pantalla FAMILIA.
 - La posición solo se envía si el móvil tiene permiso de ubicación; se renueva cada 10 minutos.
 - PREGUNTAR solo escucha después de pulsar TOCA Y HABLA, con el reconocedor de voz de Android: usa el modelo del
   propio móvil si tiene instalado el paquete de español y, si no, el reconocedor en línea de Google.

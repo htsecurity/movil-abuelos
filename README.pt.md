@@ -11,7 +11,7 @@
 
 Com o **AbueloOS Familia**, podes gerir contactos e lembretes a partir de um iPhone ou Android. As funções remotas exigem emparelhamento e uma nuvem familiar compatível. As aplicações estão em espanhol.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk">APK 3.4.1 · Espanhol e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guia em italiano</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk">APK 3.4.2 · Espanhol e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guia em italiano</a></p>
 
 <sub>Android 9+ · Família em Android 8+ ou iOS 17+ · Código aberto · <a href="LICENSE">MIT</a></sub>
 
@@ -25,9 +25,9 @@ Com o **AbueloOS Familia**, podes gerir contactos e lembretes a partir de um iPh
 
 **[AbueloOS 3.4 · Instalar ou atualizar por USB](https://htsecurity.github.io/abueloos-instalador/)**
 
-Escolhe a opção de conservar os dados para instalar ou atualizar sem repor o telemóvel. O instalador por cabo oferece a versão 3.4. Para usar italiano, instala o APK 3.4.1 no telemóvel da pessoa mais velha. A app Familia instala-se à parte.
+Escolhe a opção de conservar os dados para instalar ou atualizar sem repor o telemóvel. O instalador por cabo oferece a versão 3.4.2, em espanhol e italiano. A app Familia instala-se à parte.
 
-[AbueloOS 3.4.1 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.1](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.1) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.2](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.2) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **Não sabes programar?** Pede a uma IA que o instale de graça: [vê o tutorial em vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
 ou [segue o guia passo a passo](#instalar-o-abueloos-de-graça-pedindo-a-uma-ia).

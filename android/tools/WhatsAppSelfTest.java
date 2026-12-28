@@ -1,0 +1,52 @@
+package org.abueloos.os;
+
+/** Plain-JVM checks for the WhatsApp notices: which notifications count and what name is said. */
+public final class WhatsAppSelfTest {
+    private static int failures = 0;
+
+    public static void main(String[] args) {
+        String wa = "com.whatsapp";
+        eq("a chat message", true, WhatsAppRules.isChatMessage(wa, "msg", true, false, false, 4));
+        eq("a chat message on an old WhatsApp without MessagingStyle", true, WhatsAppRules.isChatMessage(wa, "msg", false, false, false, 4));
+        eq("WhatsApp Business too", true, WhatsAppRules.isChatMessage("com.whatsapp.w4b", null, true, false, false, 3));
+        eq("the summary of several chats is not a message", false, WhatsAppRules.isChatMessage(wa, "msg", true, true, false, 4));
+        eq("a call rings by itself", false, WhatsAppRules.isChatMessage(wa, "call", false, false, true, 4));
+        eq("looking for new messages is not a message", false, WhatsAppRules.isChatMessage(wa, null, false, false, false, 4));
+        eq("a muted chat stays quiet", false, WhatsAppRules.isChatMessage(wa, "msg", true, false, false, 2));
+        eq("other apps are never looked at", false, WhatsAppRules.isChatMessage("com.bank", "msg", true, false, false, 4));
+
+        eq("plain name", "Pilar", WhatsAppRules.displayName("Pilar"));
+        eq("the count is dropped", "Familia", WhatsAppRules.displayName("Familia (3 mensajes)"));
+        eq("the count is dropped, Spanish long form", "Familia", WhatsAppRules.displayName("Familia (3 mensajes nuevos)"));
+        eq("a name in brackets stays", "Ana (vecina)", WhatsAppRules.displayName("Ana (vecina)"));
+        eq("a year in brackets stays", "Viaje (2026)", WhatsAppRules.displayName("Viaje (2026)"));
+        eq("emoji are not read out", "Nietos", WhatsAppRules.displayName("\u200eNietos \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67\u2764\uFE0F"));
+        eq("accents stay", "Mª José Núñez", WhatsAppRules.displayName(" Mª  José Núñez "));
+        eq("only emoji leaves nothing", "", WhatsAppRules.displayName("\u2764\uFE0F"));
+        eq("no title", "", WhatsAppRules.displayName(null));
+
+        eq("a number instead of a name", "+34600111222", WhatsAppRules.phoneIn(WhatsAppRules.displayName("\u200e+34 600 11 12 22")));
+        eq("a name is not a number", "", WhatsAppRules.phoneIn("Pilar 2"));
+        eq("a short figure is not a number", "", WhatsAppRules.phoneIn("112"));
+        eq("a saved contact is not a stranger", false, WhatsAppRules.isStranger("Pilar", "Pilar"));
+        eq("a bare number is a stranger", true, WhatsAppRules.isStranger("+34 600 11 12 22", "+34 600 11 12 22"));
+        eq("a name the stranger chose is a stranger", true, WhatsAppRules.isStranger("\u200e~Hijo", "Hijo"));
+        eq("no name is a stranger", true, WhatsAppRules.isStranger("\u2764\uFE0F", ""));
+
+        eq("the first message is said", true, WhatsAppRules.speaksAgain(0L, 5_000L));
+        eq("the next one in a row is only counted", false, WhatsAppRules.speaksAgain(5_000L, 65_000L));
+        eq("later it is said again", true, WhatsAppRules.speaksAgain(5_000L, 5_000L + WhatsAppRules.REPEAT_QUIET_MS));
+
+        if (failures > 0) {
+            System.out.println("WHATSAPP SELFTEST FAILED: " + failures);
+            System.exit(1);
+        }
+        System.out.println("WHATSAPP SELFTEST OK");
+    }
+
+    private static void eq(String what, Object expected, Object got) {
+        if (expected.equals(got)) return;
+        failures++;
+        System.out.println("FAIL " + what + ": expected «" + expected + "», got «" + got + "»");
+    }
+}

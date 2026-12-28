@@ -2,6 +2,26 @@
 
 Las notas completas de cada versión están en [Releases](https://github.com/htsecurity/movil-abuelos/releases).
 
+## v3.4.2 · Avisos de WhatsApp en voz alta
+
+- **WhatsApp ya no llega en silencio** ([#14](https://github.com/htsecurity/movil-abuelos/issues/14)). Con la protección completa,
+  Android quita el sonido a las notificaciones de todas las aplicaciones. AbueloOS crea ahora su propio aviso, igual que con los SMS:
+  campanilla, frase en voz alta y tarjeta amarilla con quién escribe. Vale para WhatsApp y WhatsApp Business, en chats y grupos.
+- La tarjeta tiene el botón **ABRIR WHATSAPP**. Si escribe alguien que no está en sus contactos, avisa de que no lo conoce y
+  ofrece llamar a la familia en lugar de abrir el chat.
+- Si llegan varios mensajes seguidos del mismo chat, habla una vez y no lo repite durante 2 minutos. Los chats silenciados en WhatsApp no avisan.
+- **Hay que darle permiso una vez.** En su móvil: Familia → Funciones → **Avisar en voz alta de los WhatsApp**. Al instalar por
+  cable con el instalador web o con `scripts/provision_phone.sh` se concede solo.
+- Privacidad: solo mira las notificaciones de WhatsApp y, de ellas, quién escribe y a qué hora. No lee, guarda ni envía el mensaje.
+- En el instalador web, la protección completa ya no se bloquea si el móvil no dice cuántas cuentas tiene
+  ([#20](https://github.com/htsecurity/movil-abuelos/issues/20)): lo decide Android, que la rechaza si encuentra alguna.
+
+Se actualiza encima de la 3.4 o la 3.4.1 sin perder datos.
+
+## v3.4.1 · En español y en italiano
+
+La app de la persona mayor está también en italiano. [Notas de la versión](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.1).
+
 ## v3.4.0 · AbueloOS 3.4 y Familia 2.2 para Android
 
 [Instalar o actualizar por USB](https://htsecurity.github.io/abueloos-instalador/) · [Guía de Familia](https://github.com/htsecurity/movil-abuelos/blob/v3.4.0/familia-android/README.md)

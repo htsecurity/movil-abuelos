@@ -62,6 +62,11 @@
     <string name="family_toggle_bank">Pulsante LA MIA BANCA nella schermata iniziale</string>
     <string name="family_toggle_radio">Pulsante RADIO nella schermata iniziale</string>
     <string name="family_toggle_quiet">Silenzioso per un’ora (in chiesa o dal medico)</string>
+    <string name="family_toggle_whatsapp">Annuncia i WhatsApp ad alta voce</string>
+    <string name="family_whatsapp_access_title">Manca un’autorizzazione di Android</string>
+    <string name="family_whatsapp_access_body">Per annunciare un WhatsApp, AbueloOS deve poter vedere le notifiche del telefono. Guarda solo quelle di WhatsApp e, di queste, solo chi scrive e a che ora. Non legge né salva il messaggio.\n\nNella schermata che si apre ora, attiva AbueloOS e torna qui.\n\nSe Android dice «Impostazione con limitazioni», apri Impostazioni, App, AbueloOS, tocca i tre puntini in alto e scegli «Consenti impostazioni con limitazioni». Poi ripeti questo passaggio.</string>
+    <string name="family_whatsapp_access_open">Apri</string>
+    <string name="whatsapp_listener_label">AbueloOS: avvisi di WhatsApp</string>
     <string name="family_toggle_state">%1$s: %2$s</string>
     <string name="family_yes">sì</string>
     <string name="family_no">no</string>

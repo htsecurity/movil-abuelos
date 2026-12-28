@@ -169,6 +169,22 @@ public final class AbueloCoreService extends Service {
         }
     }
 
+    /**
+     * start(), but only once the main thread is done with what it has in hand and the next frame is
+     * drawn. Android gives a foreground service 10 s to answer, on this same thread: on a slow
+     * phone that had just booted, Home alone took longer, so Android closed the launcher and it
+     * began again from a blank screen (issue #12). then (optional) runs right after the request.
+     */
+    static void startWhenFree(Context c, Runnable then) {
+        final Context app = c.getApplicationContext();
+        final Handler main = new Handler(Looper.getMainLooper());
+        // Two posts: the first runs after the activity launch, the second after its first drawing.
+        main.post(() -> main.post(() -> {
+            start(app);
+            if (then != null) then.run();
+        }));
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();

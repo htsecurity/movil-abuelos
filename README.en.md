@@ -11,7 +11,7 @@
 
 With **AbueloOS Familia**, you can manage contacts and reminders from your iPhone or Android phone. Remote features require pairing and a compatible family cloud. The apps are in Spanish.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Install via USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk">APK 3.4.1 · Spanish and Italian</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guide in Italian</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Install via USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk">APK 3.4.2 · Spanish and Italian</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guide in Italian</a></p>
 
 <sub>Android 9+ · Family app on Android 8+ or iOS 17+ · Open source · <a href="LICENSE">MIT</a></sub>
 
@@ -25,9 +25,9 @@ With **AbueloOS Familia**, you can manage contacts and reminders from your iPhon
 
 **[AbueloOS 3.4 · Install or update via USB](https://htsecurity.github.io/abueloos-instalador/)**
 
-Choose **Keep your data** to install or update without a factory reset. The USB installer offers 3.4. For Italian, install the 3.4.1 APK on the older adult’s phone. Familia is a separate app.
+Choose **Keep your data** to install or update without a factory reset. The USB installer offers 3.4.2, in Spanish and Italian. Familia is a separate app.
 
-[AbueloOS 3.4.1 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.1/AbueloOS-3.4.1.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.1](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.1) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.2](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.2) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **Don't know how to program?** Ask an AI to install it for free: [watch the video tutorial (5:39)](https://youtu.be/6awlkdtrnnU)
 or [follow the step-by-step guide](#install-abueloos-for-free-by-asking-an-ai).

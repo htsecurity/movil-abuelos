@@ -761,6 +761,7 @@ public class FamilyActivity extends Activity {
                     getString(R.string.family_internet_no_room)));
         }
         addBrowserRole(col);
+        addWhatsAppNotices(col);
         addButton(col, AppText.get(R.string.check_voice), () -> VoiceCheck.show(this));
         java.util.List<Tile> visible = Tile.homeTiles(this);
         for (Tile app : Tile.OPTIONAL_APPS) {
@@ -847,6 +848,27 @@ public class FamilyActivity extends Activity {
         });
         Ui.setDescription(b, label);
         Ui.setState(b, getString(held ? R.string.kit_state_on : R.string.kit_state_off));
+    }
+
+    /**
+     * «Avisar de los WhatsApp»: «sí» only when both the family's switch and Android's notification
+     * access are on. Without the access it explains what to press and opens Android's screen for it.
+     */
+    private void addWhatsAppNotices(LinearLayout col) {
+        if (!Tile.isInstalled(this, WhatsAppRules.PERSONAL) && !Tile.isInstalled(this, WhatsAppRules.BUSINESS)) return;
+        boolean on = AbueloStore.whatsAppNotices(this) && WhatsAppListener.hasAccess(this);
+        addToggle(col, R.string.family_toggle_whatsapp, on, () -> {
+            AbueloStore.setWhatsAppNotices(this, !on);
+            if (on || WhatsAppListener.hasAccess(this)) return;
+            showTracked(new AlertDialog.Builder(this)
+                    .setTitle(R.string.family_whatsapp_access_title)
+                    .setMessage(R.string.family_whatsapp_access_body)
+                    .setPositiveButton(R.string.family_whatsapp_access_open, (d, w) -> {
+                        if (panelOpen()) open(WhatsAppListener.settingsIntent(this));
+                    })
+                    .setNegativeButton(R.string.family_cancel, null)
+                    .create());
+        });
     }
 
     private TextView addToggle(LinearLayout col, int labelRes, boolean on, Runnable flip) {

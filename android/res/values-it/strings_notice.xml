@@ -4,6 +4,9 @@
     <string name="notice_kicker_call">Ti ha chiamato</string>
     <string name="notice_kicker_call_times">Ti ha chiamato %1$d volte</string>
     <string name="notice_kicker_sms">Messaggio da</string>
+    <string name="notice_kicker_whatsapp">WhatsApp da</string>
+    <string name="notice_kicker_whatsapp_group">WhatsApp, gruppo</string>
+    <string name="notice_whatsapp_group_no_name">senza nome</string>
     <string name="notice_kicker_unknown">NUMERO SCONOSCIUTO</string>
     <string name="notice_hidden_number">NUMERO NASCOSTO</string>
     <string name="notice_unknown_warning">Se dice di essere un familiare, riaggancia e chiama tu %1$s.</string>
@@ -11,16 +14,23 @@
     <string name="notice_page">Pagina %1$d di %2$d</string>
     <string name="notice_call_to">CHIAMA %1$s</string>
     <string name="notice_call_verb">CHIAMA</string>
+    <string name="notice_open_whatsapp">APRI WHATSAPP</string>
+    <string name="notice_open_verb">APRI</string>
     <string name="notice_seen">HO LETTO</string>
     <string name="notice_dismissed">AVVISO RIMOSSO</string>
     <string name="notice_call_busy">Ora non puoi farlo. Sei al telefono.</string>
     <string name="notice_arrival_call">%1$s ti ha chiamato. Tocca il riquadro giallo.</string>
     <string name="notice_arrival_sms">Hai un messaggio da %1$s. Tocca il riquadro giallo.</string>
     <string name="notice_arrival_unknown">Attenzione, è un numero che non conosci. Tocca il riquadro giallo.</string>
+    <string name="notice_arrival_whatsapp">Hai un WhatsApp da %1$s. Tocca il riquadro giallo.</string>
+    <string name="notice_arrival_whatsapp_group">Hai un WhatsApp nel gruppo %1$s. Tocca il riquadro giallo.</string>
     <string name="notice_read_call">%1$s ti ha chiamato %2$s.</string>
     <string name="notice_read_call_times">%1$s ti ha chiamato %2$d volte. L’ultima volta %3$s.</string>
     <string name="notice_read_sms">Messaggio da %1$s, %2$s. Dice: %3$s</string>
     <string name="notice_read_unknown_call">Attenzione, è un numero che non conosci. Ti ha chiamato il numero %1$s, %2$s.</string>
     <string name="notice_read_hidden_call">Attenzione, è un numero che non conosci. Hai ricevuto una chiamata da un numero nascosto, %1$s.</string>
     <string name="notice_read_unknown_sms">Attenzione, è un numero che non conosci. Il messaggio dice: %1$s</string>
+    <string name="notice_read_whatsapp">WhatsApp da %1$s, %2$s. Per leggerlo, tocca il pulsante verde.</string>
+    <string name="notice_read_whatsapp_group">WhatsApp nel gruppo %1$s, %2$s. Per leggerlo, tocca il pulsante verde.</string>
+    <string name="notice_read_unknown_whatsapp">Attenzione, ti ha scritto su WhatsApp qualcuno che non conosci. Non dargli denaro né codici.</string>
 </resources>

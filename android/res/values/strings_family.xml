@@ -74,6 +74,11 @@
     <string name="family_toggle_bank">Botón MI BANCO en inicio</string>
     <string name="family_toggle_radio">Botón RADIO en inicio</string>
     <string name="family_toggle_quiet">Silencio 1 hora (misa o médico)</string>
+    <string name="family_toggle_whatsapp">Avisar en voz alta de los WhatsApp</string>
+    <string name="family_whatsapp_access_title">Falta un permiso de Android</string>
+    <string name="family_whatsapp_access_body">Para avisar de un WhatsApp, AbueloOS necesita ver las notificaciones del móvil. Solo mira las de WhatsApp, y de ellas solo quién escribe y a qué hora. No lee ni guarda el mensaje.\n\nEn la pantalla que se abre ahora, activa AbueloOS y vuelve aquí.\n\nSi Android dice «Ajuste restringido», abre Ajustes, Aplicaciones, AbueloOS, toca los tres puntos de arriba y elige «Permitir ajustes restringidos». Después repite este paso.</string>
+    <string name="family_whatsapp_access_open">Abrir</string>
+    <string name="whatsapp_listener_label">AbueloOS: avisos de WhatsApp</string>
     <string name="family_toggle_state">%1$s: %2$s</string>
     <string name="family_yes">sí</string>
     <string name="family_no">no</string>
