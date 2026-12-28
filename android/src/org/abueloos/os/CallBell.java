@@ -27,7 +27,11 @@ public final class CallBell extends Service {
         }catch(RuntimeException ignored){}
     }
     public static final class Boot extends BroadcastReceiver {
-        @Override public void onReceive(Context c,Intent i){ensure(c);}
+        @Override public void onReceive(Context c,Intent i){
+            // Same deadline as AbueloCoreService: at boot her home screen may be opening on this thread.
+            Context app=c.getApplicationContext();PendingResult done=goAsync();
+            AbueloCoreService.whenMainThreadFree(()->{ensure(app);done.finish();});
+        }
     }
     public static final class Decline extends BroadcastReceiver {
         @Override public void onReceive(Context c,Intent i){

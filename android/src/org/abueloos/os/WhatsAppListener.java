@@ -14,6 +14,7 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
+import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -61,22 +62,43 @@ public final class WhatsAppListener extends NotificationListenerService {
     /** Android's own screen where the family allows it (this app's page from Android 11). */
     static Intent settingsIntent(Context c) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+            Intent page = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                     .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component(c).flattenToString());
+            if (page.resolveActivity(c.getPackageManager()) != null) return page; // not on every make of phone
         }
         return new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
     }
 
-    /** Messages that came while this was not running (an update, a restart) get their card; one is said. */
+    // Everything below runs in her home screen's process, on data another app wrote: a notification
+    // that cannot be read is skipped. A crash here would repeat every time Android reconnects this.
+
     @Override
     public void onListenerConnected() {
-        StatusBarNotification[] active;
         try {
-            active = getActiveNotifications();
+            catchUp();
         } catch (RuntimeException e) {
-            Log.w(TAG, "active notifications unreadable: " + e.getClass().getSimpleName());
-            return;
+            skipped(e);
         }
+    }
+
+    @Override
+    public void onNotificationPosted(StatusBarNotification n) {
+        try {
+            if (n == null || !isMessage(n)) return;
+            handle(n, true);
+            AbueloStore.setWhatsAppHandledUntil(this, n.getPostTime());
+        } catch (RuntimeException e) {
+            skipped(e);
+        }
+    }
+
+    private static void skipped(RuntimeException e) {
+        Log.w(TAG, "notification skipped: " + e.getClass().getSimpleName()); // never its content
+    }
+
+    /** Messages that came while this was not running (an update, a restart) get their card; one is said. */
+    private void catchUp() {
+        StatusBarNotification[] active = getActiveNotifications();
         long since = AbueloStore.whatsAppHandledUntil(this);
         StatusBarNotification last = null;
         if (active != null) {
@@ -97,18 +119,12 @@ public final class WhatsAppListener extends NotificationListenerService {
         AbueloStore.setWhatsAppHandledUntil(this, System.currentTimeMillis());
     }
 
-    @Override
-    public void onNotificationPosted(StatusBarNotification n) {
-        if (n == null || !isMessage(n)) return;
-        handle(n, true);
-        AbueloStore.setWhatsAppHandledUntil(this, n.getPostTime());
-    }
-
     /** She read it (here or on another device): WhatsApp takes its notification away, the card goes too. */
     @Override
     public void onNotificationRemoved(StatusBarNotification n, RankingMap ranking, int reason) {
         if (n == null || !WhatsAppRules.isWhatsApp(n.getPackageName())) return;
-        if (reason != REASON_APP_CANCEL && reason != REASON_APP_CANCEL_ALL && reason != REASON_CLICK) return;
+        if (reason != REASON_APP_CANCEL && reason != REASON_APP_CANCEL_ALL && reason != REASON_CLICK
+                && reason != REASON_GROUP_SUMMARY_CANCELED) return;
         spoken.remove(n.getKey()); // the chat is read: the next message is news again, even a minute later
         NoticeCenter.dismissNotice(this, NoticeCenter.whatsAppId(n.getKey()));
     }
@@ -138,15 +154,21 @@ public final class WhatsAppListener extends NotificationListenerService {
 
         Bundle extras = n.getNotification().extras;
         CharSequence chat = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE);
-        boolean group = chat != null && chat.length() > 0
-                || extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false);
-        CharSequence title = chat != null && chat.length() > 0 ? chat : extras.getCharSequence(Notification.EXTRA_TITLE);
+        boolean titled = chat != null && chat.length() > 0;
+        boolean group = WhatsAppRules.isGroup(extras.containsKey(Notification.EXTRA_IS_GROUP_CONVERSATION),
+                extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false), titled);
+        CharSequence title = titled ? chat : extras.getCharSequence(Notification.EXTRA_TITLE);
+
+        if (title == null || title.toString().trim().isEmpty()) return; // unreadable: no false «no lo conoces»
 
         long now = SystemClock.elapsedRealtime();
         Long said = spoken.get(key);
-        boolean tell = mayTell && WhatsAppRules.speaksAgain(said == null ? 0L : said, now);
+        // At night only the card, like her agenda: nobody is woken by a group.
+        boolean tell = mayTell && !EventRules.inNight(LocalTime.now())
+                && WhatsAppRules.speaksAgain(said == null ? 0L : said, now, group);
         if (tell) spoken.put(key, now);
-        NoticeCenter.onWhatsApp(this, key, title == null ? "" : title.toString(), group, when, tell);
+        NoticeCenter.onWhatsApp(this, key, title == null ? "" : title.toString(), group,
+                WhatsAppRules.phoneInId(n.getNotification().getShortcutId()), when, tell);
     }
 
     /** When the newest message of the chat was written; the notification's own time on an old WhatsApp. */

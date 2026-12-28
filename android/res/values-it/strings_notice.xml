@@ -6,6 +6,7 @@
     <string name="notice_kicker_sms">Messaggio da</string>
     <string name="notice_kicker_whatsapp">WhatsApp da</string>
     <string name="notice_kicker_whatsapp_group">WhatsApp, gruppo</string>
+    <string name="notice_whatsapp_claims">Dice di essere %1$s</string>
     <string name="notice_whatsapp_group_no_name">senza nome</string>
     <string name="notice_kicker_unknown">NUMERO SCONOSCIUTO</string>
     <string name="notice_hidden_number">NUMERO NASCOSTO</string>

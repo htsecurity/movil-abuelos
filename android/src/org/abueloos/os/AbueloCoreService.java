@@ -177,12 +177,16 @@ public final class AbueloCoreService extends Service {
      */
     static void startWhenFree(Context c, Runnable then) {
         final Context app = c.getApplicationContext();
-        final Handler main = new Handler(Looper.getMainLooper());
-        // Two posts: the first runs after the activity launch, the second after its first drawing.
-        main.post(() -> main.post(() -> {
+        whenMainThreadFree(() -> {
             start(app);
             if (then != null) then.run();
-        }));
+        });
+    }
+
+    /** Two posts: the first runs after an activity launch in progress, the second after its first drawing. */
+    static void whenMainThreadFree(Runnable r) {
+        final Handler main = new Handler(Looper.getMainLooper());
+        main.post(() -> main.post(r));
     }
 
     @Override

@@ -47,6 +47,8 @@ public final class NoticeCenter {
     private static final String KEY_HISTORY = "history_json";
     private static final String KEY_WATERMARK = "call_log_watermark_ms";
     private static final int MAX_NOTICES = 15;
+    /** WhatsApp chats have their own cap, so a busy day of them never pushes out a missed call. */
+    private static final int MAX_WHATSAPP = 8;
     private static final int MAX_HISTORY = 60;
 
     private static final long HOUR_MS = 3_600_000L;
@@ -290,7 +292,10 @@ public final class NoticeCenter {
         if (item.isEvent()) return item.senderName; // the title, exactly as the family signed it
         AbueloStore.ContactItem contact = AbueloStore.findContactByNumber(c, item.phone);
         if (contact != null) return titleCase(shortFamilyName(contact.name));
-        return labelWithoutContact(item);
+        String label = labelWithoutContact(item);
+        // A stranger chose this name («Hijo»): it is shown as what they claim, never as who it is.
+        return item.isWhatsApp() && !item.known && !item.isCallable() && !label.isEmpty()
+                ? c.getString(R.string.notice_whatsapp_claims, label) : label;
     }
 
     /**
@@ -481,11 +486,14 @@ public final class NoticeCenter {
     /**
      * A WhatsApp arrived (WhatsAppListener): one card per chat, the next messages only add to its
      * count. Someone WhatsApp shows as a bare number or «~Nombre» is unknown unless the number is
-     * one of her contacts. With tell false the card is stored in silence.
+     * one of her contacts (chatPhone: the one in the chat's id, "" when there is none). With tell
+     * false the card is stored in silence, and one she already has keeps its place.
      */
-    static void onWhatsApp(Context c, String notificationKey, String title, boolean group, long whenMs, boolean tell) {
+    static void onWhatsApp(Context c, String notificationKey, String title, boolean group, String chatPhone,
+                           long whenMs, boolean tell) {
         String name = WhatsAppRules.displayName(title);
         String phone = group ? "" : WhatsAppRules.phoneIn(name);
+        if (phone.isEmpty() && !group) phone = chatPhone;
         AbueloStore.ContactItem contact = phone.isEmpty() ? null : AbueloStore.findContactByNumber(c, phone);
         boolean known = contact != null || group || !WhatsAppRules.isStranger(title, name);
         if (group && name.isEmpty()) name = c.getString(R.string.notice_whatsapp_group_no_name);
@@ -495,11 +503,16 @@ public final class NoticeCenter {
         synchronized (NoticeCenter.class) {
             List<NoticeItem> list = loadList(c, KEY_ITEMS);
             int count = 1;
-            for (NoticeItem it : list) if (it.id.equals(id)) count = it.count + 1;
+            int place = 0;
+            for (int i = 0; i < list.size(); i++) {
+                if (!list.get(i).id.equals(id)) continue;
+                count = list.get(i).count + 1;
+                if (!tell) place = i;
+            }
             list.removeIf(it -> it.id.equals(id));
             stored = new NoticeItem(id, group ? KIND_WHATSAPP_GROUP : KIND_WHATSAPP, name, phone, "",
                     clampToNow(whenMs), System.currentTimeMillis(), count, known, 0L, 0L);
-            list.add(0, stored);
+            list.add(place, stored);
             trimAndSave(c, list);
         }
         notifyChanged(c);
@@ -627,6 +640,8 @@ public final class NoticeCenter {
         if (!ringerAllowsSound(app)) return;
         if (!inCall) Ui.softChime(app);
         if (NoticeActivity.isShowing()) return;
+        // The many WhatsApps of a day never cut a medicine reminder, an appointment or an answer to her.
+        if (item.isWhatsApp() && (VoiceSpeaker.isSpeaking() || ReminderActivity.isShowing())) return;
         VoiceSpeaker.speakAmbient(app, arrivalSentence(app, item));
     }
 
@@ -763,8 +778,9 @@ public final class NoticeCenter {
         List<NoticeItem> overflow = new ArrayList<>();
         long now = System.currentTimeMillis();
         int others = 0;
+        int chats = 0;
         for (NoticeItem it : list) {
-            if (it.isEvent() || others++ < MAX_NOTICES) {
+            if (it.isEvent() || (it.isWhatsApp() ? chats++ < MAX_WHATSAPP : others++ < MAX_NOTICES)) {
                 kept.add(it);
             } else {
                 overflow.add(it.withExpired(now));

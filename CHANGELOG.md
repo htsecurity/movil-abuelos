@@ -9,10 +9,14 @@ Las notas completas de cada versión están en [Releases](https://github.com/hts
   campanilla, frase en voz alta y tarjeta amarilla con quién escribe. Vale para WhatsApp y WhatsApp Business, en chats y grupos.
 - La tarjeta tiene el botón **ABRIR WHATSAPP**. Si escribe alguien que no está en sus contactos, avisa de que no lo conoce y
   ofrece llamar a la familia en lugar de abrir el chat.
-- Si llegan varios mensajes seguidos del mismo chat, habla una vez y no lo repite durante 2 minutos. Los chats silenciados en WhatsApp no avisan.
-- **Hay que darle permiso una vez.** En su móvil: Familia → Funciones → **Avisar en voz alta de los WhatsApp**. Al instalar por
-  cable con el instalador web o con `scripts/provision_phone.sh` se concede solo.
+- No cansa: si llegan varios mensajes seguidos habla una vez, y no repite el mismo chat hasta pasados 2 minutos (30 en los grupos).
+  De 22:00 a 7:00 solo deja la tarjeta. No corta un recordatorio de medicinas. Los chats silenciados en WhatsApp no avisan.
+- **Hay que darle permiso una vez.** En su móvil: Familia → Funciones → **Avisar en voz alta de los WhatsApp**. En un móvil con la
+  protección completa, el instalador web lo concede al instalar o actualizar. `scripts/provision_phone.sh` también.
+- Reconoce a quien esté en los contactos de AbueloOS o tenga nombre en WhatsApp.
 - Privacidad: solo mira las notificaciones de WhatsApp y, de ellas, quién escribe y a qué hora. No lee, guarda ni envía el mensaje.
+- **Arranque en móviles lentos** ([#12](https://github.com/htsecurity/movil-abuelos/issues/12)). Al reiniciar, si la pantalla de inicio
+  tardaba más de 10 segundos en dibujarse, Android cerraba la app y empezaba de nuevo, en blanco. Ya no.
 - En el instalador web, la protección completa ya no se bloquea si el móvil no dice cuántas cuentas tiene
   ([#20](https://github.com/htsecurity/movil-abuelos/issues/20)): lo decide Android, que la rechaza si encuentra alguna.
 

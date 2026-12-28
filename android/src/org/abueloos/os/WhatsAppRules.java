@@ -15,7 +15,11 @@ final class WhatsAppRules {
     private static final int AUDIBLE_IMPORTANCE = 3;
     /** Several messages in a row from one chat are announced once; the card counts the rest. */
     static final long REPEAT_QUIET_MS = 2 * 60_000L;
+    /** A family group can go on all day: it is announced at most this often. */
+    static final long GROUP_QUIET_MS = 30 * 60_000L;
     private static final int MIN_PHONE_DIGITS = 6;
+    /** WhatsApp's own id of a chat with one person: the number, without «+». */
+    private static final Pattern PERSON_ID = Pattern.compile("(\\d{6,15})@s\\.whatsapp\\.net");
 
     /** «Familia (3 mensajes)», «Famiglia (3 messaggi)», «Family (3 messages)»: the count is not the name. */
     private static final Pattern COUNT_SUFFIX = Pattern.compile("\\s*\\(\\d+\\s+\\p{L}+(\\s+\\p{L}+)?\\)\\s*$");
@@ -61,13 +65,24 @@ final class WhatsAppRules {
         return digits.length() < MIN_PHONE_DIGITS ? "" : (name.trim().startsWith("+") ? "+" : "") + digits;
     }
 
+    /** The number in a chat's id, so a contact of hers is known even if WhatsApp only shows «~Ana»; else "". */
+    static String phoneInId(String chatId) {
+        java.util.regex.Matcher m = PERSON_ID.matcher(chatId == null ? "" : chatId);
+        return m.matches() ? "+" + m.group(1) : "";
+    }
+
+    /** Android's own flag decides; only a notification without it is judged by having a chat title. */
+    static boolean isGroup(boolean hasFlag, boolean flag, boolean hasChatTitle) {
+        return hasFlag ? flag : hasChatTitle;
+    }
+
     /** WhatsApp writes «~Nombre» for the name a stranger chose, and a bare number when there is none. */
     static boolean isStranger(String title, String name) {
         return name.isEmpty() || clean(title).startsWith("~") || !phoneIn(name).isEmpty();
     }
 
     /** lastSpokenMs 0 = this chat was not announced yet. */
-    static boolean speaksAgain(long lastSpokenMs, long nowMs) {
-        return lastSpokenMs <= 0L || nowMs - lastSpokenMs >= REPEAT_QUIET_MS;
+    static boolean speaksAgain(long lastSpokenMs, long nowMs, boolean group) {
+        return lastSpokenMs <= 0L || nowMs - lastSpokenMs >= (group ? GROUP_QUIET_MS : REPEAT_QUIET_MS);
     }
 }

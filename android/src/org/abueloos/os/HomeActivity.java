@@ -495,7 +495,8 @@ public class HomeActivity extends Activity {
                 NoticeCenter.NoticeItem top = pending.get(0);
                 String when = top.isEvent()
                         ? EventSayings.kickerOf(top.eventDate, top.eventTime, java.time.ZonedDateTime.now()) : "";
-                return top.id + "|" + top.count + "|" + pending.size() + "|" + NoticeCenter.senderLabel(this, top)
+                // The count of a chat is not shown here: redrawing for it would lock her taps on every message.
+                return top.id + "|" + (top.isWhatsApp() ? 0 : top.count) + "|" + pending.size() + "|" + NoticeCenter.senderLabel(this, top)
                         + "|" + when;
             }
             case MAINTENANCE:

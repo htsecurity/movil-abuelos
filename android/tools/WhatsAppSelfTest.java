@@ -40,9 +40,21 @@ public final class WhatsAppSelfTest {
         eq("also behind a no-break space", true, WhatsAppRules.isStranger("\u00a0~\u202fHijo", "Hijo"));
         eq("no name is a stranger", true, WhatsAppRules.isStranger("\u2764\uFE0F", ""));
 
-        eq("the first message is said", true, WhatsAppRules.speaksAgain(0L, 5_000L));
-        eq("the next one in a row is only counted", false, WhatsAppRules.speaksAgain(5_000L, 65_000L));
-        eq("later it is said again", true, WhatsAppRules.speaksAgain(5_000L, 5_000L + WhatsAppRules.REPEAT_QUIET_MS));
+        eq("Android says it is a group", true, WhatsAppRules.isGroup(true, true, true));
+        eq("a titled chat Android says is not a group", false, WhatsAppRules.isGroup(true, false, true));
+        eq("without Android's flag the title decides", true, WhatsAppRules.isGroup(false, false, true));
+        eq("no flag and no title is one person", false, WhatsAppRules.isGroup(false, false, false));
+
+        eq("the number inside WhatsApp's chat id", "+34600111222", WhatsAppRules.phoneInId("34600111222@s.whatsapp.net"));
+        eq("a group id has no number", "", WhatsAppRules.phoneInId("120363041234567890@g.us"));
+        eq("a hidden id has no number", "", WhatsAppRules.phoneInId("123456789012345@lid"));
+        eq("no id", "", WhatsAppRules.phoneInId(null));
+
+        eq("the first message is said", true, WhatsAppRules.speaksAgain(0L, 5_000L, false));
+        eq("the next one in a row is only counted", false, WhatsAppRules.speaksAgain(5_000L, 65_000L, false));
+        eq("later it is said again", true, WhatsAppRules.speaksAgain(5_000L, 5_000L + WhatsAppRules.REPEAT_QUIET_MS, false));
+        eq("a busy group stays quiet much longer", false, WhatsAppRules.speaksAgain(5_000L, 5_000L + WhatsAppRules.REPEAT_QUIET_MS, true));
+        eq("and then it is said again", true, WhatsAppRules.speaksAgain(5_000L, 5_000L + WhatsAppRules.GROUP_QUIET_MS, true));
 
         if (failures > 0) {
             System.out.println("WHATSAPP SELFTEST FAILED: " + failures);
