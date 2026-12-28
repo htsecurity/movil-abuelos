@@ -44,11 +44,14 @@ final class WhatsAppRules {
 
     /** The chat's name as it can be shown and said: no count, no emoji, no «~»; "" when nothing is left. */
     static String displayName(String title) {
-        if (title == null) return "";
-        String t = ANY_SPACE.matcher(NOT_SPOKEN.matcher(title).replaceAll("")).replaceAll(" ").trim();
-        t = COUNT_SUFFIX.matcher(t).replaceFirst("");
+        String t = COUNT_SUFFIX.matcher(clean(title)).replaceFirst("");
         if (t.startsWith("~")) t = t.substring(1);
         return t.trim();
+    }
+
+    private static String clean(String title) {
+        if (title == null) return "";
+        return ANY_SPACE.matcher(NOT_SPOKEN.matcher(title).replaceAll("")).replaceAll(" ").trim();
     }
 
     /** The number when WhatsApp shows one instead of a name (someone not in the phone's contacts), else "". */
@@ -60,8 +63,7 @@ final class WhatsAppRules {
 
     /** WhatsApp writes «~Nombre» for the name a stranger chose, and a bare number when there is none. */
     static boolean isStranger(String title, String name) {
-        String t = title == null ? "" : NOT_SPOKEN.matcher(title).replaceAll("").trim();
-        return name.isEmpty() || t.startsWith("~") || !phoneIn(name).isEmpty();
+        return name.isEmpty() || clean(title).startsWith("~") || !phoneIn(name).isEmpty();
     }
 
     /** lastSpokenMs 0 = this chat was not announced yet. */

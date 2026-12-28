@@ -258,12 +258,17 @@ final class AskBrain {
         List<AskSayings.Notice> out = new ArrayList<>();
         for (NoticeCenter.NoticeItem n : NoticeCenter.pendingNotices(c)) {
             if (n.isEvent()) continue; // said apart, from her agenda
-            // A stranger chooses the name WhatsApp shows («~Marta»): it is never said as if it were hers.
-            String who = !n.isWhatsApp() ? n.senderName : NoticeCenter.isUnknownSender(c, n)
-                    ? Language.pick("alguien que no conoces", "qualcuno che non conosci") : NoticeCenter.senderLabel(c, n);
-            out.add(new AskSayings.Notice(n.isMissedCall(), who, n.timeHm(), n.count, n.body));
+            out.add(new AskSayings.Notice(n.isMissedCall(), whoSaid(c, n), n.timeHm(), n.count, n.body));
         }
         return out;
+    }
+
+    /** A stranger chooses the name WhatsApp shows («~Marta»), and anyone names a group: neither is said as a person of hers. */
+    private static String whoSaid(Context c, NoticeCenter.NoticeItem n) {
+        if (!n.isWhatsApp()) return n.senderName;
+        String name = NoticeCenter.senderLabel(c, n);
+        if (n.isWhatsAppGroup()) return Language.pick("alguien en el grupo ", "qualcuno nel gruppo ") + name;
+        return NoticeCenter.isUnknownSender(c, n) ? Language.pick("alguien que no conoces", "qualcuno che non conosci") : name;
     }
 
     private static List<AbueloStore.ContactItem> single(AbueloStore.ContactItem p) {

@@ -37,6 +37,7 @@ public final class WhatsAppSelfTest {
         eq("a saved contact is not a stranger", false, WhatsAppRules.isStranger("Pilar", "Pilar"));
         eq("a bare number is a stranger", true, WhatsAppRules.isStranger("+34 600 11 12 22", "+34 600 11 12 22"));
         eq("a name the stranger chose is a stranger", true, WhatsAppRules.isStranger("\u200e~Hijo", "Hijo"));
+        eq("also behind a no-break space", true, WhatsAppRules.isStranger("\u00a0~\u202fHijo", "Hijo"));
         eq("no name is a stranger", true, WhatsAppRules.isStranger("\u2764\uFE0F", ""));
 
         eq("the first message is said", true, WhatsAppRules.speaksAgain(0L, 5_000L));
