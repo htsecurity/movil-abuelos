@@ -21,6 +21,9 @@ final class WhatsAppRules {
     private static final Pattern COUNT_SUFFIX = Pattern.compile("\\s*\\(\\d+\\s+\\p{L}+(\\s+\\p{L}+)?\\)\\s*$");
     /** Emoji, symbols and invisible direction marks: the voice would spell them out. */
     private static final Pattern NOT_SPOKEN = Pattern.compile("[\\p{So}\\p{Sk}\\p{Cf}\\p{Cs}\\p{Co}\\uFE0F\\u20E3]");
+    /** WhatsApp uses no-break spaces and typographic hyphens, above all inside phone numbers. */
+    private static final Pattern ANY_SPACE = Pattern.compile("[\\p{Z}\\s]+");
+    private static final Pattern ANY_HYPHEN = Pattern.compile("\\p{Pd}");
     private static final Pattern PHONE = Pattern.compile("\\+?[\\d\\s().-]+");
 
     private WhatsAppRules() {}
@@ -42,15 +45,15 @@ final class WhatsAppRules {
     /** The chat's name as it can be shown and said: no count, no emoji, no «~»; "" when nothing is left. */
     static String displayName(String title) {
         if (title == null) return "";
-        String t = NOT_SPOKEN.matcher(title).replaceAll("").trim();
+        String t = ANY_SPACE.matcher(NOT_SPOKEN.matcher(title).replaceAll("")).replaceAll(" ").trim();
         t = COUNT_SUFFIX.matcher(t).replaceFirst("");
         if (t.startsWith("~")) t = t.substring(1);
-        return t.replaceAll("\\s{2,}", " ").trim();
+        return t.trim();
     }
 
     /** The number when WhatsApp shows one instead of a name (someone not in the phone's contacts), else "". */
     static String phoneIn(String name) {
-        if (name == null || !PHONE.matcher(name).matches()) return "";
+        if (name == null || !PHONE.matcher(ANY_HYPHEN.matcher(name).replaceAll("-")).matches()) return "";
         String digits = name.replaceAll("\\D", "");
         return digits.length() < MIN_PHONE_DIGITS ? "" : (name.trim().startsWith("+") ? "+" : "") + digits;
     }

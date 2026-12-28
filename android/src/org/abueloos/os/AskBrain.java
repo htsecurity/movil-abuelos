@@ -258,7 +258,10 @@ final class AskBrain {
         List<AskSayings.Notice> out = new ArrayList<>();
         for (NoticeCenter.NoticeItem n : NoticeCenter.pendingNotices(c)) {
             if (n.isEvent()) continue; // said apart, from her agenda
-            out.add(new AskSayings.Notice(n.isMissedCall(), n.senderName, n.timeHm(), n.count, n.body));
+            // A stranger chooses the name WhatsApp shows («~Marta»): it is never said as if it were hers.
+            String who = !n.isWhatsApp() ? n.senderName : NoticeCenter.isUnknownSender(c, n)
+                    ? Language.pick("alguien que no conoces", "qualcuno che non conosci") : NoticeCenter.senderLabel(c, n);
+            out.add(new AskSayings.Notice(n.isMissedCall(), who, n.timeHm(), n.count, n.body));
         }
         return out;
     }

@@ -26,6 +26,12 @@ public final class WhatsAppSelfTest {
         eq("no title", "", WhatsAppRules.displayName(null));
 
         eq("a number instead of a name", "+34600111222", WhatsAppRules.phoneIn(WhatsAppRules.displayName("\u200e+34 600 11 12 22")));
+        // WhatsApp writes numbers between direction marks, with no-break spaces and typographic hyphens.
+        String fancy = "\u202a+34\u00a0600\u202f11\u201112\u201122\u202c";
+        eq("a number with Unicode spaces and hyphens", "+34600111222", WhatsAppRules.phoneIn(WhatsAppRules.displayName(fancy)));
+        eq("which is a stranger too", true, WhatsAppRules.isStranger(fancy, WhatsAppRules.displayName(fancy)));
+        eq("the count is dropped after a no-break space", "Familia", WhatsAppRules.displayName("Familia\u00a0(3\u00a0mensajes)"));
+        eq("the stranger's sign with a narrow space", "Hijo", WhatsAppRules.displayName("~\u202fHijo"));
         eq("a name is not a number", "", WhatsAppRules.phoneIn("Pilar 2"));
         eq("a short figure is not a number", "", WhatsAppRules.phoneIn("112"));
         eq("a saved contact is not a stranger", false, WhatsAppRules.isStranger("Pilar", "Pilar"));
