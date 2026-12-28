@@ -2,7 +2,7 @@
 
 Las notas completas de cada versión están en [Releases](https://github.com/htsecurity/movil-abuelos/releases).
 
-## Próxima versión
+## v3.4.3 · La ubicación, solo si se acepta
 
 - **La ubicación ya no se activa sola.** Con la protección completa, AbueloOS se daba el permiso de ubicación y encendía
   la localización sin preguntar. Ahora no la usa ni la envía hasta que alguien lo acepta en el móvil, en

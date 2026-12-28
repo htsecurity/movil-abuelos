@@ -230,6 +230,7 @@ public final class AbueloCoreService extends Service {
 
     /** Starts position updates once they are allowed and stops them when no longer; cheap every tick. */
     private void ensureLocationUpdates() {
+        LocationConsent.saveEndIfPending(this);
         if (!mayUseLocation()) {
             if (locationStarted) stopLocationUpdates();
             return;

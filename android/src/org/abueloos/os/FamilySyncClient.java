@@ -57,12 +57,16 @@ public final class FamilySyncClient {
         }
     }
 
-    /** Removes the last position of a person this phone no longer shares; true once the cloud did it. */
+    /**
+     * Removes the last position of a person this phone no longer shares; true once the cloud did it.
+     * A row without a position is left alone: any change would make that person look just seen. If
+     * another phone of hers shares meanwhile, its next sync (3 minutes) puts the position back.
+     */
     static boolean clearPosition(LocationCleanup.Cloud cloud) {
         try {
             JSONObject none = new JSONObject().put("latitude", JSONObject.NULL)
                     .put("longitude", JSONObject.NULL).put("accuracy_m", JSONObject.NULL);
-            return httpJson(cloud.url + "/rest/v1/elder_telemetry?elder_id=eq." + enc(cloud.elderId), "PATCH",
+            return httpJson(cloud.url + "/rest/v1/elder_telemetry?latitude=not.is.null&elder_id=eq." + enc(cloud.elderId), "PATCH",
                     cloud.key, none.toString(), "return=minimal") != null;
         } catch (Exception e) {
             Log.w(TAG, "could not clear an old position yet: " + e.getClass().getSimpleName());

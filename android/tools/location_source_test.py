@@ -62,6 +62,10 @@ for path in sorted(SRC.glob("*.java")):
         errors.append(f"{path.name} handles Android's location permission or switch")
     if path.name != "LocationPanel.java" and re.search(r"LocationConsent\.(accept|giveAgain)\(", text):
         errors.append(f"{path.name} gives the yes; only the panel on the phone may")
+    if path.name not in ("LocationConsent.java", "LocationCleanup.java") and re.search(r"LocationConsent\.prefs\(|accepted_scope|\"location_consent\"", text):
+        errors.append(f"{path.name} touches the stored yes; only LocationConsent may")
+if "LocationConsent.allowed(" not in body("AbueloCoreService.java", "mayUseLocation"):
+    errors.append("AbueloCoreService.mayUseLocation does not ask for the yes")
 if len(touched) < 4:
     errors.append(f"found only {touched}: this test no longer sees where positions are used")
 for setter in ("setSupabaseConfig", "setElderId", "chooseElder"):

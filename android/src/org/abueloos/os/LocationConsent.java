@@ -24,6 +24,8 @@ final class LocationConsent {
     private static final String KEY_APPLIED = "permission_applied";
     /** The policy pass and a yes in the panel may run at the same time, on different threads. */
     private static final Object POLICY_LOCK = new Object();
+    /** The end of a yes that storage refused (full): off in memory, but it would return after a restart. */
+    private static volatile boolean endNotSaved = false;
 
     private LocationConsent() {}
 
@@ -78,6 +80,7 @@ final class LocationConsent {
      */
     static boolean accept(Context c, String askedScope) {
         if (!askedScope.equals(currentScope(c))) return false;
+        endNotSaved = false;
         if (prefs(c).edit().putString(KEY_SCOPE, askedScope).putBoolean(KEY_APPLIED, false).commit()) return true;
         prefs(c).edit().remove(KEY_SCOPE).apply(); // not saved, but already true in memory
         return false;
@@ -99,7 +102,18 @@ final class LocationConsent {
 
     private static boolean end(Context c, LocationCleanup.Cloud sharedWith) {
         if (!prefs(c).getString(KEY_SCOPE, "").isEmpty()) LocationCleanup.add(c, sharedWith);
-        return prefs(c).edit().remove(KEY_SCOPE).remove(KEY_APPLIED).commit();
+        return saveEnd(c);
+    }
+
+    private static boolean saveEnd(Context c) {
+        boolean saved = prefs(c).edit().remove(KEY_SCOPE).remove(KEY_APPLIED).commit();
+        endNotSaved = !saved;
+        return saved;
+    }
+
+    /** Tries again to save an end that storage refused; called by the service on every tick. */
+    static void saveEndIfPending(Context c) {
+        if (endNotSaved && !allowed(c)) saveEnd(c);
     }
 
     /**
