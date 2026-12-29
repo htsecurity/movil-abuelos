@@ -11,23 +11,23 @@
 
 With **AbueloOS Familia**, you can manage contacts and reminders from your iPhone or Android phone. Remote features require pairing and a compatible family cloud. The apps are in Spanish.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Install via USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk">APK 3.4.2 · Spanish and Italian</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guide in Italian</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Install via USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk">APK 3.4.3 · Spanish and Italian</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guide in Italian</a></p>
 
 <sub>Android 9+ · Family app on Android 8+ or iOS 17+ · Open source · <a href="LICENSE">MIT</a></sub>
 
 <p align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/en.html"><img width="100%" src="docs/a-tu-manera/historia-en.jpg" alt="A phone of their own · Watch Violeta’s story · 52 s"></a></p>
 
-**A phone of their own.** Violeta adapted AbueloOS for her parents. Her father wanted black and white buttons and a line by Vallejo each morning. Her mother preferred bright colours and photos of her four children. The public release includes optional pictograms and photo reminders.
+**A phone of their own.** Violeta adapted AbueloOS for her parents. Her father wanted black and white buttons and a line by Vallejo each morning. Her mother preferred bright colours and photos of her four children. AbueloOS includes optional pictograms and photo reminders.
 
 <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/en.html">▶ Watch with English subtitles</a> &nbsp;·&nbsp; <sub>AI re-enactment · Sample data · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
 
 ## Get started
 
-**[AbueloOS 3.4 · Install or update via USB](https://htsecurity.github.io/abueloos-instalador/)**
+**[AbueloOS 3.4.3 · Install or update via USB](https://htsecurity.github.io/abueloos-instalador/)**
 
-Choose **Keep your data** to install or update without a factory reset. The USB installer offers 3.4.2, in Spanish and Italian. Familia is a separate app.
+Choose **Keep your data** to install or update without a factory reset. The USB installer offers 3.4.3, in Spanish and Italian. Familia is a separate app.
 
-[AbueloOS 3.4.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.2](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.2) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **Don't know how to program?** Ask an AI to install it for free: [watch the video tutorial (5:39)](https://youtu.be/6awlkdtrnnU)
 or [follow the step-by-step guide](#install-abueloos-for-free-by-asking-an-ai).
@@ -35,10 +35,7 @@ or [follow the step-by-step guide](#install-abueloos-for-free-by-asking-an-ai).
 <details>
 <summary>More about the project</summary>
 
-**Want it ready to hand over?** If you would rather not set it up yourself, join the
-[waitlist for a phone we prepare](https://htsecurity.github.io/movil-abuelos/#lista). The form is not open yet:
-until then, write to the email or the WhatsApp number on that page and we will add you.
-You pay nothing now. We contact you when it is ready, and you decide then. **Stuck setting it up?** Open an
+**Stuck setting it up?** Open an
 [issue](https://github.com/htsecurity/movil-abuelos/issues/new/choose) and we will help. Issues are public:
 do not put your email, your phone number, or your family's details in them.
 
@@ -314,9 +311,8 @@ so any comment or suggestion is welcome: on its [issues](https://github.com/htse
 | `familia-android/` | AbueloOS Familia for Android 8 or newer (Java, no Gradle, the same approach as `android/`). |
 | `backend/supabase/migrations/` | Database schema (Supabase / Postgres). |
 | `scripts/` | Prepare a phone over USB (`provision_phone.sh`), connect it to the cloud (`connect_cloud.sh`), and sign test orders (`remote_order.py`). |
-| `docs/` | The project website (GitHub Pages), with the waitlist, the promo material, and the remote-control contract (`REMOTE_ORDERS.md`). |
+| `docs/` | The project website (GitHub Pages), the promo material, and the remote-control contract (`REMOTE_ORDERS.md`). |
 | `AGENTS.md` | The install steps for a coding agent (Claude Code, freevibe…). |
-| `backend/waitlist/` | The waitlist database, separate from the family's. See its `README.md`. |
 
 ## Build
 
@@ -393,8 +389,9 @@ saying which phones you use and what you see on screen (do not paste the key, em
   (The radio and WhatsApp do connect, of course, to their own servers.)
 - Maps in the family app come from Apple Maps (iPhone) or OpenStreetMap (Android): when you look at them,
   that service learns which area of the map you are viewing. “Abrir en Mapas” (“Open in Maps”) hands their position to your phone's maps app.
-- Location stays off until someone accepts it on the phone (FAMILIA › «Ubicación»), also with full protection. Without
-  that yes it is neither used nor sent. Once accepted, it refreshes every 10 minutes and can be turned off at any time,
+- Since version 3.4.3, location stays off until someone accepts it on the phone (FAMILIA › «Ubicación»), also with full
+  protection. Without that yes it is neither used nor sent. In earlier versions, full protection turned it on by itself:
+  please update. Once accepted, it refreshes every 10 minutes and can be turned off at any time,
   there or with «Dejar de compartir» (“Stop sharing”) on the home screen. Help alerts never include it.
 - PREGUNTAR listens only after you tap TOCA Y HABLA (“tap and speak”), using Android's speech recognizer: it uses the model
   on the phone itself if the Spanish pack is installed and, if not, Google's online recognizer.

@@ -25,3 +25,6 @@ ios/*.xcodeproj/
 __pycache__/
 .DS_Store
 supabase/.temp/
+
+# Browser checks of the web page
+.playwright-mcp/

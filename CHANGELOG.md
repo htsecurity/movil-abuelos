@@ -9,6 +9,7 @@ Las notas completas de cada versión están en [Releases](https://github.com/hts
   **FAMILIA › Ubicación**. Se quita ahí o con «Dejar de compartir» en Inicio, sin número secreto.
 - **Al actualizar queda apagada**, aunque antes se compartiera: si queréis seguir usándola, hay que aceptarla.
   Hasta entonces la familia no ve dónde está el móvil y no funcionan «¿dónde estoy?» ni el silencio automático en misa o en el médico.
+- **«¿Qué tiempo hace?» también espera a ese sí**, salvo que la familia haya puesto su casa en la nube: entonces usa la de casa.
 - En los móviles que se actualizan, el permiso de Android sigue dado, pero AbueloOS no lo usa. Se puede quitar en Ajustes.
 - Las llamadas, URGENCIA y los avisos de ayuda funcionan igual.
 - «¿Dónde estoy?» ya no dice que la familia ve dónde está si no se comparte.
@@ -41,7 +42,7 @@ La app de la persona mayor está también en italiano. [Notas de la versión](ht
 
 [Instalar o actualizar por USB](https://htsecurity.github.io/abueloos-instalador/) · [Guía de Familia](https://github.com/htsecurity/movil-abuelos/blob/v3.4.0/familia-android/README.md)
 
-Esta edición abierta reúne el nuevo diseño de Inicio, pictogramas opcionales, más páginas de accesos y videollamadas familiares. Conserva PREGUNTAR, el asistente de comandos sencillos.
+Esta versión reúne el nuevo diseño de Inicio, pictogramas opcionales, más páginas de accesos y videollamadas familiares. Conserva PREGUNTAR, el asistente de comandos sencillos.
 
 - **En el móvil de la persona mayor**, mantén pulsada la fecha cuatro segundos y abre **Familia → Funciones → Inicio con pictogramas y minúsculas** si prefieres ese diseño. En **Más cosas** encontrarás más accesos.
 - **En el móvil del familiar**, instala Familia 2.2. Puedes añadir una foto al preparar recordatorios y configurar las videollamadas con una clave distinta por persona.

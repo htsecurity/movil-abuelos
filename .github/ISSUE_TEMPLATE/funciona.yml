@@ -1,0 +1,49 @@
+name: Funciona en mi móvil
+description: Cuéntanos en qué modelo lo has instalado y qué tal va. Sirve a quien tiene el mismo.
+title: "Funciona en: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este issue es público.** No pongas correos, teléfonos, nombres de tu familia ni claves.
+  - type: input
+    id: modelo
+    attributes:
+      label: Marca y modelo
+      placeholder: Xiaomi Redmi 9
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Versión de Android
+      description: Está en Ajustes, «Acerca del teléfono».
+      placeholder: Android 11
+    validations:
+      required: true
+  - type: dropdown
+    id: modo
+    attributes:
+      label: ¿Cómo lo instalaste?
+      options:
+        - Modo sencillo (conservar mis datos)
+        - Protección completa
+        - Descargando el APK en el móvil
+        - No lo sé
+    validations:
+      required: true
+  - type: dropdown
+    id: reinicio
+    attributes:
+      label: ¿Lo has reiniciado después de instalarlo?
+      options:
+        - Sí, y AbueloOS vuelve a salir solo
+        - Sí, pero no vuelve a salir solo
+        - Todavía no
+    validations:
+      required: true
+  - type: textarea
+    id: detalles
+    attributes:
+      label: ¿Algo no va bien?
+      description: Llamadas, avisos de medicinas, WhatsApp, PREGUNTAR… Si todo va bien, déjalo vacío.

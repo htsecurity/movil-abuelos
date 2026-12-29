@@ -12,23 +12,23 @@
 
 Con **AbueloOS Familia**, desde un iPhone o un Android puedes organizar contactos y recordatorios. Las funciones a distancia necesitan vinculación y una nube familiar compatible.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk">APK 3.4.2 · Español e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guía en italiano</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk">APK 3.4.3 · Español e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guía en italiano</a></p>
 
 <sub>Android 9 o posterior · Familia en Android 8 o iOS 17 · Código abierto · <a href="LICENSE">MIT</a></sub>
 
 <p align="center"><a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/"><img width="100%" src="docs/a-tu-manera/historia-es.jpg" alt="A tu manera · Ver la historia de Violeta · 52 s"></a></p>
 
-**A tu manera.** Violeta adaptó AbueloOS para sus padres. Para él, botones en blanco y negro y una frase de Vallejo cada mañana. Para ella, colores vivos y las fotos de sus cuatro hijos. La versión pública incluye pictogramas opcionales y recordatorios con foto.
+**A tu manera.** Violeta adaptó AbueloOS para sus padres. Para él, botones en blanco y negro y una frase de Vallejo cada mañana. Para ella, colores vivos y las fotos de sus cuatro hijos. AbueloOS incluye pictogramas opcionales y recordatorios con foto.
 
 <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/">▶ Ver vídeo y transcripción</a> &nbsp;·&nbsp; <sub>Recreación con IA · Datos de ejemplo · <a href="https://htsecurity.github.io/movil-abuelos/a-tu-manera/abueloos.mp4">MP4</a></sub>
 
 ## Empezar
 
-**[AbueloOS 3.4 · Instalar o actualizar por cable](https://htsecurity.github.io/abueloos-instalador/)**
+**[AbueloOS 3.4.3 · Instalar o actualizar por cable](https://htsecurity.github.io/abueloos-instalador/)**
 
-La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador por cable ofrece la 3.4.2, en español e italiano. Familia se instala por separado.
+La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador por cable ofrece la 3.4.3, en español e italiano. Familia se instala por separado.
 
-[AbueloOS 3.4.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.2](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.2) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **¿No sabes programar?** Instálalo gratis pidiéndoselo a una IA: [mira el tutorial en vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
 o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia).
@@ -36,10 +36,7 @@ o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia)
 <details>
 <summary>Más sobre el proyecto</summary>
 
-**¿Lo quieres ya preparado?** Si no te apetece montarlo tú, apúntate a la
-[lista de espera del móvil ya preparado](https://htsecurity.github.io/movil-abuelos/#lista). El formulario aún no está
-abierto: mientras tanto, escríbenos al correo o al WhatsApp que salen en esa página y te apuntamos nosotros.
-No pagas nada ahora, te contactamos cuando esté listo y decides entonces. **¿Te atascas montándolo?** Abre una
+**¿Te atascas montándolo?** Abre una
 [incidencia (*issue*)](https://github.com/htsecurity/movil-abuelos/issues/new/choose) y te ayudamos. Las incidencias
 son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia.
 
@@ -63,6 +60,11 @@ son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia
 </details>
 
 ![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
+
+## Novedades de la 3.4.3
+
+- **La ubicación está apagada hasta que alguien la acepta** en su móvil, en **FAMILIA › Ubicación**. Antes, con la protección
+  completa, se activaba sola. Al actualizar queda apagada: si queréis seguir usándola, hay que aceptarla.
 
 ## Novedades de la 3.4.2
 
@@ -371,9 +373,8 @@ así que cualquier comentario o sugerencia es bienvenido: en sus [incidencias](h
 | `familia-android/` | AbueloOS Familia para Android 8 o superior (Java, sin Gradle, igual que `android/`). |
 | `backend/supabase/migrations/` | Esquema de la base de datos (Supabase / Postgres). |
 | `scripts/` | Preparar un móvil por USB (`provision_phone.sh`), conectarlo a la nube (`connect_cloud.sh`) y firmar órdenes de prueba (`remote_order.py`). |
-| `docs/` | La web del proyecto (GitHub Pages) con la lista de espera, el material de promoción y el contrato del control a distancia (`REMOTE_ORDERS.md`) y el de su agenda (`AGENDA.md`). |
+| `docs/` | La web del proyecto (GitHub Pages), el material de promoción, el contrato del control a distancia (`REMOTE_ORDERS.md`) y el de su agenda (`AGENDA.md`). |
 | `AGENTS.md` | Los pasos de instalación para un agente de programación (Claude Code, freevibe…). |
-| `backend/waitlist/` | Base de datos de la lista de espera, separada de la de la familia. Ver su `README.md`. |
 
 ## Compilar
 
@@ -410,8 +411,9 @@ cd ios && xcodegen generate && open AbueloOSFamilia.xcodeproj
 
 Sin nube, la app enseña una familia de ejemplo para probarla.
 
-¿No tienes un Mac? Puedes usar Familia en un Android, o prescindir de ella: los contactos, las medicinas y los botones también
-se cambian en su propio móvil, en la pantalla FAMILIA (mantén pulsada 4 segundos la parte derecha de la franja de la hora).
+¿No tienes un Mac? Puedes usar Familia en un Android. Hoy los contactos y las medicinas se cambian desde la app de la familia,
+con vuestra nube conectada. Algunos botones de su pantalla se cambian también en su propio móvil, en la pantalla FAMILIA
+(mantén pulsada 4 segundos la parte derecha de la franja de la hora).
 
 ## Preparar el móvil
 
@@ -462,8 +464,9 @@ contando qué móviles usáis y qué ves en pantalla (sin pegar la clave, correo
   ese servicio sabe qué zona del mapa estás mirando. «Abrir en Mapas» le pasa su posición a la app de mapas de tu móvil.
 - El aviso de los WhatsApp usa el acceso a notificaciones de Android. AbueloOS solo mira las de WhatsApp y, de ellas, quién
   escribe y a qué hora. No lee el mensaje, no lo guarda y no lo envía a la nube. Se apaga en la pantalla FAMILIA.
-- La ubicación está apagada hasta que alguien la acepta en el móvil (FAMILIA › Ubicación), también con la protección
-  completa. Sin ese sí no se usa ni se envía. Aceptada, se renueva cada 10 minutos y se puede quitar cuando se quiera.
+- Desde la versión 3.4.3, la ubicación está apagada hasta que alguien la acepta en el móvil (FAMILIA › Ubicación), también
+  con la protección completa. Sin ese sí no se usa ni se envía. En las versiones anteriores, con la protección completa se
+  activaba sola: actualiza. Aceptada, se renueva cada 10 minutos y se puede quitar cuando se quiera.
   Los avisos de ayuda nunca la incluyen. [Más información](docs/privacidad.html#ubicacion).
 - PREGUNTAR solo escucha después de pulsar TOCA Y HABLA, con el reconocedor de voz de Android: usa el modelo del
   propio móvil si tiene instalado el paquete de español y, si no, el reconocedor en línea de Google.

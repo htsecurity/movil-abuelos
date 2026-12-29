@@ -1,11 +1,11 @@
 -- ============================================================================
--- ABUELOOS & ABUELOOS FAMILIA — Multi-Tenant Supabase Schema (Day-1 Commercial Ready)
+-- ABUELOOS & ABUELOOS FAMILIA — Family cloud schema (Supabase)
 -- Family #1 pre-seeded for: Carmen, Paco, Manolo y Pilar (familia de ejemplo)
 -- ============================================================================
 
 create extension if not exists "pgcrypto";
 
--- 1. Families (Multi-tenant root: allows scaling from one family to 10,000+ families)
+-- 1. Families
 create table if not exists public.families (
     id uuid primary key default gen_random_uuid(),
     name text not null,
@@ -95,7 +95,7 @@ create table if not exists public.elder_telemetry (
     updated_at timestamptz not null default now()
 );
 
--- Enable Row-Level Security (RLS) for multi-family commercial isolation
+-- Row-Level Security (RLS)
 alter table public.families enable row level security;
 alter table public.family_members enable row level security;
 alter table public.elders enable row level security;

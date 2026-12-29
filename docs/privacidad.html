@@ -3,84 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<title>Aviso de privacidad · Lista de espera · AbueloOS</title>
-<meta name="description" content="Qué hace AbueloOS con los datos de la lista de espera del móvil ya preparado.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Privacidad · AbueloOS</title>
+<meta name="description" content="Qué se queda en el móvil, qué va a la nube de vuestra familia y qué servicios usa AbueloOS.">
 <link rel="stylesheet" href="assets/site.css">
-<script src="config.js" defer></script>
-<script src="assets/waitlist.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
 <header class="top">
   <div class="top-in">
     <a class="brand" href="./">AbueloOS</a>
-    <nav aria-label="Principal"><a class="nav-cta" href="./#lista">Lista de espera</a></nav>
+    <nav aria-label="Principal"><a class="nav-cta" href="https://htsecurity.github.io/abueloos-instalador/">Instalar gratis</a></nav>
   </div>
 </header>
 
 <main id="main" class="wrap narrow prose" tabindex="-1">
-  <h1>Aviso de privacidad de la lista de espera</h1>
-  <p class="muted">Versión v2-2026-12 · Diciembre de 2026 · Actualizada el 10 de diciembre de 2026</p>
+  <h1>Privacidad de AbueloOS</h1>
+  <p class="muted">Actualizada el 29 de diciembre de 2026</p>
 
-  <p>Esta página explica, en pocas palabras, qué hacemos con tus datos si te apuntas a la lista de espera del
-    móvil AbueloOS ya preparado.</p>
+  <p>El proyecto AbueloOS no recibe ningún dato de la app: ni contactos, ni mensajes, ni ubicación. No tiene
+    publicidad ni analítica. Esta página explica qué se queda en su móvil, qué va a la nube que monta vuestra
+    familia y qué servicios de otros usa.</p>
 
-  <h2>Quién los guarda</h2>
-  <p>El responsable es el proyecto <strong>AbueloOS</strong> (cuenta <strong>htsecurity</strong> en GitHub).</p>
-  <p id="contacto">Contacto para cualquier cosa sobre tus datos:
-    <a class="contact-link contact-text" href="mailto:htsecuritygithub@gmail.com">htsecuritygithub@gmail.com</a></p>
-
-  <h2>Qué datos</h2>
+  <h2 id="movil">Qué se queda en su móvil</h2>
   <ul>
-    <li>Tu correo, tu teléfono o los dos (hace falta al menos uno).</li>
-    <li>Si quieres darlos: cómo prefieres que te contactemos, tu nombre, tu provincia, para quién es el móvil y si ya tiene un Android.</li>
-    <li>Desde dónde llegaste a la web (por ejemplo «x.com» o «directo»), sin más detalles.</li>
-    <li>La fecha en que te apuntas y qué versión de este aviso aceptaste.</li>
+    <li>El texto de los SMS que lee en voz alta. No se envía a la nube.</li>
+    <li>Los avisos de WhatsApp. De sus notificaciones, AbueloOS solo mira quién escribe y a qué hora: no lee, guarda
+      ni envía el mensaje. Necesita un permiso de Android y se apaga en la pantalla FAMILIA.</li>
+    <li>Las fotos que hace con la cámara.</li>
   </ul>
-  <p>No guardamos tu dirección IP en la lista, no usamos cookies y no hay analítica ni publicidad en esta web.</p>
-  <p>Para evitar que alguien llene la lista de datos falsos, cada intento de apuntarse guarda la hora y una huella
-    de tu IP. La IP no se guarda, pero con acceso a la base de datos se podría llegar a ella, así que esa huella
-    solo sirve para esto y se borra sola al cabo de un día.</p>
-  <p>Como en cualquier web, los servidores de GitHub Pages (que sirve estas páginas) y de Supabase (que recibe el
-    formulario) anotan durante poco tiempo la IP y el navegador en sus registros técnicos, por seguridad y para que funcionen.</p>
+  <p>Si no conectáis una nube, los contactos, las medicinas y los ajustes tampoco salen de su móvil.</p>
 
-  <h2>Para qué</h2>
-  <p>Solo para contactarte (por correo, con una llamada o por WhatsApp, como prefieras) cuando el móvil ya preparado
-    esté listo, darte la información y el precio, y preguntarte si lo quieres.
-    Las respuestas opcionales nos ayudan a saber cuántos móviles preparar y dónde.</p>
-  <p>No te mandaremos otra publicidad y no vendemos ni damos tus datos a nadie.</p>
-  <p>Si eliges WhatsApp, el mensaje pasa por WhatsApp (Meta), con sus propias condiciones.</p>
-
-  <h2>Por qué podemos</h2>
-  <p>Porque nos das tu consentimiento al marcar la casilla del formulario. Puedes retirarlo cuando quieras.</p>
-  <p>La huella de tu IP y los registros técnicos se guardan por nuestro interés legítimo en evitar abusos y en
-    que la web funcione de forma segura. Puedes oponerte escribiéndonos.</p>
-
-  <h2>Dónde están y quién los ve</h2>
-  <p>Se guardan en una base de datos de <strong>Supabase</strong> con servidores en la Unión Europea.
-    Supabase solo los aloja por cuenta nuestra. La web está alojada en GitHub Pages (GitHub), que no recibe tus datos del formulario.
-    Si nos escribes, tu correo llega a un buzón de Gmail (Google).</p>
-  <p>Supabase, GitHub y Google son empresas de Estados Unidos o con matriz allí, así que algunos datos técnicos o de
-    soporte pueden salir de la Unión Europea. Esas transferencias se hacen con las garantías del Marco de Privacidad
-    de Datos UE-EE. UU. o con cláusulas contractuales tipo de la Comisión Europea.</p>
-  <p>Solo el responsable puede ver la lista, después de entrar con su correo.</p>
-
-  <h2>Cuánto tiempo</h2>
-  <p>Hasta que te contactemos con la oferta del móvil y nos digas si lo quieres, y como mucho
-    <strong>12 meses</strong> desde que te apuntas. Si antes pides la baja, te borramos enseguida.</p>
+  <h2 id="nube">Qué va a la nube de vuestra familia</h2>
+  <p>La app de la familia necesita una nube: un proyecto de <strong>Supabase</strong> que creáis vosotros, en la
+    región que elegís. El proyecto AbueloOS no tiene acceso a ella. Si la conectáis, guarda:</p>
+  <ul>
+    <li>Sus contactos, medicinas, citas, botones y ajustes, para poder cambiarlos a distancia.</li>
+    <li>Qué medicinas ha confirmado, su batería, si ya ha usado el móvil hoy y si está en silencio.</li>
+    <li>La lista de sus aplicaciones, para el control a distancia.</li>
+    <li>Los avisos de ayuda: solo el tipo de aviso, nunca sus palabras.</li>
+    <li>Los lugares que marque la familia (su casa, la iglesia, el médico), con su nombre y su posición en el mapa. Se
+      guardan aunque no se comparta dónde está el móvil.</li>
+    <li>Las fotos que le mandáis, las llamadas y los mensajes que ya pasaron y, si se comparte, dónde está. Se explica
+      más abajo.</li>
+  </ul>
+  <p>Quien tiene la clave de esa nube puede leer y cambiar esos datos. Guardadla como una contraseña.
+    Podéis borrarlos cuando queráis desde el panel de Supabase.</p>
 
   <h2 id="fotos">Fotos que la familia manda a su móvil</h2>
   <p>Con la app de la familia se pueden mandar al móvil del abuelo tres tipos de fotos: las caras de sus contactos,
     las fotos de las cajas de sus medicinas y las fotos del álbum FOTOS, cada una con el nombre de quien la mandó.</p>
   <p>Antes de enviarla, la app vuelve a crear cada foto a partir de la imagen, así que no lleva la ubicación ni los
     datos de la cámara.</p>
-  <p>Se guardan en <strong>Supabase</strong>, con servidores en la Unión Europea, en una carpeta que no es pública:
+  <p>Se guardan en vuestra nube, en una carpeta que no es pública:
     solo se abre con la clave de la app de la familia. Quien tiene esa clave también puede crear un enlace que abre
     una foto sin la clave; ese enlace deja de funcionar cuando se borra la foto.</p>
-  <p>Eso es en la nube del proyecto AbueloOS, la del móvil ya preparado. Si conectáis vuestra propia nube de
-    Supabase, las fotos se guardan en ese proyecto, en la región que elegisteis al crearlo, y el proyecto AbueloOS
-    no las recibe.</p>
   <p>Para quitar una foto, pulsa «Quitar» en la app de la familia: se borra de la nube, en pocos minutos deja
     de verse en su móvil y poco después se borra también de él. Todas las fotos de un abuelo se pueden
     borrar de la nube a la vez desde el panel de Supabase.</p>
@@ -88,9 +65,11 @@
     borrar las fotos que le manda la familia.</p>
 
   <h2 id="ubicacion">Dónde está su móvil</h2>
-  <p>Su móvil no usa ni envía su ubicación hasta que alguien lo acepta en ese mismo móvil, en la pantalla FAMILIA,
-    dentro de «Ubicación». La protección completa no lo acepta por nadie y desde la app de la familia no se puede
+  <p>Desde la versión 3.4.3, su móvil no usa ni envía su ubicación hasta que alguien lo acepta en ese mismo móvil, en la
+    pantalla FAMILIA, dentro de «Ubicación». La protección completa no lo acepta por nadie y desde la app de la familia no se puede
     activar. Acéptalo solo si la persona que usa el móvil está de acuerdo.</p>
+  <p>En las versiones anteriores, con la protección completa, la ubicación se activaba sola. Si su móvil tiene una de
+    ellas, actualízalo: queda apagada hasta que alguien la acepte.</p>
   <p>Si se acepta, el móvil envía su posición a la nube de la familia, también con la pantalla apagada, y la renueva
     cada 10 minutos. En la nube solo queda la última. La ve quien tiene la clave de la app de la familia.</p>
   <p>Se puede quitar cuando se quiera, en esa pantalla o con «Dejar de compartir» en la pantalla de inicio, sin número
@@ -110,18 +89,42 @@
   <p>La llamada usa la cámara y el micrófono con tu permiso. WebRTC intenta conectar los dos dispositivos y consulta un servicio STUN de Google para identificar la ruta de red. Durante la conexión se intercambian datos técnicos, como direcciones IP. La aplicación no graba la llamada.</p>
   <p>Si pides ayuda y compartes una tarjeta, la puede ver el familiar elegido. Evita enviar contraseñas o datos sensibles.</p>
 
-  <h2>Tus derechos</h2>
-  <p>Puedes pedir ver, corregir o borrar tus datos, limitar su uso, oponerte o llevártelos, escribiendo al correo
-    de contacto. Te contestamos en menos de un mes.</p>
+  <h2 id="servicios">Otros servicios que usa</h2>
+  <p>Cada uno recibe datos técnicos, como la dirección IP, con sus propias condiciones:</p>
+  <ul>
+    <li>La voz: PREGUNTAR y la búsqueda por voz solo escuchan después de tocar su botón, y AbueloOS no graba ni guarda
+      el audio. Lo entiende el reconocedor de voz de Android, que puede enviarlo a Google si el móvil no tiene instalado
+      el paquete de voz.</li>
+    <li>El tiempo: MET Norway, con una posición aproximada.</li>
+    <li>Las noticias: los titulares de El Mundo, ABC y Europa Press. En italiano, los de Rai News.</li>
+    <li>La radio: los servidores de cada emisora.</li>
+    <li>INTERNET: busca en DuckDuckGo y abre las webs que se elijan. Tiene activada la Navegación segura de Google.</li>
+    <li>Los mapas de la app de la familia: Apple Maps en iPhone u OpenStreetMap en Android.</li>
+    <li>WhatsApp, si está instalado.</li>
+  </ul>
+
+  <h2 id="web">Esta web</h2>
+  <p>No usa cookies ni analítica. Está alojada en GitHub Pages, que anota durante un tiempo la IP y el navegador de las
+    visitas, por seguridad.</p>
+
+  <h2 id="contacto">Contacto y tus derechos</h2>
+  <p>El responsable de esta web y del correo es el proyecto <strong>AbueloOS</strong> (cuenta
+    <strong>htsecurity</strong> en GitHub):
+    <a href="mailto:htsecuritygithub@gmail.com">htsecuritygithub@gmail.com</a></p>
+  <p>Si nos has escrito por correo o por WhatsApp, usamos tu mensaje y tus datos de contacto solo para contestarte, con
+    tu consentimiento, y los guardamos como mucho <strong>12 meses</strong>. El correo llega a un buzón de Gmail (Google);
+    WhatsApp es de Meta.</p>
+  <p>Puedes pedirnos verlos, corregirlos, borrarlos, limitar su uso, oponerte o llevártelos, y retirar tu consentimiento
+    cuando quieras. Te contestamos en menos de un mes.</p>
   <p>Si crees que no lo hacemos bien, puedes reclamar ante la
     <a href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</p>
 
-  <p><a class="btn btn-ghost" href="./#lista">Volver a la lista de espera</a></p>
+  <p><a class="btn btn-ghost" href="./">Volver al inicio</a></p>
 </main>
 
 <footer class="foot">
   <div class="wrap">
-    <p><strong>AbueloOS</strong> · <a data-repo href="https://github.com/htsecurity/movil-abuelos">GitHub</a></p>
+    <p><strong>AbueloOS</strong> · <a href="https://github.com/htsecurity/movil-abuelos">GitHub</a></p>
   </div>
 </footer>
 </body>

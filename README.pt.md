@@ -11,7 +11,7 @@
 
 Com o **AbueloOS Familia**, podes gerir contactos e lembretes a partir de um iPhone ou Android. As funções remotas exigem emparelhamento e uma nuvem familiar compatível. As aplicações estão em espanhol.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk">APK 3.4.2 · Espanhol e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guia em italiano</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk">APK 3.4.3 · Espanhol e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guia em italiano</a></p>
 
 <sub>Android 9+ · Família em Android 8+ ou iOS 17+ · Código aberto · <a href="LICENSE">MIT</a></sub>
 
@@ -23,11 +23,11 @@ Com o **AbueloOS Familia**, podes gerir contactos e lembretes a partir de um iPh
 
 ## Primeiros passos
 
-**[AbueloOS 3.4 · Instalar ou atualizar por USB](https://htsecurity.github.io/abueloos-instalador/)**
+**[AbueloOS 3.4.3 · Instalar ou atualizar por USB](https://htsecurity.github.io/abueloos-instalador/)**
 
-Escolhe a opção de conservar os dados para instalar ou atualizar sem repor o telemóvel. O instalador por cabo oferece a versão 3.4.2, em espanhol e italiano. A app Familia instala-se à parte.
+Escolhe a opção de conservar os dados para instalar ou atualizar sem repor o telemóvel. O instalador por cabo oferece a versão 3.4.3, em espanhol e italiano. A app Familia instala-se à parte.
 
-[AbueloOS 3.4.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.2/AbueloOS-3.4.2.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.2](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.2) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **Não sabes programar?** Pede a uma IA que o instale de graça: [vê o tutorial em vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
 ou [segue o guia passo a passo](#instalar-o-abueloos-de-graça-pedindo-a-uma-ia).
@@ -35,10 +35,7 @@ ou [segue o guia passo a passo](#instalar-o-abueloos-de-graça-pedindo-a-uma-ia)
 <details>
 <summary>Sobre o projeto</summary>
 
-**Queres já preparado?** Se não te apetece montá-lo tu, inscreve-te na
-[lista de espera do telemóvel já preparado](https://htsecurity.github.io/movil-abuelos/#lista). O formulário ainda não está
-aberto: entretanto, escreve-nos para o correio ou para o WhatsApp que aparecem nessa página e inscrevemos-te nós.
-Não pagas nada agora. Contactamos-te quando estiver pronto e decides então. **Encalhas a montá-lo?** Abre uma
+**Encalhas a montá-lo?** Abre uma
 [incidência (*issue*)](https://github.com/htsecurity/movil-abuelos/issues/new/choose) e ajudamos-te. As incidências
 são públicas: não ponhas nelas o teu correio, o teu telefone nem dados da tua família.
 
@@ -314,9 +311,8 @@ por isso qualquer comentário ou sugestão é bem-vindo: nas [incidências](http
 | `familia-android/` | AbueloOS Familia para Android 8 ou superior (Java, sem Gradle, igual a `android/`). |
 | `backend/supabase/migrations/` | Esquema da base de dados (Supabase / Postgres). |
 | `scripts/` | Preparar um telemóvel por USB (`provision_phone.sh`), ligá-lo à nuvem (`connect_cloud.sh`) e assinar ordens de prova (`remote_order.py`). |
-| `docs/` | O site do projeto (GitHub Pages) com a lista de espera, o material de promoção e o contrato do controlo à distância (`REMOTE_ORDERS.md`). |
+| `docs/` | O site do projeto (GitHub Pages), o material de promoção e o contrato do controlo à distância (`REMOTE_ORDERS.md`). |
 | `AGENTS.md` | Os passos de instalação para um agente de programação (Claude Code, freevibe…). |
-| `backend/waitlist/` | Base de dados da lista de espera, separada da da família. Ver o `README.md` dela. |
 
 ## Compilar
 
@@ -393,8 +389,9 @@ a contar que telemóveis usam e o que vês no ecrã (sem colar a chave, correios
   (A rádio e o WhatsApp ligam-se, claro, aos servidores deles.)
 - Os mapas da app da família vêm do Apple Maps (iPhone) ou do OpenStreetMap (Android): ao vê-los,
   esse serviço sabe que zona do mapa estás a olhar. «Abrir en Mapas» («Abrir em Mapas») passa a posição dele à app de mapas do teu telemóvel.
-- A localização fica desligada até alguém a aceitar no telemóvel (FAMILIA › «Ubicación»), mesmo com a proteção
-  completa. Sem esse sim não se usa nem se envia. Depois de aceite, renova-se de 10 em 10 minutos e pode desligar-se
+- Desde a versão 3.4.3, a localização fica desligada até alguém a aceitar no telemóvel (FAMILIA › «Ubicación»), mesmo com
+  a proteção completa. Sem esse sim não se usa nem se envia. Nas versões anteriores, a proteção completa ligava-a sozinha:
+  atualiza a app. Depois de aceite, renova-se de 10 em 10 minutos e pode desligar-se
   quando se quiser, aí ou com «Dejar de compartir» («Deixar de partilhar») no ecrã inicial. Os avisos de ajuda nunca a incluem.
 - O PREGUNTAR só escuta depois de premir TOCA Y HABLA («toca e fala»), com o reconhecedor de voz do Android: usa o modelo do
   próprio telemóvel se tiver instalado o pacote de espanhol e, se não, o reconhecedor em linha da Google.

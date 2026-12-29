@@ -1,0 +1,26 @@
+name: Sugerencia
+description: Una idea para que AbueloOS le sirva mejor a una persona mayor o a su familia.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este issue es público.** No pongas correos, teléfonos, nombres de tu familia ni claves.
+  - type: textarea
+    id: que-cuesta
+    attributes:
+      label: ¿Qué le cuesta hoy?
+      description: Cuéntanos qué intenta hacer y qué pasa. Ayuda saber si ve, oye o toca con dificultad, sin dar su nombre.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué cambiarías?
+    validations:
+      required: true
+  - type: input
+    id: moviles
+    attributes:
+      label: ¿Qué móvil usa?
+      description: Marca, modelo y versión de Android. Si no lo sabes, déjalo vacío.

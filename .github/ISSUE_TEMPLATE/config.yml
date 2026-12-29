@@ -1,8 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Quiero el móvil ya preparado
-    url: https://htsecurity.github.io/movil-abuelos/#lista
-    about: Apúntate en la web con tu correo o tu teléfono. Ahí solo lo vemos nosotros; aquí no, porque los issues los ve todo el mundo.
   - name: Borrar mis datos u otra consulta privada
     url: https://htsecurity.github.io/movil-abuelos/privacidad.html#contacto
     about: Escríbenos al correo del proyecto. No pongas datos personales en un issue.

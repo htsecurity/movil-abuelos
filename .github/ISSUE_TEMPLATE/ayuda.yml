@@ -6,8 +6,7 @@ body:
     attributes:
       value: |
         **Este issue es público: lo ve todo el mundo.** No pongas tu correo, tu teléfono, nombres o
-        direcciones de tu familia, ni la clave de Supabase. Si quieres el móvil ya preparado,
-        apúntate en la [lista de espera](https://htsecurity.github.io/movil-abuelos/#lista), que es privada.
+        direcciones de tu familia, ni la clave de Supabase.
   - type: dropdown
     id: paso
     attributes:

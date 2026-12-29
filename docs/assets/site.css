@@ -8,29 +8,27 @@
   --green: #1d7a43;
   --green-dark: #155c32;
   --accent-bg: #e8f5ec;
-  --red: #a4262c;
   --focus: #1f5fbf;
-  --whatsapp: #25d366;
-  --whatsapp-dark: #1ebe5b;
   --radius: 20px;
   --font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.55 var(--font); }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 5.5rem; } /* the header stays on top */
+@media (max-width: 22rem) { html { scroll-padding-top: 7.5rem; } } /* there it takes two lines */
+body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.55 var(--font); overflow-wrap: break-word; }
 img, video { max-width: 100%; height: auto; display: block; }
 a { color: var(--ink); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 main { outline: none; }
 
 h1, h2, h3 { line-height: 1.12; margin: 0 0 .6rem; font-weight: 900; letter-spacing: -.02em; }
-h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); }
+h1 { text-wrap: balance; font-size: clamp(min(2.1rem, 13vw), 6vw, 3.6rem); } /* 13vw: big text on a phone does not cut words */
 h2 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin-bottom: 1rem; }
 h3 { font-size: 1.3rem; }
 p { margin: 0 0 1rem; }
-.nowrap { white-space: nowrap; }
+.nowrap { display: inline-block; } /* one line if it fits, also with text at 200% */
 .muted { color: var(--ink-2); }
 .small { font-size: .9rem; }
 .strong { font-weight: 800; }
@@ -43,7 +41,7 @@ p { margin: 0 0 1rem; }
 
 /* Cabecera */
 .top { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
-.top-in { max-width: 1120px; margin: 0 auto; padding: .7rem 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.top-in { max-width: 1120px; margin: 0 auto; padding: .7rem 1.2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; }
 .brand { font-weight: 900; font-size: 1.45rem; letter-spacing: -.03em; text-decoration: none; }
 .top nav { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .top nav a { text-decoration: none; font-weight: 700; color: var(--ink-2); }
@@ -55,13 +53,8 @@ p { margin: 0 0 1rem; }
   border-radius: 999px; font: inherit; font-weight: 800; text-decoration: none; border: 2px solid transparent; cursor: pointer; }
 .btn-primary { background: var(--green); color: #fff; }
 .btn-primary:hover { background: var(--green-dark); }
-.btn-primary:disabled { opacity: .6; cursor: wait; }
 .btn-ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn-ghost:hover { background: var(--surface); }
-.btn-whatsapp { background: var(--whatsapp); color: var(--ink); }
-.btn-whatsapp:hover { background: var(--whatsapp-dark); }
-.wa-box { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; font-weight: 700; }
-.btn-big { font-size: 1.15rem; min-height: 56px; width: 100%; }
 .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.5rem; }
 .pill-row { margin: 0; }
 .pill { display: inline-block; background: var(--ink); color: #fff; font-weight: 800; padding: .5rem 1.2rem; border-radius: 999px; }
@@ -87,25 +80,6 @@ p { margin: 0 0 1rem; }
 .cards .card p:last-child { margin-bottom: 0; }
 .links { padding-left: 1.2rem; margin: 0 0 1rem; }
 .links li { margin-bottom: .4rem; }
-
-/* Formulario */
-.form { display: block; }
-.field { margin: 0 0 1.2rem; border: 0; padding: 0; }
-.field > label, .field legend { display: block; font-weight: 800; margin-bottom: .35rem; padding: 0; }
-.field-hint { margin: .35rem 0 0; }
-.req, .opt { font-weight: 600; color: var(--ink-2); font-size: .9rem; }
-input[type=email], input[type=text], input[type=tel], select {
-  width: 100%; font: inherit; font-size: 1.05rem; min-height: 52px; padding: .6rem .9rem;
-  border: 2px solid #b8c2cf; border-radius: 14px; background: #fff; color: var(--ink); }
-input[type=email]:focus, input[type=text]:focus, input[type=tel]:focus, select:focus { border-color: var(--focus); }
-.choice { display: flex; gap: .6rem; align-items: flex-start; font-weight: 600; margin: .35rem 0; cursor: pointer; }
-.choice input { width: 22px; height: 22px; margin-top: .2rem; flex: 0 0 auto; accent-color: var(--green); }
-.consent .choice { font-weight: 500; font-size: .98rem; }
-.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.status { min-height: 1.5em; font-weight: 800; margin: .5rem 0; }
-.status.ok { color: var(--green-dark); }
-.status.error { color: var(--red); }
-.notice { background: var(--accent-bg); border: 1px solid #b9dfc6; border-radius: 16px; padding: 1rem 1.2rem; font-weight: 600; }
 
 /* Texto largo (privacidad) */
 .prose h2 { font-size: 1.35rem; margin-top: 2rem; }
