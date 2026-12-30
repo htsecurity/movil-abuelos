@@ -202,16 +202,12 @@ opção, ou com as setas e Enter; Esc é «No».
 - **Cartão vermelho** («Ejecutar comando · ✗ PELIGROSO», «Executar comando · ✗ PERIGOSO»). O que saiu na prova diz
   «✗ toca un archivo protegido; su contenido iría al modelo» e «Esta orden no se puede permitir para toda la sesión.» («Esta ordem não se pode permitir para toda a sessão.»),
   e oferece «1. No (recomendado)», «2. Sí, solo esta vez» e «3. No, y explicarle qué hacer distinto».
-  - **Se queres que faça tudo sozinho**, escolhe **«2. Sí, solo esta vez»**, mesmo que diga «No (recomendado)», só se
-    se cumprirem as três coisas: o único motivo a vermelho é «✗ toca un archivo protegido; su contenido iría al modelo»;
-    o ficheiro protegido é `.env` ou a chave de assinatura (`android/keystore/`) da pasta do AbueloOS; e não se dá
-    nenhum dos casos de «No» aqui em baixo. Tem em conta que, se a ordem lê `.env`, a palavra-passe da tua chave
-    de assinatura pode chegar ao modelo grátis, que a pode guardar.
-  - Escolhe **«1. No (recomendado)»** se a ordem pede `sudo` ou a palavra-passe do computador, se instala alguma coisa a partir
-    da internet, se toca em ficheiros fora da pasta do AbueloOS (mesmo que só os olhe), ou se lê `.env` quando já leva
-    as chaves da nuvem (depois de [Ligar à nuvem](#ligar-à-nuvem)).
-  - Lê a ordem inteira: a linha vermelha não diz tudo o que a ordem faz. Na prova, o vermelho olhava para `.env` e `android/keystore/`,
-    mas também para `$HOME/Library/Android/sdk`, fora da pasta: esse era «No».
+  - **Escolhe sempre «1. No (recomendado)».** Se a ordem lê `.env` ou a chave de assinatura (`android/keystore/`), a
+    palavra-passe da tua chave de assinatura ou as chaves da nuvem podem chegar ao modelo grátis, que as pode guardar.
+  - Também é «No» se pede `sudo` ou a palavra-passe do computador, se instala alguma coisa a partir da internet ou se
+    toca em ficheiros fora da pasta do AbueloOS, mesmo que só os olhe.
+  - Depois escreve «sigue el README» («segue o README») para que continue. Ainda não testámos a instalação completa
+    recusando o cartão vermelho: na prova, o nosso programa aceitou-o.
 - Se escolhes «No», o freevibe para (põe «rechazado», «rejeitado», e «! Lo paraste tú.», «! Paraste-o tu.»). Na prova, ao escrever-lhe
   «sigue el README», leu este guia e seguiu com o passo seguinte: compilar.
 

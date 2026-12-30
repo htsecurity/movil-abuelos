@@ -203,16 +203,12 @@ l'option, ou avec les flèches et Entrée ; Échap, c'est « No ».
 - **Carte rouge** (« Ejecutar comando · ✗ PELIGROSO », « Exécuter la commande · ✗ DANGEREUX »). Celle du test dit
   « ✗ toca un archivo protegido; su contenido iría al modelo » et « Esta orden no se puede permitir para toda la sesión. » (« Cette commande ne peut pas être autorisée pour toute la session. »),
   et propose « 1. No (recomendado) », « 2. Sí, solo esta vez » et « 3. No, y explicarle qué hacer distinto ».
-  - **Si tu veux qu'il fasse tout tout seul**, choisis **« 2. Sí, solo esta vez »**, même si c'est écrit « No (recomendado) », seulement si
-    les trois conditions sont vraies : la seule raison en rouge est « ✗ toca un archivo protegido; su contenido iría al modelo » ;
-    le fichier protégé est `.env` ou la clé de signature (`android/keystore/`) du dossier AbueloOS ; et aucun
-    des cas « No » ci-dessous ne s'applique. Garde en tête que, si la commande lit `.env`, le mot de passe de ta clé
-    de signature peut arriver au modèle gratuit, qui peut le garder.
-  - Choisis **« 1. No (recomendado) »** si la commande demande `sudo` ou le mot de passe de l'ordinateur, si elle installe quelque chose depuis
-    internet, si elle touche des fichiers hors du dossier AbueloOS (même si elle ne fait que les regarder), ou si elle lit `.env` quand il contient déjà
-    les clés du cloud (après [Connecter le cloud](#connecter-le-cloud)).
-  - Lis la commande entière : la ligne rouge ne dit pas tout ce que fait la commande. Dans le test, la rouge regardait `.env` et `android/keystore/`,
-    mais aussi `$HOME/Library/Android/sdk`, hors du dossier : celle-là, c'était « No ».
+  - **Choisis toujours « 1. No (recomendado) ».** Si la commande lit `.env` ou la clé de signature (`android/keystore/`), le
+    mot de passe de ta clé de signature ou les clés du cloud peuvent arriver au modèle gratuit, qui peut les garder.
+  - C'est aussi « No » si elle demande `sudo` ou le mot de passe de l'ordinateur, si elle installe quelque chose depuis
+    internet ou si elle touche des fichiers hors du dossier AbueloOS, même si elle ne fait que les regarder.
+  - Écris ensuite « sigue el README » (« suis le README ») pour qu'il continue. Nous n'avons pas encore testé
+    l'installation complète en refusant la carte rouge : dans le test, notre programme l'a acceptée.
 - Si tu choisis « No », freevibe s'arrête (il affiche « rechazado », « refusé », et « ! Lo paraste tú. », « ! C'est toi qui l'as arrêté. »). Dans le test, quand nous lui avons écrit
   « sigue el README », il a lu ce guide et a continué avec l'étape suivante : compiler.
 

@@ -202,16 +202,12 @@ the option, or with the arrow keys and Enter; Esc is “No”.
 - **A red card** (“Ejecutar comando · ✗ PELIGROSO”, “Run command · ✗ DANGEROUS”). The one in the test says
   “✗ toca un archivo protegido; su contenido iría al modelo” and “Esta orden no se puede permitir para toda la sesión.” (“This command cannot be allowed for the whole session.”),
   and offers “1. No (recomendado)”, “2. Sí, solo esta vez”, and “3. No, y explicarle qué hacer distinto”.
-  - **If you want it to do the whole thing by itself**, choose **“2. Sí, solo esta vez”**, even though it says “No (recomendado)”, only when
-    all three are true: the only reason in red is “✗ toca un archivo protegido; su contenido iría al modelo”;
-    the protected file is `.env` or the signing key (`android/keystore/`) in the AbueloOS folder; and none
-    of the “No” cases below apply. Keep in mind that, if the command reads `.env`, your signing-key
-    password can reach the free model, which may keep it.
-  - Choose **“1. No (recomendado)”** if the command asks for `sudo` or the computer's password, if it installs something from
-    the internet, if it touches files outside the AbueloOS folder (even if it only looks at them), or if it reads `.env` once that file already holds
-    the cloud keys (after [Connect the cloud](#connect-the-cloud)).
-  - Read the whole command: the red line does not say everything the command does. In the test, the red card looked at `.env` and `android/keystore/`,
-    but also at `$HOME/Library/Android/sdk`, outside the folder: that one was “No”.
+  - **Always choose “1. No (recomendado)”.** If the command reads `.env` or the signing key (`android/keystore/`), your
+    signing-key password or your cloud keys can reach the free model, which may keep them.
+  - It is also “No” if it asks for `sudo` or the computer's password, if it installs something from the internet, or if it
+    touches files outside the AbueloOS folder, even if it only looks at them.
+  - Then type “sigue el README” (“follow the README”) so that it continues. We have not yet tested the whole install with
+    the red card refused: in the test, our program accepted it.
 - If you choose “No”, freevibe stops (it shows “rechazado”, “rejected”, and “! Lo paraste tú.”, “! You stopped it.”). In the test, when we typed
   “sigue el README”, it read this guide and continued with the next step: building.
 

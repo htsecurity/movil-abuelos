@@ -247,16 +247,12 @@ la opción, o con las flechas e Intro; Esc es «No».
 - **Tarjeta roja** («Ejecutar comando · ✗ PELIGROSO»). La que salió en la prueba dice
   «✗ toca un archivo protegido; su contenido iría al modelo» y «Esta orden no se puede permitir para toda la sesión.»,
   y ofrece «1. No (recomendado)», «2. Sí, solo esta vez» y «3. No, y explicarle qué hacer distinto».
-  - **Si quieres que lo haga todo solo**, elige **«2. Sí, solo esta vez»**, aunque ponga «No (recomendado)», solo si
-    se cumplen las tres cosas: el único motivo en rojo es «✗ toca un archivo protegido; su contenido iría al modelo»;
-    el archivo protegido es `.env` o la clave de firma (`android/keystore/`) de la carpeta de AbueloOS; y no se da
-    ninguno de los casos de «No» de aquí abajo. Ten en cuenta que, si la orden lee `.env`, la contraseña de tu clave
-    de firma puede llegar al modelo gratis, que puede guardarla.
-  - Elige **«1. No (recomendado)»** si la orden pide `sudo` o la contraseña del ordenador, si instala algo desde
-    internet, si toca archivos fuera de la carpeta de AbueloOS (aunque solo los mire), o si lee `.env` cuando ya lleva
-    las claves de la nube (después de [Conectar la nube](#conectar-la-nube)).
-  - Lee la orden entera: la línea roja no dice todo lo que hace la orden. En la prueba, la roja miraba `.env` y `android/keystore/`,
-    pero también `$HOME/Library/Android/sdk`, fuera de la carpeta: esa era «No».
+  - **Elige siempre «1. No (recomendado)».** Si la orden lee `.env` o la clave de firma (`android/keystore/`), la
+    contraseña de tu clave de firma o las claves de la nube pueden llegar al modelo gratis, que puede guardarlas.
+  - También es «No» si pide `sudo` o la contraseña del ordenador, si instala algo desde internet o si toca archivos
+    fuera de la carpeta de AbueloOS, aunque solo los mire.
+  - Después escribe «sigue el README» para que continúe. Todavía no hemos probado la instalación completa rechazando
+    la tarjeta roja: en la prueba, nuestro programa la aceptó.
 - Si eliges «No», freevibe se para (pone «rechazado» y «! Lo paraste tú.»). En la prueba, al escribirle
   «sigue el README», leyó esta guía y siguió con el paso siguiente: compilar.
 
@@ -347,12 +343,10 @@ así que cualquier comentario o sugerencia es bienvenido: en sus [incidencias](h
 
 > *English:* not a developer? Factory-reset the phone (no Google account), turn on USB debugging, plug it in, open
 > [freevibe](https://github.com/htsecurity/freevibe) (a free AI coding agent for the terminal, `npx freevibe`, no key needed)
-> in this folder and ask it to install AbueloOS on the phone. It asks before every command. For a hands-off install,
-> answer «2. Sí, solo esta vez» on a red card only when its one red reason is «✗ toca un archivo protegido; su
-> contenido iría al modelo», the protected file is `.env` or the signing key (`android/keystore/`) in the AbueloOS
-> folder, and no «No» case applies (the signing password may then reach the free model); answer «No» for sudo or the
-> computer's password, installing anything from the internet, files outside the folder (even just looking), and
-> `.env` once it holds cloud keys. Claude Code or other coding agents can follow the same [AGENTS.md](AGENTS.md).
+> in this folder and ask it to install AbueloOS on the phone. It asks before every command. On a
+> red card always answer «1. No (recomendado)» and then type «sigue el README»: accepting it can send your signing
+> password or cloud keys to the free model. Also answer «No» for sudo or the computer's password, installing anything
+> from the internet, and files outside the folder (even just looking). Claude Code or other coding agents can follow the same [AGENTS.md](AGENTS.md).
 > If it shows «Ningún proveedor pudo responder», wait a minute and type «sigue».
 > Tested on 9 Dec 2026 with freevibe 0.3.0 and its free model (cards say «lo pide: kilo › Muse Ember 1.1»), on a Mac
 > that already had Java, Python and the Android tools and a freshly wiped Android 14 emulator with no Google account,
