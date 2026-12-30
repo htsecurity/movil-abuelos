@@ -174,10 +174,10 @@ La première fois, npx demande s'il peut télécharger freevibe (« Ok to procee
 Ensuite freevibe demande si tu fais confiance au dossier : choisis « 1. Sí, confiar en esta carpeta y empezar » (« 1. Oui, faire confiance à ce dossier et commencer »).
 (Dans le test, freevibe était déjà installé et configuré ; la première fois il peut t'afficher un ou deux écrans de plus.)
 
-freevibe est sur npm et `npx freevibe` le télécharge de là (la dernière version est la 0.3.3, du 10 décembre
-2026). Ouvert ainsi, freevibe t'affiche la ligne pour l'installer comme commande, `npm install -g freevibe`, et ensuite
-il suffit d'écrire `freevibe`. Pour installer AbueloOS, ce n'est pas nécessaire. Le test de ce guide a été fait avec la 0.3.0 ;
-nous ne l'avons pas refait avec la 0.3.3.
+freevibe est sur npm et `npx freevibe` télécharge la dernière version qui y est publiée. Ouvert ainsi, freevibe t'affiche
+la ligne pour l'installer comme commande, `npm install -g freevibe`, et ensuite il suffit d'écrire `freevibe`. Pour
+installer AbueloOS, ce n'est pas nécessaire. Nous avons testé ce guide avec la 0.3.0 et nous n'avons pas refait le test
+avec des versions ultérieures.
 
 > **Attention :** les modèles gratuits peuvent garder ce que tu leur envoies (freevibe le dit sur son premier écran).
 > Ne lui écris pas de données personnelles ni de mots de passe.
@@ -404,6 +404,8 @@ en disant quels téléphones vous utilisez et ce que tu vois à l'écran (sans c
 - S'il reconnaît une phrase sur une chute, un malaise, s'être perdu ou une arnaque, seul le type d'alerte est envoyé,
   et la base de la famille garde une phrase fixe, jamais ses mots.
 - `.env`, les clés de signature et les photos de la famille sont dans `.gitignore`.
+
+AbueloOS, nous l'avons fait à trois, entre frères et sœurs, pour notre grand-mère. Je le publie et je le maintiens sous le nom de [htsecurity](https://htsecurity.github.io/en/), où tu trouveras aussi mes autres applications.
 
 ## Licence
 

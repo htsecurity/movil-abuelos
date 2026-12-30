@@ -6,10 +6,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>AbueloOS · Un móvil que tus abuelos sí saben usar</title>
-<meta name="description" content="AbueloOS convierte un Android normal en un móvil sencillo para personas mayores, y la familia lo cuida desde su iPhone o Android. Gratis y open source. Se instala con un ordenador y un cable USB.">
+<meta name="description" content="AbueloOS convierte un Android normal en un móvil sencillo para personas mayores, y la familia lo cuida a distancia. Gratis y de código abierto. Se instala con un ordenador y un cable USB.">
+<meta name="author" content="htsecurity">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AbueloOS · Un móvil que tus abuelos sí saben usar">
-<meta property="og:description" content="Android para ellos. iPhone o Android para la familia. Gratis y open source.">
+<meta property="og:description" content="Un Android sencillo para ellos. La familia lo cuida a distancia. Gratis y de código abierto.">
 <meta property="og:url" content="https://htsecurity.github.io/movil-abuelos/">
 <meta property="og:image" content="https://htsecurity.github.io/movil-abuelos/banner.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -35,8 +36,10 @@
     <div class="hero-text">
       <h1>Un móvil que tus abuelos <span class="nowrap">sí saben usar.</span></h1>
       <p class="lead">AbueloOS convierte un Android normal en un teléfono sencillo: botones gigantes con dibujos,
-        las caras de la familia arriba y nada que se pueda desconfigurar.</p>
-      <p class="lead strong">Android para ellos. iPhone o Android para la familia.</p>
+        las caras de la familia arriba y, si activáis la protección completa, los ajustes bloqueados para que no los
+        cambie sin querer.</p>
+      <p class="lead strong">Android para ellos. La familia lo cuida desde otro Android, o desde un iPhone si tenéis un Mac
+        para instalar la app.</p>
       <p class="pill-row"><span class="pill">Gratis y open source</span></p>
       <p class="actions">
         <a class="btn btn-primary" href="https://htsecurity.github.io/abueloos-instalador/">Instalar gratis</a>
@@ -58,17 +61,21 @@
   <section class="band" aria-labelledby="que-title">
     <div class="wrap">
       <h2 id="que-title">Qué es</h2>
+      <p>Hicimos AbueloOS para nuestra abuela. Para llamarnos, le basta con tocar una foto.</p>
       <div class="grid-2">
         <div>
           <p><strong>En su móvil:</strong> las caras de la familia para llamar con un toque, WhatsApp (si lo tiene instalado), avisos de
             medicinas en voz alta, la radio, una cámara con lupa y linterna, y silencio automático en misa o en el médico
             (si aceptáis usar su ubicación).
             Con el botón PREGUNTAR pregunta en voz alta la hora, el tiempo o las noticias, o dice «llama a Pilar», y el móvil le contesta.
-            No puede cambiar el idioma, poner el modo avión, borrar apps ni resetearlo sin querer.</p>
+            Con la protección completa, que es opcional, no puede cambiar el idioma, poner el modo avión, borrar apps ni
+            restablecerlo sin querer.</p>
           <p><strong>En el tuyo:</strong> ves su batería, si ya ha usado el móvil hoy y, solo si lo aceptáis en su móvil, dónde está. Le cambias
             contactos, medicinas y botones a distancia. Le llega solo en unos minutos.
             Con el control a distancia le abres una app, le ocultas o le vuelves a mostrar otra, y le pones
             en su pantalla un botón para una app o una web.</p>
+          <p>Violeta adaptó AbueloOS para sus padres, que tienen gustos muy distintos.
+            <a href="a-tu-manera/">Ver su historia (52 s, recreada con IA)</a></p>
         </div>
         <img src="capturas.jpg" alt="Pantallas de AbueloOS con datos de ejemplo: en su móvil Android, la pantalla de inicio, PREGUNTAR y una llamada entrante; en el iPhone de la familia, su móvil, contactos y medicinas" loading="lazy" width="2130" height="860">
       </div>
@@ -87,7 +94,7 @@
       </div>
       <div class="card">
         <h3>El de la familia</h3>
-        <p><strong>iPhone con iOS 17 o superior</strong>, o <strong>Android 8 o superior</strong>.</p>
+        <p><strong>Android 8 o superior</strong>: se descarga y se instala. <strong>iPhone con iOS 17 o superior</strong>: hoy solo se puede instalar desde un Mac con Xcode.</p>
         <p class="muted">Se conecta a su móvil por internet. Podéis usarlo varios hermanos a la vez.</p>
       </div>
     </div>
@@ -105,14 +112,16 @@
           <li><a href="https://github.com/htsecurity/movil-abuelos#preparar-el-móvil">Cómo preparar su móvil con protección completa</a></li>
           <li><a href="https://github.com/htsecurity/movil-abuelos/issues/new/choose">¿Te atascas? Abre una incidencia en GitHub y te ayudamos (es público: sin correos ni teléfonos)</a></li>
         </ul>
-        <p class="muted"><a href="https://github.com/htsecurity/movil-abuelos#instalar-abueloos-gratis-pidiéndoselo-a-una-ia">¿No sabes programar?</a> <a href="https://github.com/htsecurity/freevibe">freevibe</a> es un asistente de IA gratis
-          que te guía paso a paso. <a href="https://youtu.be/6awlkdtrnnU">Mira el tutorial en vídeo (5:39)</a>.</p>
+        <p class="muted">Para instalarlo no hace falta saber programar: usa el instalador de arriba. Si prefieres que una IA lo haga por ti, sigue
+          <a href="https://github.com/htsecurity/movil-abuelos#instalar-abueloos-gratis-pidiéndoselo-a-una-ia">la guía</a> con freevibe en la terminal
+          o mira <a href="https://youtu.be/6awlkdtrnnU">el vídeo</a> (5:39). Con ese método hay que restablecer antes el móvil y se borra todo.</p>
       </div>
       <div class="card">
         <h3>2. En el de la familia</h3>
         <p><strong>Familia necesita una nube que monta la propia familia</strong>, con un proyecto de Supabase. Los contactos y las medicinas se cambian desde Familia: sin esa nube, hoy no se pueden poner en su móvil.</p>
         <ul class="links">
           <li><a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk">Descargar Familia 2.2 para el segundo Android</a></li>
+          <li><a href="https://github.com/htsecurity/movil-abuelos#compilar">¿Tienes iPhone? Así se instala desde un Mac</a></li>
           <li><a href="https://github.com/htsecurity/movil-abuelos#conectar-la-nube">Cómo montar la nube y conectar los dos móviles</a></li>
         </ul>
       </div>
@@ -123,6 +132,10 @@
 
 <footer class="foot">
   <div class="wrap">
+    <p>AbueloOS lo hicimos tres hermanos para nuestra abuela. Soy Héctor y lo publico como
+      <a href="https://github.com/htsecurity">htsecurity</a>.
+      <a href="https://htsecurity.github.io/">Mis otras apps</a> ·
+      <a href="https://www.youtube.com/@htsecuritygithub">YouTube</a></p>
     <p><strong>AbueloOS</strong> · Gratis y open source (licencia MIT) ·
       <a href="https://github.com/htsecurity/movil-abuelos">GitHub</a> ·
       <a href="privacidad.html">Privacidad</a></p>

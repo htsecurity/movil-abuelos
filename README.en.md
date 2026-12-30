@@ -174,10 +174,9 @@ The first time, npx asks whether it may download freevibe (“Ok to proceed?”)
 Then freevibe asks whether you trust the folder: choose “1. Sí, confiar en esta carpeta y empezar” (“1. Yes, trust this folder and start”).
 (In the test, freevibe was already installed and set up; the first time it may show you another screen or two.)
 
-freevibe is on npm and `npx freevibe` downloads it from there (the latest version is 0.3.3, from 10 December
-2026). Opened that way, freevibe shows you the line to install it as a command, `npm install -g freevibe`, and after that
-typing `freevibe` is enough. You do not need that to install AbueloOS. The test of this guide was done with 0.3.0;
-we have not repeated it with 0.3.3.
+freevibe is on npm and `npx freevibe` downloads the latest version published there. Opened that way, freevibe shows you
+the line to install it as a command, `npm install -g freevibe`, and after that typing `freevibe` is enough. You do not
+need that to install AbueloOS. We tested this guide with 0.3.0 and have not repeated it with later versions.
 
 > **Careful:** free models may keep what you send them (freevibe says so on its first screen).
 > Do not type personal data or passwords.
@@ -403,6 +402,8 @@ saying which phones you use and what you see on screen (do not paste the key, em
 - If it recognizes a phrase about a fall, feeling ill, being lost, or a scam, only the kind of alert is sent,
   and the family's database stores a fixed sentence, never their words.
 - `.env`, the signing keys, and the family's photos are in `.gitignore`.
+
+Three of us, all siblings, made AbueloOS for our grandmother. I publish and maintain it as [htsecurity](https://htsecurity.github.io/en/), where you'll find my other apps too.
 
 ## License
 

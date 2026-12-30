@@ -18,7 +18,7 @@ Cuéntanos:
 - El móvil y la versión de Android o iOS.
 - Los pasos para reproducirlo y qué consigue quien lo aprovecha.
 
-Somos dos hermanos y lo mantenemos en nuestro tiempo libre: te contestaremos en cuanto podamos.
+Somos hermanos y lo mantenemos en nuestro tiempo libre: te contestaremos en cuanto podamos.
 Cuando esté arreglado, publicaremos el aviso.
 
 ## Qué nos interesa especialmente
