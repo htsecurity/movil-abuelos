@@ -176,7 +176,7 @@ Depois o freevibe pergunta se confias na pasta: escolhe «1. Sí, confiar en est
 
 O freevibe está no npm e o `npx freevibe` descarrega a última versão publicada lá. Aberto assim, o freevibe mostra-te a
 linha para o deixar instalado como comando, `npm install -g freevibe`, e depois basta escrever `freevibe`. Para instalar
-o AbueloOS não faz falta. Testámos este guia com a 0.3.0 e não repetimos o teste com versões posteriores.
+o AbueloOS não faz falta. Testámos este guia com o freevibe 0.3.0 e não repetimos o teste com versões posteriores.
 
 > **Atenção:** os modelos grátis podem guardar o que lhes envias (o freevibe avisa no primeiro ecrã).
 > Não lhe escrevas dados pessoais nem palavras-passe.
