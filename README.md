@@ -249,8 +249,6 @@ la opción, o con las flechas e Intro; Esc es «No».
   y ofrece «1. No (recomendado)», «2. Sí, solo esta vez» y «3. No, y explicarle qué hacer distinto».
   - **Elige siempre «1. No (recomendado)».** Si la orden lee `.env` o la clave de firma (`android/keystore/`), la
     contraseña de tu clave de firma o las claves de la nube pueden llegar al modelo gratis, que puede guardarlas.
-  - También es «No» si pide `sudo` o la contraseña del ordenador, si instala algo desde internet o si toca archivos
-    fuera de la carpeta de AbueloOS, aunque solo los mire.
   - Después escribe «sigue el README» para que continúe. Todavía no hemos probado la instalación completa rechazando
     la tarjeta roja: en la prueba, nuestro programa la aceptó.
 - Si eliges «No», freevibe se para (pone «rechazado» y «! Lo paraste tú.»). En la prueba, al escribirle
@@ -345,8 +343,8 @@ así que cualquier comentario o sugerencia es bienvenido: en sus [incidencias](h
 > [freevibe](https://github.com/htsecurity/freevibe) (a free AI coding agent for the terminal, `npx freevibe`, no key needed)
 > in this folder and ask it to install AbueloOS on the phone. It asks before every command. On a
 > red card always answer «1. No (recomendado)» and then type «sigue el README»: accepting it can send your signing
-> password or cloud keys to the free model. Also answer «No» for sudo or the computer's password, installing anything
-> from the internet, and files outside the folder (even just looking). Claude Code or other coding agents can follow the same [AGENTS.md](AGENTS.md).
+> password or cloud keys to the free model. On a normal card, answer «1. Sí» only if it is a step in
+> this guide or in [AGENTS.md](AGENTS.md). Claude Code or other coding agents can follow the same [AGENTS.md](AGENTS.md).
 > If it shows «Ningún proveedor pudo responder», wait a minute and type «sigue».
 > Tested on 9 Dec 2026 with freevibe 0.3.0 and its free model (cards say «lo pide: kilo › Muse Ember 1.1»), on a Mac
 > that already had Java, Python and the Android tools and a freshly wiped Android 14 emulator with no Google account,

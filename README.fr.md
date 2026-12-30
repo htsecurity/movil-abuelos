@@ -205,8 +205,6 @@ l'option, ou avec les flèches et Entrée ; Échap, c'est « No ».
   et propose « 1. No (recomendado) », « 2. Sí, solo esta vez » et « 3. No, y explicarle qué hacer distinto ».
   - **Choisis toujours « 1. No (recomendado) ».** Si la commande lit `.env` ou la clé de signature (`android/keystore/`), le
     mot de passe de ta clé de signature ou les clés du cloud peuvent arriver au modèle gratuit, qui peut les garder.
-  - C'est aussi « No » si elle demande `sudo` ou le mot de passe de l'ordinateur, si elle installe quelque chose depuis
-    internet ou si elle touche des fichiers hors du dossier AbueloOS, même si elle ne fait que les regarder.
   - Écris ensuite « sigue el README » (« suis le README ») pour qu'il continue. Nous n'avons pas encore testé
     l'installation complète en refusant la carte rouge : dans le test, notre programme l'a acceptée.
 - Si tu choisis « No », freevibe s'arrête (il affiche « rechazado », « refusé », et « ! Lo paraste tú. », « ! C'est toi qui l'as arrêté. »). Dans le test, quand nous lui avons écrit

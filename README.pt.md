@@ -204,8 +204,6 @@ opção, ou com as setas e Enter; Esc é «No».
   e oferece «1. No (recomendado)», «2. Sí, solo esta vez» e «3. No, y explicarle qué hacer distinto».
   - **Escolhe sempre «1. No (recomendado)».** Se a ordem lê `.env` ou a chave de assinatura (`android/keystore/`), a
     palavra-passe da tua chave de assinatura ou as chaves da nuvem podem chegar ao modelo grátis, que as pode guardar.
-  - Também é «No» se pede `sudo` ou a palavra-passe do computador, se instala alguma coisa a partir da internet ou se
-    toca em ficheiros fora da pasta do AbueloOS, mesmo que só os olhe.
   - Depois escreve «sigue el README» («segue o README») para que continue. Ainda não testámos a instalação completa
     recusando o cartão vermelho: na prova, o nosso programa aceitou-o.
 - Se escolhes «No», o freevibe para (põe «rechazado», «rejeitado», e «! Lo paraste tú.», «! Paraste-o tu.»). Na prova, ao escrever-lhe

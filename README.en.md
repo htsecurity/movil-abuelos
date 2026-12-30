@@ -204,8 +204,6 @@ the option, or with the arrow keys and Enter; Esc is “No”.
   and offers “1. No (recomendado)”, “2. Sí, solo esta vez”, and “3. No, y explicarle qué hacer distinto”.
   - **Always choose “1. No (recomendado)”.** If the command reads `.env` or the signing key (`android/keystore/`), your
     signing-key password or your cloud keys can reach the free model, which may keep them.
-  - It is also “No” if it asks for `sudo` or the computer's password, if it installs something from the internet, or if it
-    touches files outside the AbueloOS folder, even if it only looks at them.
   - Then type “sigue el README” (“follow the README”) so that it continues. We have not yet tested the whole install with
     the red card refused: in the test, our program accepted it.
 - If you choose “No”, freevibe stops (it shows “rechazado”, “rejected”, and “! Lo paraste tú.”, “! You stopped it.”). In the test, when we typed
