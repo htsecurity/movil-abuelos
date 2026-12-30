@@ -12,8 +12,9 @@ Las notas completas de cada versión están en [Releases](https://github.com/hts
 - **«¿Qué tiempo hace?» también espera a ese sí**, salvo que la familia haya puesto su casa en la nube: entonces usa la de casa.
 - En los móviles que se actualizan, el permiso de Android sigue dado, pero AbueloOS no lo usa. Se puede quitar en Ajustes.
 - **Un aviso ya no corta URGENCIA.** Si durante su cuenta atrás de tres segundos sonaba una medicina, llamaban por
-  videollamada desde Familia o se abría otra pantalla, la llamada no salía y el móvil decía «Vale, no llamo». Ahora todo lo
-  demás espera a que acabe la llamada. Si aun así algo la corta, lo dice: «No he llamado. Toca otra vez URGENCIA.»
+  videollamada desde Familia o se abría otra pantalla, la llamada no salía y el móvil decía «Vale, no llamo». Ahora las
+  medicinas, los avisos y lo que llega desde Familia esperan a que acabe la llamada. Si otra cosa la corta, lo dice:
+  «No he llamado. Toca otra vez URGENCIA.»
   Vale también para las llamadas que se piden en PREGUNTAR.
 - Mientras tanto, la orden de abrir una aplicación desde Familia responde «Ahora está atendiendo un aviso. Prueba en un minuto.»
 - Compartir o no la ubicación no cambia las llamadas ni los avisos de ayuda.
