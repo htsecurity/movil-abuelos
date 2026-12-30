@@ -11,7 +11,7 @@ Las notas completas de cada versión están en [Releases](https://github.com/hts
   Hasta entonces la familia no ve dónde está el móvil y no funcionan «¿dónde estoy?» ni el silencio automático en misa o en el médico.
 - **«¿Qué tiempo hace?» también espera a ese sí**, salvo que la familia haya puesto su casa en la nube: entonces usa la de casa.
 - En los móviles que se actualizan, el permiso de Android sigue dado, pero AbueloOS no lo usa. Se puede quitar en Ajustes.
-- **URGENCIA ya no se queda sin llamar.** Si durante su cuenta atrás de tres segundos sonaba una medicina, llamaban por
+- **Un aviso ya no corta URGENCIA.** Si durante su cuenta atrás de tres segundos sonaba una medicina, llamaban por
   videollamada desde Familia o se abría otra pantalla, la llamada no salía y el móvil decía «Vale, no llamo». Ahora todo lo
   demás espera a que acabe la llamada. Si aun así algo la corta, lo dice: «No he llamado. Toca otra vez URGENCIA.»
   Vale también para las llamadas que se piden en PREGUNTAR.
