@@ -30,7 +30,7 @@ Escolhe a opção de conservar os dados para instalar ou atualizar sem repor o t
 [AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **Não sabes programar?** Pede a uma IA que o instale de graça: [vê o tutorial em vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
-ou [segue o guia passo a passo](#instalar-o-abueloos-de-graça-pedindo-a-uma-ia).
+ou [segue o guia passo a passo](#instalar-o-abueloos-de-graça-pedindo-a-uma-ia). Este método apaga tudo o que houver no telemóvel.
 
 <details>
 <summary>Sobre o projeto</summary>

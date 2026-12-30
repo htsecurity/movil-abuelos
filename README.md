@@ -31,7 +31,7 @@ La opción **Conservar mis datos** permite instalar o actualizar sin formatear e
 [AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **¿No sabes programar?** Instálalo gratis pidiéndoselo a una IA: [mira el tutorial en vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
-o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia).
+o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia). Este método borra todo lo que haya en el móvil.
 
 <details>
 <summary>Más sobre el proyecto</summary>

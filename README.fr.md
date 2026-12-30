@@ -30,7 +30,7 @@ Utilise le mode de conservation des données pour installer ou mettre à jour sa
 [AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **Tu ne sais pas programmer ?** Demande à une IA de l'installer gratuitement : [regarde le tutoriel vidéo (5:39)](https://youtu.be/6awlkdtrnnU)
-ou [suis le guide pas à pas](#installer-abueloos-gratuitement-en-le-demandant-à-une-ia).
+ou [suis le guide pas à pas](#installer-abueloos-gratuitement-en-le-demandant-à-une-ia). Cette méthode efface tout le contenu du téléphone.
 
 <details>
 <summary>À propos du projet</summary>

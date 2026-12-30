@@ -30,7 +30,7 @@ Choose **Keep your data** to install or update without a factory reset. The USB 
 [AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
 
 **Don't know how to program?** Ask an AI to install it for free: [watch the video tutorial (5:39)](https://youtu.be/6awlkdtrnnU)
-or [follow the step-by-step guide](#install-abueloos-for-free-by-asking-an-ai).
+or [follow the step-by-step guide](#install-abueloos-for-free-by-asking-an-ai). This method erases everything on the phone.
 
 <details>
 <summary>More about the project</summary>
