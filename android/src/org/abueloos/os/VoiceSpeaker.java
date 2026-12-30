@@ -78,6 +78,11 @@ public final class VoiceSpeaker {
         return current != null;
     }
 
+    /** The turn being said, or -1: a later sentence, or silence, is never mistaken for it. */
+    static synchronized long speakingTurn() {
+        return current == null ? -1L : current.token;
+    }
+
     private interface Source { void open(MediaPlayer player) throws IOException; }
 
     /** All state transitions hold the VoiceSpeaker monitor, including callbacks from binder. */
@@ -342,7 +347,7 @@ public final class VoiceSpeaker {
 
     /**
      * Speech nobody asked for with a tap (reminders, notice read-aloud, radio and assistant replies).
-     * During a call (and its end card) it waits; once the call screen is done it is spoken, or
+     * During a call (its countdown and its end card too) it waits; once the call screen is done it is spoken, or
      * dropped if it waited longer than AMBIENT_MAX_WAIT_MS. Only the newest waiting sentence is kept.
      */
     public static synchronized void speakAmbient(Context c, String text) {
@@ -357,7 +362,7 @@ public final class VoiceSpeaker {
     private static synchronized void speakAmbient(Context c, String text, boolean onAlarm) {
         if (text == null || text.trim().isEmpty()) return;
         Context app = c.getApplicationContext();
-        if (!occupied() && !StatusCenter.isInCall(app) && !InCallActivity.endCardBusy()) {
+        if (!occupied() && !StatusCenter.callOnItsWay(app) && !InCallActivity.endCardBusy()) {
             speak(app, text, onAlarm);
             return;
         }

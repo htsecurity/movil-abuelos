@@ -104,7 +104,7 @@ final class PowerWatcher extends BroadcastReceiver {
             case Intent.ACTION_SCREEN_ON:
                 main.postDelayed(()->{
                     Activity a=screens.resumed();
-                    if(a==null||!a.hasWindowFocus()||StatusCenter.isInCall(a)||CallBell.busy()||AbueloStore.isMaintenanceModeActive(a))return;
+                    if(a==null||!a.hasWindowFocus()||StatusCenter.callOnItsWay(a)||CallBell.busy()||AbueloStore.isMaintenanceModeActive(a))return;
                     android.app.KeyguardManager lock=a.getSystemService(android.app.KeyguardManager.class);
                     if(lock==null||lock.isKeyguardLocked()||lock.isDeviceSecure()||!AbueloDeviceAdminReceiver.isDeviceOwner(a))return;
                     if(AbueloStore.directWake(a)&&a instanceof HomeActivity)((HomeActivity)a).wakeHome();
@@ -152,7 +152,7 @@ final class PowerWatcher extends BroadcastReceiver {
 
     /** Nobody is talking: no call, no voice, no sheet, no medicine or notice screen in front. */
     private boolean isQuietMoment() {
-        if (StatusCenter.isInCall(app) || VoiceSpeaker.isSpeaking()) return false;
+        if (StatusCenter.callOnItsWay(app) || VoiceSpeaker.isSpeaking()) return false;
         Activity a = screens.resumed();
         if (a == null) return true;
         return !(a instanceof ReminderActivity) && !(a instanceof NoticeActivity) && Sheet.showing(a) == null;
@@ -187,7 +187,7 @@ final class PowerWatcher extends BroadcastReceiver {
     private boolean startFrameIfIdle() {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (hour < FRAME_FROM_HOUR || hour >= FRAME_UNTIL_HOUR) return false;
-        if (StatusCenter.isInCall(app) || StatusCenter.hasPendingNotice(app) || StatusCenter.isFamilyMaintenance(app)) {
+        if (StatusCenter.callOnItsWay(app) || StatusCenter.hasPendingNotice(app) || StatusCenter.isFamilyMaintenance(app)) {
             return false;
         }
         if (ReminderScheduler.findContextualDueReminder(app) != null) return false; // medicine first

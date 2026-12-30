@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
@@ -11,6 +14,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -133,15 +137,17 @@ public final class Sheet {
 
     /**
      * «VOY A LLAMAR A» + photo + name + a big 3, 2, 1 and the red «NO LLAMAR». After the count,
-     * onGo runs (it places the call); NO LLAMAR runs onCancel and says «Vale, no llamo.».
+     * onGo runs (it places the call); NO LLAMAR runs onCancel and says «Vale, no llamo.». onCut runs
+     * instead when something that was not her ended the count: the caller says and shows that the
+     * call was not made.
      */
     public static Sheet countdown(Activity a, CharSequence name, Drawable avatar, int seconds,
-                                  Runnable onGo, Runnable onCancel) {
-        return countdown(a, a.getString(R.string.tile_phone), name, avatar, seconds, onGo, onCancel);
+                                  Runnable onGo, Runnable onCancel, Runnable onCut) {
+        return countdown(a, a.getString(R.string.tile_phone), name, avatar, seconds, onGo, onCancel, onCut);
     }
 
     public static Sheet countdown(Activity a, CharSequence screenTitle, CharSequence name, Drawable avatar,
-                                  int seconds, Runnable onGo, Runnable onCancel) {
+                                  int seconds, Runnable onGo, Runnable onCancel, Runnable onCut) {
         Sheet s = new Sheet(a, R.color.page);
         s.closable = false;
         TitleBar bar = new TitleBar(a, screenTitle, false);
@@ -171,7 +177,7 @@ public final class Sheet {
         s.column.addView(hint, matchWrap());
         s.addFlex();
 
-        Countdown count = new Countdown(a, s, digit, seconds, onGo, onCancel);
+        Countdown count = new Countdown(a, s, digit, seconds, onGo, onCancel, onCut);
         Key stop = Ui.key(a, Key.Kind.STOP, Key.Size.PRIMARY, R.drawable.ic_close,
                 a.getString(R.string.kit_countdown_cancel), null, count::cancelByHer);
         stop.setLabelSize(34, 24);
@@ -188,58 +194,79 @@ public final class Sheet {
     /**
      * The countdown's timing. The voice first says «Voy a llamar a X. Si no quieres, toca el botón
      * rojo.»; only when it has finished (or after COUNTDOWN_SPEECH_MAX_MS if the voice never
-     * reports) do the numbers start, one spoken word per step. If she leaves (HOME, screen off,
-     * another screen on top: the activity pauses), if the window loses focus, if the screen closes
-     * or a call rings or is active, the count is cancelled at once and no call is placed.
+     * reports) do the numbers start, one spoken word per step. From start to finish it is marked in
+     * StatusCenter as a call on its way, so nothing of ours opens over it. If the activity pauses
+     * all the same, if the window is without the focus for a second, if the screen closes or a call
+     * rings or is active, the count ends at once and no call is placed. It is «Vale, no llamo.»
+     * only when that was her doing (NO LLAMAR, back, the home or the power key); for anything else
+     * onCut tells her that the call was not made.
      */
-    private static final class Countdown implements Application.ActivityLifecycleCallbacks {
+    private static final class Countdown implements Application.ActivityLifecycleCallbacks,
+            ViewTreeObserver.OnWindowFocusChangeListener {
         private final Activity a;
         private final Sheet sheet;
         private final TextView digit;
         private final Runnable onGo;
         private final Runnable onCancel;
-        private int left;
-        private boolean ticking = false;
-        private boolean done = false;
+        private final Runnable onCut;
+        /** Not the sheet's own queue: the sheet is already gone when the reason is settled. */
+        private final Handler main = new Handler(Looper.getMainLooper());
+        /** Decides every step; this class only tells it what happens and does what it answers. */
+        private final CountdownRules.Count rules;
         private final Runnable startTicks = this::startTicks;
         private final Runnable tick = this::tick;
+        private final Runnable settle = this::settle;
 
-        Countdown(Activity a, Sheet sheet, TextView digit, int seconds, Runnable onGo, Runnable onCancel) {
+        Countdown(Activity a, Sheet sheet, TextView digit, int seconds, Runnable onGo, Runnable onCancel,
+                  Runnable onCut) {
             this.a = a;
             this.sheet = sheet;
             this.digit = digit;
-            this.left = Math.max(1, seconds);
+            this.rules = new CountdownRules.Count(seconds);
             this.onGo = onGo;
             this.onCancel = onCancel;
+            this.onCut = onCut;
         }
 
         void start(String warning) {
             Log.i(TAG, "countdown: warning spoken");
+            StatusCenter.countdownStarted(this, rules.markMs(Ui.COUNTDOWN_SPEECH_MAX_MS, Ui.COUNTDOWN_STEP_MS));
             a.getApplication().registerActivityLifecycleCallbacks(this);
+            View decor = a.getWindow().getDecorView();
+            decor.getViewTreeObserver().addOnWindowFocusChangeListener(this);
+            onWindowFocusChanged(decor.hasWindowFocus());
             VoiceSpeaker.speakThen(a, warning, startTicks);
             sheet.box.postDelayed(startTicks, Ui.COUNTDOWN_SPEECH_MAX_MS);
         }
 
         private void startTicks() {
             sheet.box.removeCallbacks(startTicks);
-            if (done || ticking || cancelIfLeft()) return;
-            ticking = true;
-            Log.i(TAG, "countdown: numbers start");
-            showAndSay(left);
-            sheet.box.postDelayed(tick, Ui.COUNTDOWN_STEP_MS);
+            obey(rules.startNumbers(isAway(), StatusCenter.isInCall(a), SystemClock.uptimeMillis()));
         }
 
         private void tick() {
-            if (done || cancelIfLeft()) return;
-            left--;
-            if (left <= 0) {
-                Log.i(TAG, "countdown: go");
-                finish();
-                if (onGo != null) onGo.run();
-                return;
+            obey(rules.tick(isAway(), StatusCenter.isInCall(a), SystemClock.uptimeMillis()));
+        }
+
+        private void obey(CountdownRules.Step step) {
+            switch (step) {
+                case SAY_NUMBER:
+                    showAndSay(rules.left());
+                    sheet.box.postDelayed(tick, Ui.COUNTDOWN_STEP_MS);
+                    break;
+                case CALL:
+                    Log.i(TAG, "countdown: go");
+                    StatusCenter.callPlaced(); // before finish(): no gap for a family order on its own thread
+                    finish();
+                    release();
+                    if (onGo != null) onGo.run();
+                    break;
+                case CUT:
+                    finish();
+                    settle();
+                    break;
+                default:
             }
-            showAndSay(left);
-            sheet.box.postDelayed(tick, Ui.COUNTDOWN_STEP_MS);
         }
 
         private void showAndSay(int n) {
@@ -248,51 +275,83 @@ public final class Sheet {
             VoiceSpeaker.speak(a, numberWord(n));
         }
 
+        /** The screen or its sheet is gone; the lost focus is the rules' own. */
+        private boolean isAway() {
+            return a.isFinishing() || a.isDestroyed() || !sheet.showing;
+        }
+
         /** NO LLAMAR, or back. */
         void cancelByHer() {
-            if (done) return;
+            if (!rules.cancelByHer()) return;
             Log.i(TAG, "countdown: cancelled by her");
             finish();
+            release();
+            sayCancelled();
+        }
+
+        private void sayCancelled() {
             VoiceSpeaker.speak(a, a.getString(R.string.kit_countdown_cancel_spoken));
             if (onCancel != null) onCancel.run();
         }
 
-        /** True (and the count cancelled, with no call) when she is no longer looking at it. */
-        private boolean cancelIfLeft() {
-            boolean gone = a.isFinishing() || a.isDestroyed() || !sheet.showing
-                    || !a.getWindow().getDecorView().hasWindowFocus();
-            if (!gone && !StatusCenter.isInCall(a)) return false;
-            cancelBecauseLeft();
-            return true;
+        /** The screen is no longer in front: the count is over now; whose doing it was may take a moment to know. */
+        private void endBecauseLeft() {
+            if (!rules.leave()) return;
+            finish();
+            if (a.isChangingConfigurations() || a.isDestroyed()) {
+                settle();
+            } else {
+                // The home key on Home itself pauses and resumes it in one go, so the next turn is enough.
+                main.postDelayed(settle, a instanceof HomeActivity ? 0L : CountdownRules.HOME_SETTLE_MS);
+            }
         }
 
-        private void cancelBecauseLeft() {
-            if (done) return;
-            boolean inCall = StatusCenter.isInCall(a);
-            Log.i(TAG, "countdown: cancelled, " + (inCall ? "a call" : "she left the screen"));
-            finish();
-            // Never talk over a ringing or active call; otherwise say plainly that no call was made.
-            if (!inCall) VoiceSpeaker.speak(a, a.getString(R.string.kit_countdown_cancel_spoken));
-            if (onCancel != null) onCancel.run();
+        private void settle() {
+            release();
+            CountdownRules.Cut cut = rules.settle(StatusCenter.isInCall(a), isScreenOn());
+            if (cut == null) return;
+            Log.i(TAG, "countdown: cut, " + cut);
+            if (cut == CountdownRules.Cut.HER) {
+                sayCancelled();
+            } else if (cut == CountdownRules.Cut.OTHER) {
+                onCut.run();
+            } else if (onCancel != null) {
+                onCancel.run(); // never talk over a ringing or active call
+            }
+        }
+
+        private boolean isScreenOn() {
+            PowerManager pm = a.getSystemService(PowerManager.class);
+            return pm == null || pm.isInteractive();
         }
 
         private void finish() {
-            done = true;
-            a.getApplication().unregisterActivityLifecycleCallbacks(this);
+            StatusCenter.countdownEnded(this);
             sheet.box.removeCallbacks(tick);
             sheet.box.removeCallbacks(startTicks);
             VoiceSpeaker.stop();
             sheet.dismiss();
         }
 
+        private void release() {
+            main.removeCallbacks(settle);
+            a.getApplication().unregisterActivityLifecycleCallbacks(this);
+            a.getWindow().getDecorView().getViewTreeObserver().removeOnWindowFocusChangeListener(this);
+        }
+
+        @Override
+        public void onWindowFocusChanged(boolean hasFocus) {
+            rules.focus(hasFocus, SystemClock.uptimeMillis());
+        }
+
         @Override
         public void onActivityPaused(Activity paused) {
-            if (paused == a) cancelBecauseLeft();
+            if (paused == a) endBecauseLeft();
         }
 
         @Override
         public void onActivityDestroyed(Activity destroyed) {
-            if (destroyed == a) cancelBecauseLeft();
+            if (destroyed == a) endBecauseLeft();
         }
 
         @Override
@@ -301,8 +360,11 @@ public final class Sheet {
         @Override
         public void onActivityStarted(Activity act) {}
 
+        /** Home in front right after the pause: she pressed the home key (nothing else opens Home). */
         @Override
-        public void onActivityResumed(Activity act) {}
+        public void onActivityResumed(Activity act) {
+            if (act instanceof HomeActivity && rules.homeInFront()) settle();
+        }
 
         @Override
         public void onActivityStopped(Activity act) {}

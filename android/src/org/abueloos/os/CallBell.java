@@ -116,7 +116,7 @@ public final class CallBell extends Service {
             if(id.length()>64||sender.length()>64)return;
             if(kind.equals("assist")||kind.equals("received")){HelpDesk.receive(this,contact,p);return;}
             if(kind.equals("bye")){if(id.equals(ring)&&key.equals(line)&&from.equals(sender))clear(false);return;}
-            if(!kind.equals("invite")||busy()||!ring.isEmpty())return;
+            if(!kind.equals("invite")||busy()||StatusCenter.callStarting()||!ring.isEmpty())return;
             long left=30000-Math.abs(System.currentTimeMillis()-p.getLong("at"));
             if(left<2500)return;
             SharedPreferences hist=getSharedPreferences("ring-history",0);

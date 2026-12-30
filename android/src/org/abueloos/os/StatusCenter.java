@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
+import android.os.SystemClock;
 import android.telecom.TelecomManager;
 
 /**
@@ -28,6 +29,11 @@ public final class StatusCenter {
 
     /** What the title bar of a sub-screen turns into. */
     public enum Takeover { CALL, NOTICE, BATTERY10, NONE }
+
+    /** The call a countdown is about to place, or has just placed. */
+    private static final CountdownRules.Mark CALL_AHEAD = new CountdownRules.Mark();
+    /** «No he llamado»: written by the countdown that was cut, shown by Home. */
+    static final CountdownRules.NotCalled NOT_CALLED = new CountdownRules.NotCalled();
 
     private StatusCenter() {}
 
@@ -56,6 +62,44 @@ public final class StatusCenter {
         }
     }
 
+    /**
+     * A call that is on or about to be: what opens or speaks by itself (a medicine alarm, a family
+     * order, a video ring, the photo frame) asks this and not isInCall, or it would cancel URGENCIA
+     * in the middle of its 3, 2, 1. What she touches herself, and what only shows a call, asks isInCall.
+     * It leaves the mark alone: a call that waited for a SIM is in isInCall and out of it again.
+     */
+    static boolean callOnItsWay(Context c) {
+        return isInCall(c) || callStarting();
+    }
+
+    /** Only the part Telecom may not know yet: a countdown is running, or its call was just placed. */
+    static boolean callStarting() {
+        return CALL_AHEAD.on(SystemClock.elapsedRealtime()) || AbueloInCallService.isConnecting();
+    }
+
+    /** maxMs: longer than this countdown can last, so its mark ends even if nothing else ends it. */
+    static void countdownStarted(Object countdown, long maxMs) {
+        NOT_CALLED.answered();
+        CALL_AHEAD.countdownStarted(countdown, SystemClock.elapsedRealtime(), maxMs);
+    }
+
+    static void countdownEnded(Object countdown) {
+        CALL_AHEAD.countdownEnded(countdown);
+    }
+
+    static void callPlaced() {
+        NOT_CALLED.answered();
+        CALL_AHEAD.placed(SystemClock.elapsedRealtime());
+    }
+
+    /**
+     * The call has come and gone: a short one leaves no mark behind. Never while it is there: the
+     * call screen gets it still CONNECTING, which isInCall does not count.
+     */
+    static void callArrived() {
+        CALL_AHEAD.arrived();
+    }
+
     public static boolean hasPendingNotice(Context c) {
         try {
             return !NoticeCenter.pendingNotices(c).isEmpty();
@@ -72,13 +116,13 @@ public final class StatusCenter {
     }
 
     /**
-     * True while the call screen still has her attention: a call, its end card still owed or on
+     * True while the call screen still has her attention: a call (or one on its way), its end card still owed or on
      * screen (3 s, or 8 s while PROBAR OTRA VEZ is offered), or the voice still talking (the
      * card's own sentence). Speech held during a call, the reminders that waited for the call and
      * the post-call reminder all wait for this, so none of them cuts the end card or its sentence.
      */
     public static boolean callScreenBusy(Context c) {
-        return isInCall(c) || InCallActivity.endCardBusy() || VoiceSpeaker.isSpeaking();
+        return callOnItsWay(c) || InCallActivity.endCardBusy() || VoiceSpeaker.isSpeaking();
     }
 
     /** Battery level 0-100 from the sticky intent, or -1 when unknown. */

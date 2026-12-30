@@ -624,7 +624,7 @@ Dos avisos por día de la cita, cada uno con su tarjeta (la del día sustituye a
   «Radio y voz». Las demás voces siguen ese nivel (`docs/REMOTE_ORDERS.md`).
 - **Ocupada**: no habla mientras ocurre cualquiera de estas cosas. Lo vuelve a mirar cada 2 min, y
   esas esperas no cuentan.
-  - una llamada y su tarjeta final;
+  - una llamada, su cuenta atrás y su tarjeta final;
   - otra voz, o una voz esperando a que acabe una llamada;
   - un recordatorio de medicina en pantalla;
   - la pantalla AVISO;

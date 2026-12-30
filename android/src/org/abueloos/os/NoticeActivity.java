@@ -65,7 +65,9 @@ public final class NoticeActivity extends Activity {
     /** After AVISO QUITADO, while a call rings and its screen is not up yet, check again this often. */
     private static final long RINGING_RETRY_MS = 300L;
 
-    private static int resumedCount = 0;
+    private static volatile int resumedCount = 0;
+    /** The notice in front is an appointment (read by the family's orders on their own thread). */
+    private static volatile boolean eventInFront = false;
 
     private String currentId = "";
     private String readId = "";
@@ -119,6 +121,11 @@ public final class NoticeActivity extends Activity {
     /** True while the Aviso screen is in front (arrival then only chimes, the voice may be reading). */
     static boolean isShowing() {
         return resumedCount > 0;
+    }
+
+    /** True while this screen reads her an appointment aloud. */
+    static boolean isTellingEvent() {
+        return isShowing() && eventInFront && VoiceSpeaker.isSpeaking();
     }
 
     @Override
@@ -219,6 +226,7 @@ public final class NoticeActivity extends Activity {
         int pos = indexOf(list, currentId);
         if (pos < 0) pos = 0;
         item = list.get(pos);
+        eventInFront = item.isEvent();
         currentId = item.id;
         NoticeCenter.markSeen(this, item.id);
         unknown = NoticeCenter.isUnknownSender(this, item);

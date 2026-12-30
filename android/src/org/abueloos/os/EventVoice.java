@@ -21,7 +21,7 @@ import java.util.Set;
 /**
  * The voice of her agenda's cards (docs/AGENDA.md §8). For each card still on her screens and not
  * opened, at its time: no voice between 22:00 and 07:00 unless the notice is itself a night one
- * (then it waits for 07:00 and wakes the screen); while she is busy (a call and its end card,
+ * (then it waits for 07:00 and wakes the screen); while she is busy (a call, its countdown and its end card,
  * another voice, a medicine reminder, the Aviso screen, the microphone) it looks again in 2 min,
  * which never counts; in church, at the doctor's or in the 1 h silence it vibrates once, lights the
  * screen and looks again every 10 min. Otherwise the screen wakes, a soft chime, and one sentence for
@@ -36,7 +36,16 @@ final class EventVoice {
     private static final long[] VIBRATION = {0, 500, 300, 500};
     private static final long WAKE_MS = 15_000L;
 
+    /** The voice turn (VoiceSpeaker.speakingTurn) of the last sentence said here. */
+    private static volatile long toldTurn = -1L;
+
     private EventVoice() {}
+
+    /** True while her appointments are being told aloud. */
+    static boolean isTelling() {
+        long turn = VoiceSpeaker.speakingTurn();
+        return turn >= 0 && turn == toldTurn;
+    }
 
     static void runSoon(Context c) {
         Context app = c.getApplicationContext();
@@ -93,6 +102,7 @@ final class EventVoice {
         wakeScreen(app);
         Ui.softChime(app);
         VoiceSpeaker.speakThenOnAlarm(app, EventSayings.together(parts), () -> spokenToTheEnd(app, ids, nowMs));
+        toldTurn = VoiceSpeaker.speakingTurn();
         Log.i(EventScheduler.TAG, "agenda voice: " + ids.size() + " notice(s)");
     }
 
@@ -110,7 +120,7 @@ final class EventVoice {
         EventScheduler.rearm(app);
     }
 
-    /** A call and its end card, another voice, a medicine reminder, the Aviso screen, the microphone. */
+    /** A call, its countdown and its end card, another voice, a medicine reminder, the Aviso screen, the microphone. */
     private static boolean busy(Context app) {
         return StatusCenter.callScreenBusy(app) || VoiceSpeaker.hasWaitingAmbient() || ReminderActivity.isShowing()
                 || NoticeActivity.isShowing() || MicBusy.now();

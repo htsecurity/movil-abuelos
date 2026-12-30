@@ -24,6 +24,7 @@
     <string name="ask_offline">Non c’è connessione a Internet. Riprova tra poco.</string>
     <string name="ask_confused">Scusa, non ho capito. Puoi ripetere?</string>
     <string name="ask_call_tap">Per chiamare, tocca il pulsante verde.</string>
+    <string name="ask_not_called">Non ho chiamato. Chiedimelo di nuovo.</string>
     <string name="ask_in_call">Ora sei al telefono.</string>
     <string name="ask_light_is_off">Torcia spenta.</string>
     <string name="web_default_title">INTERNET</string>

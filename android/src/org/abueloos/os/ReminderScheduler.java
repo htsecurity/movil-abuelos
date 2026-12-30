@@ -29,7 +29,8 @@ import java.util.Set;
  * - a daily dose rings 20 min after its time, so the post-call window (-30 to +90 min) gets the first chance;
  * - an unanswered alarm repeats every Ui.REMINDER_REPEAT_MS, Ui.REMINDER_REPEATS times, then it is
  *   recorded as unanswered for the family (unansweredToday);
- * - during a call nothing rings and no reminder screen stays under the call: it shows when the call ends;
+ * - during a call, or the countdown before one, nothing rings and no reminder screen stays under the
+ *   call: it shows when the call ends, or when the countdown ends without a call;
  * - a fasting alert (D18) rings before the test and shows again on screen-on until the test, at most
  *   every 30 min.
  * Each reminder has one alarm slot (one PendingIntent), and a repeat travels in the snooze time,
@@ -391,6 +392,7 @@ public final class ReminderScheduler {
             MAIN.postDelayed(() -> checkCallEnded(app), CALL_POLL_MS);
             return;
         }
+        // A countdown still running (callScreenBusy) is waited for too: a call or a NO LLAMAR follows.
         // Let the call screen show «terminada» (3 s, 8 s with PROBAR OTRA VEZ) and finish its sentence.
         // A sentence held during the call goes first: the reminder's own voice would cut it.
         if (StatusCenter.callScreenBusy(app) || VoiceSpeaker.hasWaitingAmbient()) {
@@ -439,7 +441,7 @@ public final class ReminderScheduler {
     /** Shows today's fasting alert if the screen just turned on before the test. */
     public static void onScreenOn(Context c) {
         Context app = c.getApplicationContext();
-        if (StatusCenter.isInCall(app) || StatusCenter.isFamilyMaintenance(app)) return;
+        if (StatusCenter.callOnItsWay(app) || StatusCenter.isFamilyMaintenance(app)) return;
         String today = today();
         int nowMins = minutesOfDay(Calendar.getInstance());
         for (AbueloStore.ReminderItem r : AbueloStore.reminders(app)) {

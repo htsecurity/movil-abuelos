@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.WindowManager;
 
 import java.util.List;
@@ -22,6 +23,7 @@ public final class AskActivity extends Activity {
     /** Opens Radio after its sentence; this long at most if the voice never reports the end. */
     private static final long RADIO_OPEN_MAX_MS = 8_000L;
     private static final int AVATAR_DP = 140;
+    private static final String STATE_NOT_CALLED = "not_called";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private AskScreen screen;
@@ -30,6 +32,8 @@ public final class AskActivity extends Activity {
     /** Bumped by every new question, so a slow answer to an older one is dropped. */
     private int turn;
     private boolean visible = false;
+    /** The last countdown was cut by something that was not her: still said if this screen is made again. */
+    private boolean notCalled = false;
     private final Runnable torchAutoOff = () -> {
         AskDevice.setTorch(getApplicationContext(), false);
         screen.showQuestions();
@@ -54,9 +58,16 @@ public final class AskActivity extends Activity {
             }
         });
         listener = new AskListener(this, new Heard());
-        screen.showMessage(greeting());
+        notCalled = savedInstanceState != null && savedInstanceState.getBoolean(STATE_NOT_CALLED);
+        screen.showMessage(notCalled ? getString(R.string.ask_not_called) : greeting());
         screen.read();
         handleDevText(getIntent());
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(STATE_NOT_CALLED, notCalled);
     }
 
     @Override
@@ -180,6 +191,8 @@ public final class AskActivity extends Activity {
 
     /** Same pipeline for speech, question keys and the DEV text. */
     private void ask(String text) {
+        notCalled = false;
+        StatusCenter.NOT_CALLED.answered();
         listener.destroy();
         screen.setListening(false);
         screen.setThinking(true);
@@ -252,7 +265,7 @@ public final class AskActivity extends Activity {
 
     private void openRadioNow() {
         handler.removeCallbacks(openRadio);
-        if (!visible || isFinishing()) return;
+        if (!visible || isFinishing() || StatusCenter.callOnItsWay(this)) return; // she asked for a call meanwhile
         startActivity(new Intent(this, RadioActivity.class));
     }
 
@@ -296,7 +309,20 @@ public final class AskActivity extends Activity {
             } else {
                 offerCallKeys(people);
             }
-        });
+        }, () -> tellNotCalled(people));
+    }
+
+    /**
+     * Something that was not her ended the count: she hears it at once, and the call key stays
+     * offered here. If she goes to Home instead, Home shows it.
+     */
+    private void tellNotCalled(List<AbueloStore.ContactItem> people) {
+        notCalled = true;
+        StatusCenter.NOT_CALLED.write(CountdownRules.From.ASK, SystemClock.elapsedRealtime());
+        lastReply = getString(R.string.ask_not_called);
+        screen.showAnswer(lastReply, null, false);
+        offerCalls(people, false);
+        VoiceSpeaker.speak(this, lastReply);
     }
 
     /** Up to two green «LLAMAR A …» keys; with an emergency, the second row is «LLAMAR AL 112». */

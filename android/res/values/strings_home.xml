@@ -40,6 +40,7 @@
     <string name="home_urgent_112">LLAMAR AL 112</string>
     <string name="home_urgent_in_call">Ya estás en una llamada. Si necesitas ayuda, cuelga y toca Urgencia otra vez.</string>
     <string name="home_urgent_in_other_call">Ya estás en una llamada de otra aplicación, como WhatsApp. Si necesitas ayuda, cuélgala allí y toca Urgencia otra vez.</string>
+    <string name="home_urgent_not_called">No he llamado. Toca otra vez URGENCIA.</string>
 
     <!-- Messages and voice -->
     <string name="home_vishing_block">Ahora no. Estás en una llamada. Nadie del banco te pide entrar aquí por teléfono.</string>

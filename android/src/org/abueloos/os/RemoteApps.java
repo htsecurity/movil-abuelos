@@ -129,17 +129,19 @@ final class RemoteApps {
     static RemoteOrder.Outcome open(Context c, String pkg, boolean approve) {
         if (!isValidPackage(pkg)) return invalidPackage();
         if (neverInKiosk(c, pkg)) return kioskEscape();
-        if (isInCall(c)) {
-            return RemoteOrder.Outcome.failed("Está hablando por teléfono; no se abre nada durante una llamada.");
-        }
+        RemoteOrder.Outcome busy = busy(c);
+        if (busy != null) return busy;
         Intent launch = PackageOps.isInstalled(c, pkg) ? PackageOps.launchIntent(c, pkg) : null;
         if (launch == null) return RemoteOrder.Outcome.failed("No está instalada en su móvil (o no se puede abrir).");
         if (approve) {
             approve(c, pkg); // in the lock-task list before the launch, or the kiosk blocks it
             RemoteState.changed(c);
         }
-        wakeScreen(c);
         String name = PackageOps.appLabel(c, pkg);
+        // The approval above takes a moment, and URGENCIA or an alarm may have begun meanwhile.
+        busy = busy(c);
+        if (busy != null) return busy;
+        wakeScreen(c);
         try {
             c.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
         } catch (RuntimeException e) {
@@ -147,6 +149,18 @@ final class RemoteApps {
             return RemoteOrder.Outcome.failed("No se pudo abrir " + name + ".");
         }
         return RemoteOrder.Outcome.done("Abierta " + name + " en su móvil");
+    }
+
+    /** Why nothing may open over what she is doing now, or null: a call, its countdown, a medicine, an appointment. */
+    private static RemoteOrder.Outcome busy(Context c) {
+        if (isInCall(c)) {
+            return RemoteOrder.Outcome.failed("Está hablando por teléfono; no se abre nada durante una llamada.");
+        }
+        if (StatusCenter.callStarting() || ReminderActivity.isOnScreen() || EventVoice.isTelling()
+                || NoticeActivity.isTellingEvent()) {
+            return RemoteOrder.Outcome.failed("Ahora está atendiendo un aviso. Prueba en un minuto.");
+        }
+        return null;
     }
 
     @SuppressWarnings("MissingPermission")

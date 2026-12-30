@@ -117,7 +117,7 @@ Implementación de referencia: `scripts/remote_order.py` (firma, envía y lista 
 
 | kind | target | label | args | qué hace el móvil |
 |---|---|---|---|---|
-| `open_app` | paquete | | | Enciende la pantalla y abre la app (y la permite en el quiosco). Nunca durante una llamada |
+| `open_app` | paquete | | | Enciende la pantalla y abre la app (y la permite en el quiosco). Nunca durante una llamada ni la cuenta atrás de URGENCIA, ni mientras suena una medicina o se le dice una cita: entonces responde `failed` y «Ahora está atendiendo un aviso. Prueba en un minuto.» |
 | `hide_app` | paquete | | | La oculta (`setApplicationHidden(true)`), le quita el botón y el permiso |
 | `show_app` | paquete | | | La vuelve a mostrar (o la recupera si es del sistema) y la permite |
 | `add_button` | paquete **o** URL `https://` | texto del botón | `{"emoji": "📻"}` opcional | Botón propio en inicio. Paquete: abre la app (y la permite). URL: abre la web a pantalla completa con un botón gigante VOLVER AL INICIO. Como mucho 4 botones propios |

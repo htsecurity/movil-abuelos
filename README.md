@@ -65,6 +65,8 @@ son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia
 
 - **La ubicación está apagada hasta que alguien la acepta** en su móvil, en **FAMILIA › Ubicación**. Antes, con la protección
   completa, se activaba sola. Al actualizar queda apagada: si queréis seguir usándola, hay que aceptarla.
+- **URGENCIA ya no se queda sin llamar** si durante su cuenta atrás suena una medicina, entra una videollamada de Familia o se
+  abre otra pantalla. Todo lo demás espera, y si algo corta la llamada, el móvil lo dice.
 
 ## Novedades de la 3.4.2
 

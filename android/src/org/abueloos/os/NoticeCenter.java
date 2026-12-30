@@ -633,7 +633,7 @@ public final class NoticeCenter {
      */
     private static void announceArrival(Context c, NoticeItem item) {
         Context app = c.getApplicationContext();
-        boolean inCall = StatusCenter.isInCall(app);
+        boolean inCall = StatusCenter.callOnItsWay(app);
         wakeScreen(app);
         if (!ringerAllowsSound(app)) return;
         if (!inCall) Ui.softChime(app);
@@ -649,7 +649,7 @@ public final class NoticeCenter {
      */
     private static void chimeForCallLog(Context c) {
         Context app = c.getApplicationContext();
-        if (StatusCenter.isInCall(app) || !ringerAllowsSound(app)) return;
+        if (StatusCenter.callOnItsWay(app) || !ringerAllowsSound(app)) return;
         Ui.softChime(app);
     }
 

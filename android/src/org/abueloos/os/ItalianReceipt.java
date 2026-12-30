@@ -36,6 +36,8 @@ final class ItalianReceipt {
                 return "Per sicurezza non puoi aprire o autorizzare questa app a distanza.";
             case "Está hablando por teléfono; no se abre nada durante una llamada.":
                 return "Non puoi aprire app durante una chiamata.";
+            case "Ahora está atendiendo un aviso. Prueba en un minuto.":
+                return "Ora sta seguendo un avviso. Riprova tra un minuto.";
             case "No está instalada en su móvil (o no se puede abrir).": return "App assente o impossibile da aprire.";
             case "El enlace no es válido.": return "Link non valido.";
             case "Los enlaces tienen que empezar por https://": return "I link devono iniziare con https://";

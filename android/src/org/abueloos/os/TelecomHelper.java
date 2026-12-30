@@ -36,6 +36,7 @@ public final class TelecomHelper {
         if (rawPhone == null || rawPhone.trim().isEmpty()) return;
         String clean = rawPhone.replaceAll("[^0-9+]", "");
         if (clean.isEmpty()) return;
+        StatusCenter.callPlaced();
         NoticeCenter.clearMissedCallsForNumber(c, clean);
         Uri uri = Uri.fromParts("tel", clean, null);
         try {

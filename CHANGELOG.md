@@ -11,7 +11,12 @@ Las notas completas de cada versión están en [Releases](https://github.com/hts
   Hasta entonces la familia no ve dónde está el móvil y no funcionan «¿dónde estoy?» ni el silencio automático en misa o en el médico.
 - **«¿Qué tiempo hace?» también espera a ese sí**, salvo que la familia haya puesto su casa en la nube: entonces usa la de casa.
 - En los móviles que se actualizan, el permiso de Android sigue dado, pero AbueloOS no lo usa. Se puede quitar en Ajustes.
-- Las llamadas, URGENCIA y los avisos de ayuda funcionan igual.
+- **URGENCIA ya no se queda sin llamar.** Si durante su cuenta atrás de tres segundos sonaba una medicina, llamaban por
+  videollamada desde Familia o se abría otra pantalla, la llamada no salía y el móvil decía «Vale, no llamo». Ahora todo lo
+  demás espera a que acabe la llamada. Si aun así algo la corta, lo dice: «No he llamado. Toca otra vez URGENCIA.»
+  Vale también para las llamadas que se piden en PREGUNTAR.
+- Mientras tanto, la orden de abrir una aplicación desde Familia responde «Ahora está atendiendo un aviso. Prueba en un minuto.»
+- Compartir o no la ubicación no cambia las llamadas ni los avisos de ayuda.
 - «¿Dónde estoy?» ya no dice que la familia ve dónde está si no se comparte.
 
 ## v3.4.2 · Avisos de WhatsApp en voz alta

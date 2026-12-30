@@ -73,6 +73,14 @@ public final class AbueloInCallService extends InCallService {
         return activeCall;
     }
 
+    /** The call is here but Telecom does not count it yet: a slow phone can take over ten seconds to dial. */
+    static boolean isConnecting() {
+        Call call = activeCall;
+        if (call == null) return false;
+        int state = call.getState();
+        return state == Call.STATE_NEW || state == Call.STATE_CONNECTING || state == Call.STATE_SELECT_PHONE_ACCOUNT;
+    }
+
     public static AbueloInCallService currentService() {
         return instance;
     }
@@ -237,6 +245,7 @@ public final class AbueloInCallService extends InCallService {
     @Override
     public void onCallRemoved(Call call) {
         super.onCallRemoved(call);
+        StatusCenter.callArrived();
         call.unregisterCallback(callCallback);
         stopLoudRinging();
         releaseProximityLock();

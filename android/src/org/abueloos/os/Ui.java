@@ -450,11 +450,7 @@ public final class Ui {
      */
     static void goHome(Activity activity) {
         if (activity instanceof HomeActivity) {
-            Sheet sheet = Sheet.showing(activity);
-            if (sheet != null) {
-                sheet.dismiss();
-                return;
-            }
+            if (((HomeActivity) activity).closeSheet()) return;
             Object back = activity.getWindow().getDecorView().getTag(R.id.kit_back);
             if (back instanceof Runnable) ((Runnable) back).run();
             return;

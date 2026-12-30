@@ -41,8 +41,9 @@ public final class SystemEventReceiver extends BroadcastReceiver {
                 return;
             }
             ReminderScheduler.onAlarmFired(context, r);
-            if (StatusCenter.isInCall(context)) {
-                // Never over a call, not even for a moment: it rings once the call screen is done.
+            if (StatusCenter.callOnItsWay(context)) {
+                // Never over a call or the countdown before one, not even for a moment: it rings once
+                // the call screen is done, or once she has said NO LLAMAR.
                 ReminderScheduler.deferForCall(context, r, true);
                 return;
             }

@@ -29,6 +29,7 @@
     <string name="ask_offline">Ahora no hay internet. Prueba dentro de un rato.</string>
     <string name="ask_confused">Perdona, me he liado. Pídemelo otra vez.</string>
     <string name="ask_call_tap">Si quieres llamar, toca el botón verde.</string>
+    <string name="ask_not_called">No he llamado. Vuelve a pedírmelo.</string>
     <string name="ask_in_call">Ahora no. Estás en una llamada.</string>
     <string name="ask_light_is_off">Linterna apagada.</string>
 

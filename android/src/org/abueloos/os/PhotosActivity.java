@@ -153,8 +153,8 @@ public final class PhotosActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         slideshow = getIntent() != null && getIntent().getBooleanExtra(EXTRA_SLIDESHOW, false);
-        if (slideshow && StatusCenter.isInCall(this)) {
-            // Never put a photo frame over a ringing or active call.
+        if (slideshow && StatusCenter.callOnItsWay(this)) {
+            // Never put a photo frame over a ringing or active call, or one about to be placed.
             finish();
             return;
         }
@@ -407,7 +407,7 @@ public final class PhotosActivity extends Activity {
 
     /** The frame runs only by day, on the charger, with no call and nothing waiting for her. */
     private boolean slideshowAllowed() {
-        return !StatusCenter.isInCall(this) && !StatusCenter.hasPendingNotice(this) && isPluggedIn()
+        return !StatusCenter.callOnItsWay(this) && !StatusCenter.hasPendingNotice(this) && isPluggedIn()
                 && isSlideshowHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
     }
 

@@ -98,6 +98,13 @@ public class HomeActivity extends Activity {
     private String shownConfig = "";
     /** When Home last left the screen (elapsedRealtime), so page 2 also times out across screen-off. */
     private long pausedAt;
+    private boolean inFront;
+    /** Since when Home is in front (elapsedRealtime), 0 behind another screen; its own home key does not count as leaving. */
+    private long frontSince;
+    private final Runnable wentBehind = () -> frontSince = 0L;
+    /** The sheet of StatusCenter.NOT_CALLED, or the last one there was. */
+    private Sheet notCalledSheet;
+    private final Runnable watchNotCalled = this::showNotCalled;
 
     private final BroadcastReceiver systemEvents = new BroadcastReceiver() {
         @Override
@@ -148,6 +155,9 @@ public class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        inFront = true;
+        handler.removeCallbacks(wentBehind);
+        if (frontSince == 0L) frontSince = SystemClock.elapsedRealtime();
         handler.postDelayed(listenVideo, 1200L);
         syncKioskLockState();
         handler.postDelayed(ensureLocked, 450L);
@@ -182,6 +192,7 @@ public class HomeActivity extends Activity {
         handler.postDelayed(liveSyncTick, 1500L);
         if (page >= PAGE_MORE) restartPageTimer();
         maybeSayRadioIsOn();
+        showNotCalled();
     }
 
     @Override
@@ -194,7 +205,10 @@ public class HomeActivity extends Activity {
 
     @Override
     protected void onPause() {
+        inFront = false; // first: super.onPause() is where a countdown learns that it is over
         super.onPause();
+        handler.post(wentBehind); // the home key on Home itself resumes it before this runs
+        handler.removeCallbacks(watchNotCalled);
         handler.removeCallbacks(listenVideo);
         CallBell.front.clear();
         pausedAt = SystemClock.elapsedRealtime();
@@ -213,6 +227,7 @@ public class HomeActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        StatusCenter.NOT_CALLED.homeKey(notCalledIsUp(), frontSince, SystemClock.elapsedRealtime());
         Sheet sheet = Sheet.showing(this);
         if (sheet != null) sheet.dismiss();
         showPage(PAGE_FIRST);
@@ -237,12 +252,17 @@ public class HomeActivity extends Activity {
         return super.onKeyDown(code,e);
     }
     private void onBackAction() {
-        Sheet sheet = Sheet.showing(this);
-        if (sheet != null) {
-            sheet.dismiss();
-            return;
-        }
+        if (closeSheet()) return;
         if (page >= PAGE_MORE) showPage(page - 1);
+    }
+
+    /** Back, or VOLVER AL INICIO on a sheet: it closes, and «No he llamado» is answered. */
+    boolean closeSheet() {
+        Sheet sheet = Sheet.showing(this);
+        if (sheet == null) return false;
+        if (notCalledIsUp()) StatusCenter.NOT_CALLED.answered();
+        sheet.dismiss();
+        return true;
     }
 
     @Override
@@ -262,7 +282,8 @@ public class HomeActivity extends Activity {
 
     private String configKey() {
         Configuration cfg = getResources().getConfiguration();
-        return cfg.densityDpi + "/" + cfg.fontScale + "/" + cfg.screenWidthDp + "x" + cfg.screenHeightDp + "/" + getString(R.string.content_language);
+        int bold = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? cfg.fontWeightAdjustment : 0;
+        return cfg.densityDpi + "/" + cfg.fontScale + "/" + bold + "/" + cfg.screenWidthDp + "x" + cfg.screenHeightDp + "/" + getString(R.string.content_language);
     }
 
     /** Builds the whole page (band or title bar, slot, grid, home key) for the current size. */
@@ -916,7 +937,51 @@ public class HomeActivity extends Activity {
             if (StatusCenter.isInCall(this)) return;
             lastLaunchAt = SystemClock.elapsedRealtime();
             TelecomHelper.placeDirectCall(this, who.phone);
-        }, null);
+        }, null, this::tellNotCalled);
+    }
+
+    /**
+     * Something that was not her ended the count (another screen in front, a window over Home): she
+     * hears it at once and sees it here, now or as soon as Home is back.
+     */
+    private void tellNotCalled() {
+        StatusCenter.NOT_CALLED.write(CountdownRules.From.URGENT, SystemClock.elapsedRealtime());
+        if (!showNotCalled()) VoiceSpeaker.speak(this, getString(R.string.home_urgent_not_called));
+    }
+
+    private boolean notCalledIsUp() {
+        return notCalledSheet != null && notCalledSheet.isShowing();
+    }
+
+    /**
+     * Does what the note «not called» (URGENCIA's or PREGUNTAR's) asks of Home, and looks again every
+     * second while it is owed: a call or a medicine may end, and so does the note. True with its sheet up.
+     */
+    private boolean showNotCalled() {
+        handler.removeCallbacks(watchNotCalled);
+        if (!inFront) return false;
+        long now = SystemClock.elapsedRealtime();
+        CountdownRules.From from = StatusCenter.NOT_CALLED.owed(now);
+        CountdownRules.Do next = StatusCenter.NOT_CALLED.next(notCalledIsUp(), StatusCenter.callOnItsWay(this),
+                ReminderActivity.isOnScreen(), now);
+        if (next == CountdownRules.Do.HIDE) notCalledSheet.dismiss();
+        if (next == CountdownRules.Do.SHOW) {
+            // The sheet covers her tiles, so the key it speaks of is on the sheet itself.
+            boolean ask = from == CountdownRules.From.ASK;
+            notCalledSheet = Sheet.error(this, R.drawable.ic_warning, null,
+                    getString(ask ? R.string.ask_not_called : R.string.home_urgent_not_called),
+                    getString(ask ? R.string.tile_ask : R.string.btn_sos), ask ? R.drawable.ic_mic : R.drawable.ic_call, () -> {
+                        StatusCenter.NOT_CALLED.answered();
+                        if (ask) openAsk();
+                        else startUrgent();
+                    });
+        }
+        if (from != null) handler.postDelayed(watchNotCalled, CountdownRules.NOT_CALLED_WATCH_MS);
+        return notCalledIsUp();
+    }
+
+    private void openAsk() {
+        startActivity(new Intent(this, AskActivity.class));
     }
 
     // =============================================================================================
@@ -1039,10 +1104,10 @@ public class HomeActivity extends Activity {
     }
 
     private void openFamily() {
-        if (StatusCenter.isInCall(this)) {
+        if (StatusCenter.callOnItsWay(this)) {
             // A direct answer to her own hold: plain speak(), never held for after the call (D22).
-            VoiceSpeaker.speak(this, getString(R.string.home_family_in_call));
-            return;
+            if (StatusCenter.isInCall(this)) VoiceSpeaker.speak(this, getString(R.string.home_family_in_call));
+            return; // without a call yet, it is a hold left over from before URGENCIA
         }
         root.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         startActivity(new Intent(this, FamilyActivity.class));

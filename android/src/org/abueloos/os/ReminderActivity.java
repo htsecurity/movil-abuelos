@@ -58,6 +58,8 @@ public final class ReminderActivity extends Activity {
     private static final long[] QUIET_VIBRATION = {0, 700, 400, 700, 400, 700};
     /** Reminder screens created and not yet destroyed (main thread only). */
     private static int alive = 0;
+    /** Reminder screens she can see now (read by the family's orders on their own thread). */
+    private static volatile int onScreen = 0;
     private static final int PHOTO_MAX_PX = 1280;
     private static final int CARD_PADDING_DP = 12;
     private static final float NAME_MAX_SP = 28f;
@@ -140,8 +142,8 @@ public final class ReminderActivity extends Activity {
             if (item == null) finishQuietly();
             return;
         }
-        if (StatusCenter.isInCall(this)) {
-            // Never over a call: no sound, no screen. It shows when the call ends.
+        if (StatusCenter.callOnItsWay(this)) {
+            // Never over a call or its countdown: no sound, no screen. It shows when the call ends.
             if (!isDemo(found)) ReminderScheduler.deferForCall(this, found, loud);
             if (item == null || item.id.equals(found.id)) finishQuietly();
             return;
@@ -374,12 +376,14 @@ public final class ReminderActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        onScreen++;
         main.removeCallbacks(watchForCall);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        onScreen = Math.max(0, onScreen - 1);
         if (done || item == null || isFinishing()) return;
         if (StatusCenter.isInCall(this)) {
             leaveForCall();
@@ -423,6 +427,11 @@ public final class ReminderActivity extends Activity {
     /** True while a medicine reminder is on screen: her agenda's voice waits for it (docs/AGENDA.md). */
     static boolean isShowing() {
         return alive > 0;
+    }
+
+    /** True while she can see one; not with the screen asleep on a reminder that has given up. */
+    static boolean isOnScreen() {
+        return onScreen > 0;
     }
 
     private void finishQuietly() {
@@ -481,7 +490,7 @@ public final class ReminderActivity extends Activity {
     private void playVoice() {
         stopChime();
         if (item == null || done) return;
-        if (StatusCenter.isInCall(this)) return;
+        if (StatusCenter.callOnItsWay(this)) return;
         if(StatusCenter.privateLock(this)){
             releaseFocus();
             VoiceSpeaker.speakAmbientOnAlarm(this,AppText.get(R.string.reminder_unlock));

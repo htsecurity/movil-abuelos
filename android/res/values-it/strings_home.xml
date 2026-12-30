@@ -30,6 +30,7 @@
     <string name="home_urgent_112">CHIAMA IL 112</string>
     <string name="home_urgent_in_call">Sei già al telefono. Se ti serve aiuto, riaggancia e tocca di nuovo Emergenza.</string>
     <string name="home_urgent_in_other_call">Stai già parlando con un’altra app, per esempio WhatsApp. Se ti serve aiuto, chiudi la chiamata nell’altra app e tocca di nuovo Emergenza.</string>
+    <string name="home_urgent_not_called">Non ho chiamato. Tocca di nuovo EMERGENZA.</string>
     <string name="home_vishing_block">Ora sei al telefono. La banca non ti chiederà mai al telefono di entrare qui.</string>
     <string name="home_app_missing">%1$s non è su questo telefono. Avvisa la tua famiglia.</string>
     <string name="home_whatsapp_name">WhatsApp</string>
