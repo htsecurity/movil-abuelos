@@ -50,7 +50,7 @@ são públicas: não ponhas nelas o teu correio, o teu telefone nem dados da tua
 - [MuyComputer](https://www.muycomputer.com/2026/12/08/abueloos-cuando-la-tecnologia-se-adapta-a-nuestros-mayores/): «AbueloOS convierte Android en un móvil para mayores».
 - [El Chapuzas Informático](https://elchapuzasinformatico.com/2026/12/claude-elimina-basura-preinstalada-xiaomi-abueloos/): «Utiliza Claude para eliminar la basura preinstalada de Xiaomi y crear una interfaz simplificada para los abuelos: AbueloOS».
 - [RevistaTIC](https://revistatic.net/movil/abueloos-adapta-movil-android-personas-mayores): «AbueloOS adapta gratis el móvil Android a personas mayores».
-- [El Periódico Digital](https://www.elperiodico.digital/accesibilidad/como-abueloos-hace-el-movil-mas-facil-para-nuestros-mayores-545440.html): «Cómo AbueloOS hace el móvil más fácil para nuestros mayores».
+- [ElPeriodico.digital](https://www.elperiodico.digital/accesibilidad/como-abueloos-hace-el-movil-mas-facil-para-nuestros-mayores-545440.html): «Cómo AbueloOS hace el móvil más fácil para nuestros mayores».
 
 [**Ver o vídeo anterior**](https://github.com/user-attachments/assets/2ae18fb3-26d3-4fee-b799-f344c9acdf77)
 
