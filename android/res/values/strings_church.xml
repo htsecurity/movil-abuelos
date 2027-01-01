@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="church_title">Silencio en iglesias</string>
+    <string name="church_detail">A 300 m de una iglesia del mapa de España, se silencian el timbre, los avisos y los vídeos. Puede ocurrir también en casa. Las alarmas siguen sonando. Al salir, el timbre y el altavoz vuelven al 100 % si no hay otro silencio activo.</string>
+    <string name="church_needs">Necesita ubicación precisa. La persona que usa el móvil puede aceptarla arriba.</string>
+    <string name="church_paused">En pausa. Revisa la ubicación y el permiso de ubicación precisa en este móvil.</string>
+    <string name="church_settings">Revisar el permiso en Android</string>
+    <string name="church_enable">Activar silencio en iglesias</string>
+    <string name="church_disable">Desactivar silencio en iglesias</string>
+    <string name="church_off">Silencio en iglesias desactivado.</string>
+    <string name="church_on">Silencio en iglesias activado.</string>
+    <string name="church_sources">Acerca del mapa de iglesias</string>
+    <string name="church_map">El móvil compara la ubicación con el mapa sin internet. Pueden faltar iglesias o haber edificios que hayan cambiado de uso. La señal puede fallar en interiores.\n\n© Colaboradores de OpenStreetMap. España y Canarias vía Geofabrik. ODbL 1.0\nopenstreetmap.org/copyright\nopendatacommons.org/licenses/odbl/1-0/\n\nObra derivada de NGBE CC-BY 4.0 ign.es. Instituto Geográfico Nacional.\ncreativecommons.org/licenses/by/4.0/</string>
+    <string name="church_here">En silencio\nActivar sonido</string>
+    <string name="church_here_description">Iglesia cerca. En silencio. Toca para activar el sonido durante esta visita.</string>
+    <string name="church_near">Hay una iglesia cerca</string>
+    <string name="church_explain">¿Quieres que el móvil vuelva a sonar al máximo durante esta visita?</string>
+    <string name="church_other">Hay otro silencio activo. Puedes revisarlo en Familia.</string>
+    <string name="church_yes">Activar sonido</string>
+    <string name="church_no">Seguir en silencio</string>
+</resources>

@@ -78,7 +78,7 @@ public class WebButtonActivity extends Activity {
         }
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                Ui.dp(this, 80, 72));
+                Ui.navKeyPx(this));
         hlp.topMargin = gap;
         content.addView(Ui.buildHomeButton(this), hlp);
     }

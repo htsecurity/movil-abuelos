@@ -1,6 +1,7 @@
 package org.abueloos.os;
 
 import android.app.Activity;
+import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -14,6 +15,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntConsumer;
 
 /**
  * The Preguntar layout (spec §6.14):
@@ -41,6 +43,8 @@ final class AskScreen {
     private static final float TEMPERATURE_SP = 72f;
     private static final float TEMPERATURE_COMPACT_SP = 48f;
     private static final int TINY_CARD_SIDE_DP = 4;
+    /** The widest side Ui.screen leaves. */
+    private static final int SIDE_DP = 16;
 
     private final Activity a;
     private final Host host;
@@ -48,7 +52,10 @@ final class AskScreen {
     private final LinearLayout rows;
     private final LinearLayout card;
     private android.widget.ScrollView reading;
-    private int rowSize(){return Ui.usableSizeDp(a)[1]<620?Ui.dp(a,66):Key.Size.HALF_2LINE.heightPx(a);}
+    /** A short screen: every row is lower, also with call keys, or TOCA Y HABLA would move from under her finger. */
+    private final boolean lowRows;
+    private final int rowPx;
+    private final int rowGapPx;
     private final LinearLayout weatherRow;
     private final ImageView weatherIcon;
     private final TextView temperature;
@@ -73,7 +80,10 @@ final class AskScreen {
         this.host = host;
         String title=a.getString(R.string.tile_ask);
         LinearLayout content=Ui.screen(a,title,false);
-        int gap = Ui.gapPx(a);
+        int usable = Ui.usableSizeDp(a)[1];
+        Key.Size key = Key.Size.HALF_2LINE;
+        ScreenRules.Ask size = Ui.rules(a).ask(AskChoices.rowDp(usable, Ui.isCompact(a) ? key.compactDp : key.regularDp));
+        int gap = Ui.dp(a, size.gap);
 
         card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -82,7 +92,7 @@ final class AskScreen {
         bg.setStroke(Ui.dp(a, Ui.EDGE_DP), a.getColor(R.color.ink));
         bg.setCornerRadius(Ui.dp(a, Ui.RADIUS_KEY_DP));
         card.setBackground(bg);
-        int pad = Ui.dp(a, 16, 12);
+        int pad = Ui.dp(a, size.pad);
         card.setPadding(pad, pad, pad, pad);
         int inner = Ui.dp(a, 8, 6);
 
@@ -114,7 +124,7 @@ final class AskScreen {
         body.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         body.setGravity(Gravity.TOP | Gravity.START);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        if(Ui.usableSizeDp(a)[1]<680){
+        if(size.scrolls){
             reading=new android.widget.ScrollView(a);reading.setFillViewport(true);
             body.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,21);
             reading.addView(body,new android.widget.ScrollView.LayoutParams(-1,-2));card.addView(reading,blp);
@@ -145,16 +155,18 @@ final class AskScreen {
         talk = Ui.key(a, Key.Kind.GO, Key.Size.PRIMARY, R.drawable.ic_mic, a.getString(R.string.ask_talk), null,
                 host::onTalk);
         talk.setSelected(false);
-        content.addView(talk,keyParams(reading==null?Key.Size.PRIMARY.heightPx(a):Ui.dp(a,67),gap));
+        content.addView(talk,keyParams(Ui.dp(a,size.talk),gap));
 
         rows = new LinearLayout(a);
         rows.setOrientation(LinearLayout.VERTICAL);
-        int rowH=rowSize();
-        content.addView(rows, keyParams(rowH * 2 + gap, gap));
+        lowRows = AskChoices.isLow(usable);
+        rowPx = Ui.dp(a, size.row);
+        rowGapPx = gap;
+        content.addView(rows, keyParams(rowPx * 2 + gap, gap));
         fillQuestions();
 
-        if(reading==null)content.addView(Ui.buildHomeButton(a),keyParams(Ui.dp(a,80,72),gap));
-        else content.addView(Lines.button(a,AppText.get(R.string.start_name),0xff143c5c,()->a.startActivity(new android.content.Intent(a,HomeActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))),keyParams(Ui.dp(a,58),gap));
+        if(reading==null)content.addView(Ui.buildHomeButton(a),keyParams(Ui.dp(a,size.home),gap));
+        else content.addView(Lines.button(a,AppText.get(R.string.start_name),0xff143c5c,()->a.startActivity(new android.content.Intent(a,HomeActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))),keyParams(Ui.dp(a,size.home),gap));
     }
 
     // --- the card -------------------------------------------------------------------------------
@@ -361,12 +373,68 @@ final class AskScreen {
         });
     }
 
-    /** A green «LLAMAR A PACO» key for an offer row (the name falls back to «LLAMAR» if too long). */
+    /** The keys AskChoices decided and, under them, the one for LLAMAR or for 112. */
+    void showChoices(List<List<AskChoices.Face>> faces, IntConsumer onCall, Key last) {
+        swapRows(() -> {
+            for (List<AskChoices.Face> row : faces) {
+                boolean half = row.size() == 2;
+                addRow(choiceKey(row.get(0), half, onCall), half ? choiceKey(row.get(1), half, onCall) : null);
+            }
+            if (last != null) addRow(last, null);
+            if (rows.getChildCount() < 2) addSecondQuestionRow();
+        });
+    }
+
+    /** Never only «LLAMAR»: she is choosing between names. Spoken, always the whole name and the relation. */
+    private Key choiceKey(AskChoices.Face face, boolean half, IntConsumer onCall) {
+        String call = a.getString(R.string.ask_call_to, face.name);
+        Runnable onPress = () -> onCall.accept(face.who);
+        Key k = half
+                ? Ui.key(a, Key.Kind.GO, Key.Size.HALF_2LINE, 0, face.lines[0], face.lines[1], onPress)
+                : Ui.key(a, Key.Kind.GO, Key.Size.SECONDARY_2LINE, R.drawable.ic_call, call, face.below, onPress);
+        if (half) {
+            k.setLabelSize(AskChoices.halfLabelSp(lowRows), AskChoices.HALF_FLOOR_SP);
+        } else {
+            k.setFallbackLabel(face.name);
+            k.setFallbackLines(face.lines[0], face.lines[1]);
+        }
+        k.setLinesFloor(half ? AskChoices.HALF_FLOOR_SP : AskChoices.ROW_FLOOR_SP);
+        Ui.setDescription(k, call + (face.relation.isEmpty() ? "" : ", " + face.relation));
+        return k;
+    }
+
+    /** This screen for AskChoices, which thinks on another thread: measured here, as Key measures its text. */
+    AskChoices.Room room() {
+        // Before the first layout, the least there may be: the usable width without the widest sides.
+        int width = rows.getWidth() > 0 ? rows.getWidth() : Ui.dp(a, Ui.usableSizeDp(a)[0] - 2 * SIDE_DP);
+        float half = Key.textWidthPx(a, Key.Size.HALF_2LINE, (width - Ui.gapPx(a)) / 2);
+        float sp = Ui.textPx(a, 1, false);
+        Paint paint = new Paint();
+        paint.setTypeface(Ui.font(a, Ui.WEIGHT_HEAVY));
+        return new AskChoices.Room() {
+            @Override
+            public boolean low() {
+                return lowRows;
+            }
+
+            @Override
+            public boolean fitsHalf(String line, float size) {
+                paint.setTextSize(size * sp);
+                return paint.measureText(line) <= half;
+            }
+        };
+    }
+
+    private static String upper(String name) {
+        return NoticeCenter.titleCase(name).toUpperCase(new Locale("es", "ES"));
+    }
+
+    /** A green «LLAMAR A PACO» key for an offer row (a long name goes on two lines: never «LLAMAR» alone). */
     Key callKey(AbueloStore.ContactItem who, Runnable onPress) {
-        String name = NoticeCenter.titleCase(who.name).toUpperCase(new Locale("es", "ES"));
+        String name = upper(who.name);
         Key k = Ui.key(a, Key.Kind.GO, Key.Size.SECONDARY_2LINE, R.drawable.ic_call,
                 a.getString(R.string.ask_call_to, name), null, onPress);
-        k.setFallbackLabel(a.getString(R.string.ask_call_verb));
+        k.allowTwoLines();
         return k;
     }
 
@@ -460,8 +528,8 @@ final class AskScreen {
             row.addView(right, rp);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                rowSize());
-        if (rows.getChildCount() > 0) lp.topMargin = Ui.gapPx(a);
+                rowPx);
+        if (rows.getChildCount() > 0) lp.topMargin = rowGapPx;
         rows.addView(row, lp);
     }
 

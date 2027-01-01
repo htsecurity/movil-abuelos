@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Button;
 
 /**
  * The press machinery behind every key (used through Ui): the Raku-Raku palm filter, the delayed
@@ -26,11 +27,11 @@ final class Press {
         boolean sinks = true;
         /** True while the key must not answer at all (a pager waiting for its page): no click, no look. */
         boolean inert;
-        long guardMs = Ui.REPEAT_GUARD_MS;
+        final KeyTouch touch = new KeyTouch(Ui.REPEAT_GUARD_MS);
         Runnable onPress;
-        long downAt;
-        long lastFire = Long.MIN_VALUE / 2;
         boolean down;
+        /** The finger that came down on the key. */
+        int finger;
         Runnable showPressed;
     }
 
@@ -42,9 +43,7 @@ final class Press {
         return s;
     }
 
-    @SuppressLint("ClickableViewAccessibility")
     static void bind(View v, Drawable rest, Drawable pressed, float restTranslation, Runnable onPress) {
-        Context c = v.getContext();
         State s = state(v);
         if (s.showPressed != null) v.removeCallbacks(s.showPressed);
         s.rest = rest;
@@ -53,40 +52,72 @@ final class Press {
         s.onPress = onPress;
         s.down = false;
         showRest(v, s);
-        v.setClickable(true);
         v.setFocusable(true);
         FitCheck.watchOnAttachOnce(v);
+        listen(v);
+    }
 
-        final int slop = Ui.dp(c, Ui.RELEASE_SLOP_DP);
-        v.setOnTouchListener((view, event) -> {
-            State st = state(view);
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                if (st.inert || GuardedRoot.isLocked(view)) return true;
-                st.down = true;
-                st.downAt = SystemClock.uptimeMillis();
-                st.showPressed = () -> {
-                    if (st.down) showPressed(view, st);
-                };
-                view.postDelayed(st.showPressed, Ui.RAKU_MIN_PRESS_MS);
-                return true;
-            }
-            if (action == MotionEvent.ACTION_UP) {
-                boolean wasDown = st.down;
-                releaseLook(view, st);
-                long held = SystemClock.uptimeMillis() - st.downAt;
-                if (wasDown && inside(view, event, slop) && held >= Ui.RAKU_MIN_PRESS_MS) fire(view, st);
-                return true;
-            }
-            if (action == MotionEvent.ACTION_CANCEL) {
-                releaseLook(view, st);
-                return true;
-            }
-            return true; // the whole gesture is ours, so a finger tap never also reaches onClick
-        });
+    static void onTap(View v, Runnable onTap) {
+        state(v).onPress = onTap;
+        listen(v);
+    }
+
+    /**
+     * A key of Android's own (those of its dialogs) keeps its click, and only a real press gets to it. The click
+     * is posted, as Android does, so that a dialog it closes is not taken from under the touch.
+     */
+    static void onPlainKey(View v) {
+        state(v).onPress = () -> v.post(v::callOnClick);
+        listenToTouches(v);
+    }
+
+    private static void listen(View v) {
+        listenToTouches(v);
         // TalkBack, Switch Access and the keyboard "click" through performClick(), not touches,
         // and their synthetic tap is shorter than the 55 ms palm filter: answer them here.
-        v.setOnClickListener(view -> fire(view, state(view)));
+        v.setOnClickListener(view -> fire(view, state(view), SystemClock.uptimeMillis()));
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private static void listenToTouches(View v) {
+        v.setClickable(true);
+        final int slop = Ui.dp(v.getContext(), Ui.RELEASE_SLOP_DP);
+        v.setOnTouchListener((view, event) -> {
+            onTouch(view, state(view), event, slop);
+            return true; // the whole gesture is ours, so a finger tap never also reaches onClick
+        });
+    }
+
+    private static void onTouch(View view, State st, MotionEvent event, int slop) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            if (st.inert || GuardedRoot.isLocked(view)) return;
+            st.down = true;
+            st.finger = event.getPointerId(0);
+            st.touch.touched(event.getEventTime());
+            view.drawableHotspotChanged(event.getX(), event.getY());
+            showPressedSoon(view, st);
+        } else if (action == MotionEvent.ACTION_UP || isOwnFingerOfButton(view, st, event)) {
+            boolean press = st.down && !isTakenBack(event) && inside(view, event, slop) && isPress(st, event);
+            if (press || action == MotionEvent.ACTION_UP) releaseLook(view, st);
+            if (press) fire(view, st, event.getEventTime());
+        } else if (action == MotionEvent.ACTION_CANCEL) {
+            releaseLook(view, st);
+        }
+    }
+
+    /**
+     * Android gives a key the finger that lands on nothing while another one presses it. Android's own buttons
+     * (Videollamadas, the dialogs) must not lose the press for that: their own finger is lifted, the other stays.
+     */
+    private static boolean isOwnFingerOfButton(View view, State st, MotionEvent event) {
+        return view instanceof Button && event.getActionMasked() == MotionEvent.ACTION_POINTER_UP
+                && event.getPointerId(event.getActionIndex()) == st.finger;
+    }
+
+    /** Android says it was a palm and not a finger, with another finger down (Android 13 and later). */
+    static boolean isTakenBack(MotionEvent up) {
+        return (up.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
     }
 
     static void updateLook(View v, Drawable rest, Drawable pressed, float restTranslation, boolean sinks) {
@@ -99,7 +130,11 @@ final class Press {
     }
 
     static void setRepeatGuardMs(View v, long ms) {
-        state(v).guardMs = Math.max(0L, ms);
+        state(v).touch.setGuardMs(ms);
+    }
+
+    static void setTyped(View v) {
+        state(v).touch.setTyped();
     }
 
     static void setInert(View v, boolean inert) {
@@ -108,45 +143,21 @@ final class Press {
         if (inert && s.down) releaseLook(v, s);
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    static void onTap(View v, Runnable onTap) {
-        State s = state(v);
-        s.onPress = onTap;
-        final int slop = Ui.dp(v.getContext(), Ui.RELEASE_SLOP_DP);
-        v.setClickable(true);
-        v.setOnTouchListener((view, event) -> {
-            State st = state(view);
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                if (st.inert || GuardedRoot.isLocked(view)) return true;
-                st.down = true;
-                st.downAt = SystemClock.uptimeMillis();
-            } else if (action == MotionEvent.ACTION_UP) {
-                if (st.down && inside(view, event, slop)
-                        && SystemClock.uptimeMillis() - st.downAt >= Ui.RAKU_MIN_PRESS_MS) {
-                    fire(view, st);
-                }
-                st.down = false;
-            } else if (action == MotionEvent.ACTION_CANCEL) {
-                st.down = false;
-            }
-            return true;
-        });
-        v.setOnClickListener(view -> fire(view, state(view)));
-    }
-
     private static boolean inside(View view, MotionEvent event, int slop) {
-        return event.getX() >= -slop && event.getX() <= view.getWidth() + slop
-                && event.getY() >= -slop && event.getY() <= view.getHeight() + slop;
+        float x = event.getX(event.getActionIndex());
+        float y = event.getY(event.getActionIndex());
+        return x >= -slop && x <= view.getWidth() + slop && y >= -slop && y <= view.getHeight() + slop;
     }
 
-    private static void fire(View view, State st) {
+    private static boolean isPress(State st, MotionEvent up) {
+        return st.touch.stayed(up.getEventTime(), Ui.RAKU_MIN_PRESS_MS);
+    }
+
+    private static void fire(View view, State st, long liftedAt) {
         if (st.inert || GuardedRoot.isLocked(view)) return;
-        long now = SystemClock.uptimeMillis();
-        if (now - st.lastFire < st.guardMs) return;
-        st.lastFire = now;
+        if (!st.touch.answers(liftedAt, SystemClock.uptimeMillis())) return;
         feedback(view);
-        if (st.onPress != null) st.onPress.run();
+        if (st.onPress != null) GuardedRoot.afterTouch(st.onPress);
     }
 
     static void feedback(View v) {
@@ -169,12 +180,27 @@ final class Press {
     }
 
     private static void showRest(View v, State s) {
+        if (s.rest == null) {
+            v.setPressed(false); // a plain tap keeps its own look
+            return;
+        }
         v.setBackground(s.rest);
         v.setTranslationY(s.restTranslation);
         v.setElevation(Ui.dp(v.getContext(), Ui.KEY_ELEVATION_DP));
     }
 
+    private static void showPressedSoon(View view, State st) {
+        st.showPressed = () -> {
+            if (st.down) showPressed(view, st);
+        };
+        view.postDelayed(st.showPressed, Ui.RAKU_MIN_PRESS_MS);
+    }
+
     private static void showPressed(View v, State s) {
+        if (s.rest == null) {
+            v.setPressed(true);
+            return;
+        }
         v.setBackground(s.pressed);
         if (s.sinks) {
             v.setTranslationY(Ui.pressedTravelPx(v.getContext()));

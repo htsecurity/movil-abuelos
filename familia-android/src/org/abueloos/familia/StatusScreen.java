@@ -71,6 +71,7 @@ final class StatusScreen {
         if (!store.hasLiveData()) page.addView(demoNotice(a, store));
         for (Models.ElderAlert al : store.alertsFor(e.id)) page.addView(alertCard(a, store, al));
         page.addView(heroCard(a, store, e));
+        if (store.isLive(e)) page.addView(ChurchCard.build(a, e));
         page.addView(locationCard(a, store, e, zones));
         page.addView(callCard(a, store, e));
         page.addView(ExpiredNoticesCard.build(a, store, e));
@@ -175,14 +176,15 @@ final class StatusScreen {
                     awake ? "Despierto" : "Aún no", "Hoy", awake ? Ui.CALL_GREEN : Ui.ORANGE), narrow?Ui.matchWrap():Ui.weight1());
             tiles.addView(narrow?Ui.vspace(a,6):Ui.hspace(a,10));
             tiles.addView(Ui.statTile(a, e.inQuietMode ? R.drawable.ic_bell_off : R.drawable.ic_bell,
-                    e.inQuietMode ? "Vibración" : "Suena", "Timbre",
+                    e.inQuietMode ? "Vibración" : "Normal", "Zonas y 1 h",
                     e.inQuietMode ? Ui.QUIET : Ui.PHOTOS_BLUE), narrow?Ui.matchWrap():Ui.weight1());
             LinearLayout.LayoutParams lp = Ui.matchWrap();
             lp.topMargin = Ui.dp(a, 14);
             card.addView(tiles, lp);
             tiles.setContentDescription("Batería " + pct + " por ciento" + (e.isCharging ? ", cargando" : "")
                     + ". " + (awake ? "Hoy ya se ha levantado" : "Hoy aún no ha dicho que se ha levantado")
-                    + ". " + (e.inQuietMode ? "Su móvil está en vibración" : "Su móvil suena"));
+                    + ". " + (e.inQuietMode ? "Vibración por zona marcada o silencio de una hora"
+                            : "Sin silencio por zona marcada ni temporizador"));
         }
 
         // Freshness line (+ "Actualizar" when there is a cloud to ask).

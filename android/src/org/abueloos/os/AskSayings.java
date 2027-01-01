@@ -21,20 +21,38 @@ final class AskSayings {
     private static final String[] WEEKDAYS = {"lunes", "martes", "miércoles", "jueves", "viernes", "sábado",
             "domingo"};
 
-    /** A medicine reminder for today: its time, what it is and whether she already said she took it. */
+    /**
+     * A medicine reminder for today, or one of the day before that is still asked for (last night's, after
+     * midnight): its time, what it is and whether she already said she took it.
+     */
     static final class Pill {
         final int hour;
         final int minute;
         final String title;
         final boolean confirmed;
         final boolean fasting;
+        final boolean dayBefore;
 
         Pill(int hour, int minute, String title, boolean confirmed, boolean fasting) {
+            this(hour, minute, title, confirmed, fasting, false);
+        }
+
+        Pill(int hour, int minute, String title, boolean confirmed, boolean fasting, boolean dayBefore) {
             this.hour = hour;
             this.minute = minute;
             this.title = title == null ? "" : title.trim();
             this.confirmed = confirmed;
             this.fasting = fasting;
+            this.dayBefore = dayBefore;
+        }
+
+        /** Minutes from today's midnight: before it, for one of the day before. */
+        int minutes() {
+            return hour * 60 + minute - (dayBefore ? 24 * 60 : 0);
+        }
+
+        private boolean past(LocalDateTime now) {
+            return minutes() <= now.getHour() * 60 + now.getMinute();
         }
     }
 
@@ -45,13 +63,20 @@ final class AskSayings {
         final String timeHm;
         final int count;
         final String body;
+        /** The text is ours («Te ha mandado un enlace.»): said after the name, not as the sender's words. */
+        final boolean ourWords;
 
         Notice(boolean call, String who, String timeHm, int count, String body) {
+            this(call, who, timeHm, count, body, false);
+        }
+
+        Notice(boolean call, String who, String timeHm, int count, String body, boolean ourWords) {
             this.call = call;
             this.who = who == null || who.trim().isEmpty() ? Language.pick("un número desconocido", "un numero sconosciuto") : who.trim();
             this.timeHm = timeHm == null ? "" : timeHm;
             this.count = Math.max(1, count);
             this.body = body == null ? "" : body.trim();
+            this.ourWords = ourWords;
         }
     }
 
@@ -164,12 +189,11 @@ final class AskSayings {
         List<String> parts = new ArrayList<>();
         for (Pill p : today) {
             String when = Language.pick("a ", "") + clock(p.hour, p.minute);
-            boolean past = p.hour * 60 + p.minute <= now.getHour() * 60 + now.getMinute();
             if (p.fasting) {
                 parts.add(capitalize(when) + ", " + p.title + Language.pick(": recuerda ir en ayunas", ", ricordati di andare a digiuno"));
             } else if (p.confirmed) {
                 parts.add(capitalize(when) + ", " + p.title + Language.pick(": ya me dijiste que te la tomaste", ", hai già confermato di aver preso il farmaco"));
-            } else if (past) {
+            } else if (p.past(now)) {
                 parts.add(capitalize(when) + ", " + p.title + Language.pick(": no me consta que te la hayas tomado", ", non ho ricevuto la conferma"));
             } else {
                 parts.add(capitalize(when) + ", " + p.title + Language.pick(": todavía no te toca", ", non è ancora ora"));
@@ -183,7 +207,7 @@ final class AskSayings {
 
     private static boolean anyMissed(List<Pill> today, LocalDateTime now) {
         for (Pill p : today) {
-            if (!p.fasting && !p.confirmed && p.hour * 60 + p.minute <= now.getHour() * 60 + now.getMinute()) {
+            if (!p.fasting && !p.confirmed && p.past(now)) {
                 return true;
             }
         }
@@ -211,7 +235,7 @@ final class AskSayings {
                 parts.add(Language.pick("Tienes ", "Hai ") + times + Language.pick(" de ", " da ") + n.who + (n.timeHm.isEmpty() ? "" : Language.pick(", a las ", ", alle ") + n.timeHm));
             } else if (bodies < maxBodies && !n.body.isEmpty()) {
                 bodies++;
-                parts.add(Language.pick("Mensaje de ", "Messaggio da ") + n.who + ". Dice: " + n.body);
+                parts.add(Language.pick("Mensaje de ", "Messaggio da ") + n.who + (n.ourWords ? ". " : ". Dice: ") + n.body);
             } else {
                 parts.add(Language.pick("Tienes un mensaje de ", "Hai un messaggio da ") + n.who);
             }

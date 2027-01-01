@@ -51,17 +51,8 @@ public final class InCallActivity extends Activity {
     private static final float KEY_FLOOR_SP = 24f;
     private static final float CONNECTING_SP = 30f;
     private static final float DIGITS_SP = 32f;
-    private static final float DIGIT_KEY_SP = 40f;
-    private static final float DIGIT_KEY_COMPACT_SP = 36f;
     private static final float DIGIT_KEY_FLOOR_SP = 28f;
-    /**
-     * Usable height from which the keypad rows reach about 88 dp (spec budget at 443x868), tall
-     * enough for 40 sp digits. Regular phones just under it (1080x2400 at 420 dpi: about 81 dp
-     * rows) take the 36 sp digits, like compact ones.
-     */
-    private static final int DIGIT_KEY_FULL_MIN_DP = 868;
     private static final int DIGITS_SHOWN = 8;
-    private static final long DTMF_TONE_MS = 200L;
     private static final long TICK_MS = 1000L;
     private static final long ANSWER_STUCK_MS = 4000L;
     private static final int WARN_ICON_DP = 32;
@@ -79,7 +70,31 @@ public final class InCallActivity extends Activity {
     private final Runnable tick = this::onTick;
     private final Runnable endTimeout = this::onEndTimeout;
     private final Runnable answerStuck = this::onAnswerStuck;
-    private final Runnable dtmfStop = this::stopDtmf;
+    private final KeypadTones tones = new KeypadTones(new KeypadTones.Line() {
+        @Override
+        public void start(char digit) {
+            if (toneCall.getState() != Call.STATE_DISCONNECTED) toneCall.playDtmfTone(digit);
+        }
+
+        @Override
+        public void stop() {
+            try {
+                toneCall.stopDtmfTone();
+            } catch (RuntimeException e) {
+                android.util.Log.w("InCallActivity", "DTMF stop failed", e);
+            }
+        }
+    }, new KeypadTones.Clock() {
+        @Override
+        public void after(long ms, Runnable next) {
+            handler.postDelayed(next, ms);
+        }
+
+        @Override
+        public void forget(Runnable next) {
+            handler.removeCallbacks(next);
+        }
+    });
 
     private GuardedRoot root;
     private LinearLayout column;
@@ -88,8 +103,8 @@ public final class InCallActivity extends Activity {
     private String builtKey;
     private boolean answerTapped;
     private boolean keypadOn;
-    /** The call playing a DTMF tone right now; its tone is stopped on pause so it can never stick. */
-    private Call dtmfCall;
+    /** The call the digits were typed for: no other one ever hears them. */
+    private Call toneCall;
     private final StringBuilder dtmfDigits = new StringBuilder();
     private long activeSinceWall;
     private Call spokenEndFor;
@@ -170,8 +185,7 @@ public final class InCallActivity extends Activity {
         onScreen = false;
         AbueloInCallService.removeListener(refreshListener);
         handler.removeCallbacks(tick);
-        handler.removeCallbacks(dtmfStop);
-        stopDtmf();
+        tones.clear();
         super.onPause();
     }
 
@@ -227,12 +241,15 @@ public final class InCallActivity extends Activity {
             answerTapped = false;
             keypadOn = false;
             dtmfDigits.setLength(0);
+            tones.clear();
             activeSinceWall = 0L;
             handler.removeCallbacks(endTimeout);
             handler.removeCallbacks(answerStuck);
         }
         Phase next = phaseOf(call);
-        if (next != Phase.ENDED) {
+        if (next == Phase.ENDED) {
+            tones.clear();
+        } else {
             handler.removeCallbacks(endTimeout);
             endCardUntil = 0L; // a call again (PROBAR OTRA VEZ): isInCall covers it now
         }
@@ -310,10 +327,12 @@ public final class InCallActivity extends Activity {
         } else {
             buildTop(call, p, number, contact);
         }
-        boolean small=Ui.usableSizeDp(this)[1]<620;
-        addRow(buildSlotA(p),small?Ui.dp(this,78):Ui.dp(this,152,124));
-        addGap(Ui.oppositeGapPx(this, true));
-        addRow(buildSlotB(p),small?Ui.dp(this,66):Ui.dp(this,96,88));
+        ScreenRules size = Ui.rules(this);
+        ScreenRules.CallPad during = size.callPad();
+        boolean ringing = p == Phase.RINGING || p == Phase.ANSWERING;
+        addRow(buildSlotA(p), Ui.dp(this, ringing ? size.answerKey() : during.pair));
+        addGap(Ui.dp(this, during.apart));
+        addRow(buildSlotB(p), Ui.dp(this, ringing ? size.hangUpKey() : during.hangUp));
     }
 
     /** Status, photo, name, relation or timer, then the warning card or the hint line. */
@@ -354,35 +373,38 @@ public final class InCallActivity extends Activity {
     }
 
     /**
-     * NÚMEROS on: the 12-key pad replaces the photo; the status and the name stay. On a tiny screen
-     * (Display size "Large") the status line goes and the digits use the floor size, so each key row
-     * keeps the 64 dp floor; the name, who she is talking to, stays.
+     * NÚMEROS on: the 12-key pad replaces the photo; the status and the name stay. On a small screen
+     * the status line goes, and the digits have the size of ScreenRules.callPad; the name, who she is
+     * talking to, stays.
      */
     private void buildKeypadTop(Call call, Phase p, String number, AbueloStore.ContactItem contact) {
-        boolean tiny = Ui.isTiny(this);
-        if (!tiny) {
+        ScreenRules.CallPad size = Ui.rules(this).callPad();
+        if (!Ui.isTiny(this)) {
             addRow(statusLine(call, p, number), Ui.dp(this, 42, 38));
             addGap(Ui.dp(this, 8, 6));
         }
-        addRow(nameLine(number, contact), Ui.dp(this, 56, 52));
-        addGap(Ui.dp(this, 8, 6));
+        addRow(nameLine(number, contact), Ui.dp(this, size.name));
+        addGap(Ui.dp(this, size.air));
         digitsView = fixedText(spacedDigits(), DIGITS_SP, DIGITS_SP, KEY_FLOOR_SP, Ui.WEIGHT_HEAVY, R.color.on_night, 1);
         digitsView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        addRow(digitsView, Ui.dp(this, 52, 48));
-        addGap(Ui.dp(this, 8, 6));
+        addRow(digitsView, Ui.dp(this, size.typed));
+        addGap(Ui.dp(this, size.air));
 
         LinearLayout pad = new LinearLayout(this);
         pad.setOrientation(LinearLayout.VERTICAL);
-        int gap = Ui.gapPx(this);
-        float digitSp = tiny ? DIGIT_KEY_FLOOR_SP
-                : Ui.usableSizeDp(this)[1] >= DIGIT_KEY_FULL_MIN_DP ? DIGIT_KEY_SP : DIGIT_KEY_COMPACT_SP;
+        int gap = Ui.dp(this, size.gap);
         for (int row = 0; row < 4; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
             for (int col = 0; col < 3; col++) {
                 String d = DIGIT_KEYS[row * 3 + col];
                 Key k = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.HALF, 0, d, null, () -> sendDigit(d.charAt(0)));
-                k.setLabelSize(digitSp, DIGIT_KEY_FLOOR_SP);
+                k.setTyped();
+                k.setLabelSize(size.digitSp, DIGIT_KEY_FLOOR_SP);
+                k.liftLabel(Ui.dp(this, size.lift));
+                if (Ui.isTiny(this)) k.setPadding(k.getPaddingLeft(), 0, k.getPaddingRight(), Ui.dp(this, Ui.LIP_DP));
+                if ("*".equals(d)) Ui.setDescription(k, getString(R.string.dialer_star_spoken));
+                if ("#".equals(d)) Ui.setDescription(k, getString(R.string.dialer_hash_spoken));
                 LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
                 if (col > 0) klp.setMarginStart(gap);
                 line.addView(k, klp);
@@ -431,6 +453,7 @@ public final class InCallActivity extends Activity {
         int label = p == Phase.RINGING ? R.string.call_decline : R.string.call_hangup;
         Key stop = Ui.key(this, Key.Kind.STOP, Key.Size.SLOT_B, R.drawable.ic_call_end, getString(label), null, () -> {
             AbueloInCallService s = AbueloInCallService.currentService();
+            tones.clear();
             if (s != null) s.hangupCurrentCall();
         });
         stop.setLabelSize(STOP_SP, KEY_FLOOR_SP);
@@ -718,24 +741,11 @@ public final class InCallActivity extends Activity {
     private void sendDigit(char d) {
         Call call = AbueloInCallService.currentCall();
         if (call == null || call.getState() == Call.STATE_DISCONNECTED) return;
-        handler.removeCallbacks(dtmfStop);
-        stopDtmf();
-        call.playDtmfTone(d);
-        dtmfCall = call;
-        handler.postDelayed(dtmfStop, DTMF_TONE_MS);
+        if (call != toneCall) tones.clear();
+        toneCall = call;
+        tones.add(d);
         dtmfDigits.append(d);
         if (digitsView != null) digitsView.setText(spacedDigits());
-    }
-
-    private void stopDtmf() {
-        Call c = dtmfCall;
-        dtmfCall = null;
-        if (c == null) return;
-        try {
-            c.stopDtmfTone();
-        } catch (RuntimeException e) {
-            android.util.Log.w("InCallActivity", "DTMF stop failed", e);
-        }
     }
 
     private String spacedDigits() {

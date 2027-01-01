@@ -15,5 +15,5 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 # android.jar stubs are enough because no Android method runs.
 [ -f build/gen/org/abueloos/os/R.java ] || { echo "run bash build.sh first"; exit 1; }
 javac -encoding UTF-8 --release 11 -nowarn -classpath "$JAR:build/classes" -d "$OUT" -sourcepath src \
-  src/org/abueloos/os/Tile.java tools/HomeSelfTest.java build/gen/org/abueloos/os/R.java
-java -cp "$OUT:$JAR" org.abueloos.os.HomeSelfTest
+  src/org/abueloos/os/{Tile,Sheet,Language,ItalianTime}.java tools/HomeSelfTest.java build/gen/org/abueloos/os/R.java
+java -cp "$OUT:$JAR:build/classes" org.abueloos.os.HomeSelfTest

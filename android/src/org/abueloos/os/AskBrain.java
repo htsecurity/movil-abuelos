@@ -18,27 +18,30 @@ import java.util.List;
 final class AskBrain {
 
     /** What the screen does after saying the text. */
-    enum Action { NONE, CALL, HELP_BUTTONS, WHERE_BUTTONS, PICK_CONTACT, TORCH_ON, TORCH_OFF, OPEN_RADIO, REPEAT }
+    enum Action { NONE, MISSED, CALL, HELP_BUTTONS, WHERE_BUTTONS, PICK_CONTACT, TORCH_ON, TORCH_OFF, OPEN_RADIO, REPEAT, MEDS }
 
     static final class Answer {
         final String text;
         final Action action;
         /** Contacts for the action: CALL uses the first; buttons show up to two. */
         final List<AbueloStore.ContactItem> people;
+        /** PICK_CONTACT and help: the keys, each with one of those people, and whether LLAMAR needs its own. Null without a call. */
+        final AskChoices choices;
         /** The forecast behind a weather answer (icon and temperature on the card), else null. */
         final AskForecast.Day weather;
         /** True when weather is tomorrow's (the card then shows the maximum). */
         final boolean tomorrow;
 
         Answer(String text, Action action, List<AbueloStore.ContactItem> people) {
-            this(text, action, people, null, false);
+            this(text, action, people, null, null, false);
         }
 
-        private Answer(String text, Action action, List<AbueloStore.ContactItem> people, AskForecast.Day weather,
-                       boolean tomorrow) {
+        private Answer(String text, Action action, List<AbueloStore.ContactItem> people, AskChoices choices,
+                       AskForecast.Day weather, boolean tomorrow) {
             this.text = text;
             this.action = action;
             this.people = people;
+            this.choices = choices;
             this.weather = weather;
             this.tomorrow = tomorrow;
         }
@@ -47,8 +50,13 @@ final class AskBrain {
             return new Answer(text, Action.NONE, new ArrayList<>());
         }
 
+        /** Not an answer: what to say when she was not understood (AskMisses counts them). */
+        static Answer missed(String text) {
+            return new Answer(text, Action.MISSED, new ArrayList<>());
+        }
+
         static Answer weather(String text, AskForecast.Day day, boolean tomorrow) {
-            return new Answer(text, Action.NONE, new ArrayList<>(), day, tomorrow);
+            return new Answer(text, Action.NONE, new ArrayList<>(), null, day, tomorrow);
         }
     }
 
@@ -61,41 +69,33 @@ final class AskBrain {
         return out;
     }
 
-    static AskIntents.Match understand(Context c, String utterance) {
+    /** The answer points into this very list: read again, a sync could have moved somebody else there. */
+    private static List<AskIntents.Person> named(List<AbueloStore.ContactItem> list) {
         List<AskIntents.Person> people = new ArrayList<>();
-        List<AbueloStore.ContactItem> list = callable(c);
         for (int i = 0; i < list.size(); i++) {
             people.add(new AskIntents.Person(i, list.get(i).name, list.get(i).relation));
         }
-        return AskIntents.match(utterance, people);
+        return people;
     }
 
-    /** The first of several recognizer guesses that means something, else the first one. */
-    static String bestGuess(Context c, List<String> guesses) {
-        for (String g : guesses) {
-            if (understand(c, g).kind != AskIntents.Kind.UNKNOWN) return g;
-        }
-        return guesses.isEmpty() ? "" : guesses.get(0);
-    }
-
-    static Answer answer(Context c, String utterance) {
-        AskIntents.Match m = understand(c, utterance);
-        AskSafety.report(c, m, utterance);
+    /** @param guesses what she said, as the recognizer may have heard it: the likeliest first */
+    static Answer answer(Context c, List<String> guesses, AskChoices.Room room) {
         List<AbueloStore.ContactItem> people = callable(c);
-        LocalDateTime now = LocalDateTime.now(AskForecast.MADRID);
+        List<AskIntents.Person> named = named(people);
+        String utterance = AskIntents.bestGuess(guesses, named);
+        AskIntents.Match m = AskIntents.match(utterance, guesses, named);
+        AskSafety.report(c, m, utterance);
+        long at = System.currentTimeMillis();
+        LocalDateTime now = PhoneZone.at(at);
         String name = AbueloStore.greetingName(c);
         switch (m.kind) {
             case HELP:
-                return help(people, m.contactIndex);
+            case CALL:
+            case CALL_WHO:
+            case CALL_OFF:
+                return aboutCall(people, AskChoices.of(m, named, room));
             case WHERE:
                 return where(c, people);
-            case CALL:
-                AbueloStore.ContactItem who = people.get(m.contactIndex);
-                return new Answer(AppText.get(R.string.calling) + who.name + AppText.get(R.string.cancel_red), Action.CALL,
-                        single(who));
-            case CALL_WHO:
-                if (people.isEmpty()) return Answer.say(AppText.get(R.string.no_contacts));
-                return new Answer(AppText.get(R.string.who_call), Action.PICK_CONTACT, firstTwo(people));
             case TORCH_ON:
                 return AskDevice.setTorch(c, true)
                         ? new Answer(AppText.get(R.string.torch_on), Action.TORCH_ON,
@@ -107,7 +107,7 @@ final class AskBrain {
             case REPEAT:
                 return new Answer("", Action.REPEAT, new ArrayList<>());
             case MEDS:
-                return Answer.say(AskSayings.pills(todaysPills(c, now.toLocalDate()), now));
+                return new Answer(medicines(c), Action.MEDS, new ArrayList<>());
             case MESSAGES:
                 return Answer.say(withAgendaToday(c, AskSayings.notices(notices(c), 2), LocalDate.now()));
             case AGENDA:
@@ -118,7 +118,7 @@ final class AskBrain {
             case NEWS:
                 return Answer.say(AskNews.spoken());
             case SUMMARY:
-                return Answer.say(summary(c, now, name));
+                return Answer.say(summary(c, at, name));
             case TIME_AND_DATE:
                 return Answer.say(AskSayings.spokenTime(now.getHour(), now.getMinute()) + " "
                         + AskSayings.spokenDate(now.toLocalDate()));
@@ -139,20 +139,42 @@ final class AskBrain {
                 return Answer.say(AskSayings.greeting(now.getHour()) + (name.isEmpty() ? "" : ", " + name)
                         + AppText.get(R.string.greeting));
             default:
-                return Answer.say(AskSayings.fallback());
+                return Answer.missed(AskSayings.fallback());
         }
     }
 
     // ---- Pieces ----
 
-    private static Answer help(List<AbueloStore.ContactItem> people, int named) {
-        List<AbueloStore.ContactItem> buttons = new ArrayList<>();
-        if (named >= 0) buttons.add(people.get(named));
-        else if (!people.isEmpty()) buttons.add(people.get(0));
-        String prompt = buttons.isEmpty() ? AppText.get(R.string.help_line)
-                : AppText.get(R.string.help_with_name, buttons.get(0).name);
-        return new Answer(prompt,
-                Action.HELP_BUTTONS, buttons);
+    /** AskChoices decided who and what; here it only gets its contacts and its words. */
+    private static Answer aboutCall(List<AbueloStore.ContactItem> people, AskChoices choices) {
+        List<AbueloStore.ContactItem> shown = new ArrayList<>();
+        for (int i : choices.shown) shown.add(people.get(i));
+        return new Answer(callText(choices), callAction(choices.step), shown, choices, null, false);
+    }
+
+    private static Action callAction(AskChoices.Step step) {
+        switch (step) {
+            case COUNTDOWN: return Action.CALL;
+            case ASK: return Action.PICK_CONTACT;
+            case HELP: return Action.HELP_BUTTONS;
+            default: return Action.NONE;
+        }
+    }
+
+    private static String callText(AskChoices choices) {
+        Object[] names = choices.names.toArray();
+        switch (choices.say) {
+            case CALLING: return AppText.get(R.string.calling) + names[0] + AppText.get(R.string.cancel_red);
+            case NO_CONTACTS: return AppText.get(R.string.no_contacts);
+            case LIST: return AppText.get(R.string.ask_who_list);
+            case ONE: return AppText.get(R.string.ask_who_one, names);
+            case TWO: return AppText.get(R.string.ask_who_two, names);
+            case MANY: return AppText.get(R.string.ask_who_many);
+            case HELP: return AppText.get(R.string.help_line);
+            case HELP_NAMED: return AppText.get(R.string.help_with_name, names);
+            case HELP_TWO: return AppText.get(R.string.help_with_two, names);
+            default: return AppText.get(R.string.ask_call_off);
+        }
     }
 
     private static Answer where(Context c, List<AbueloStore.ContactItem> people) {
@@ -186,7 +208,8 @@ final class AskBrain {
     }
 
     /** Greeting, day and holiday, weather in one line, today's medicines, pending notices, offer of news. */
-    static String summary(Context c, LocalDateTime now, String name) {
+    static String summary(Context c, long at, String name) {
+        LocalDateTime now = PhoneZone.at(at);
         StringBuilder sb = new StringBuilder(AskSayings.greeting(now.getHour()))
                 .append(name.isEmpty() ? "" : ", " + name).append(". ")
                 .append(AskSayings.spokenDate(now.toLocalDate())).append(' ');
@@ -195,7 +218,7 @@ final class AskBrain {
             String w = AskForecast.oneLine(AskWeather.day(s.lat, s.lon, false));
             if (!w.isEmpty()) sb.append(w).append(' ');
         }
-        List<AskSayings.Pill> pills = todaysPills(c, now.toLocalDate());
+        List<AskSayings.Pill> pills = pills(c, at);
         if (!pills.isEmpty()) sb.append(AskSayings.pills(pills, now)).append(' ');
         String n = AskSayings.noticesShort(notices(c));
         if (!n.isEmpty()) sb.append(n).append(' ');
@@ -244,20 +267,25 @@ final class AskBrain {
         return agenda.isEmpty() ? said : said + " " + agenda;
     }
 
-    static List<AskSayings.Pill> todaysPills(Context c, LocalDate today) {
-        String iso = today.toString();
+    /** What she is told of her medicines at this moment. */
+    static String medicines(Context c) {
+        long at = System.currentTimeMillis();
+        return AskSayings.pills(pills(c, at), PhoneZone.at(at));
+    }
+
+    /** Today's and, after midnight, last night's: each of the day its reminder asks about. */
+    static List<AskSayings.Pill> pills(Context c, long at) {
+        String today = PhoneZone.at(at).toLocalDate().toString();
         List<AskSayings.Pill> out = new ArrayList<>();
         for (AbueloStore.ReminderItem r : AbueloStore.reminders(c)) {
-            if (r.isOneDayOnly() && !iso.equals(r.dateIso)) continue;
-            String[] hm = r.timeHm.split(":");
-            try {
-                out.add(new AskSayings.Pill(Integer.parseInt(hm[0].trim()), Integer.parseInt(hm[1].trim()),
-                        r.title, iso.equals(r.confirmedDate), r.fastingAlert));
-            } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-                // a reminder without a readable time is skipped rather than said wrong
-            }
+            String day = ReminderScheduler.dayTold(c, r, at);
+            if (r.isOneDayOnly() && !day.equals(r.dateIso)) continue;
+            int mins = OutsideText.minutes(r.timeHm);
+            if (mins < 0) continue; // a reminder without a readable time is skipped rather than said wrong
+            out.add(new AskSayings.Pill(mins / 60, mins % 60, r.title, ReminderScheduler.isTaken(r, day),
+                    r.fastingAlert, !day.equals(today)));
         }
-        out.sort(Comparator.comparingInt(p -> p.hour * 60 + p.minute));
+        out.sort(Comparator.comparingInt(AskSayings.Pill::minutes));
         return out;
     }
 
@@ -265,7 +293,7 @@ final class AskBrain {
         List<AskSayings.Notice> out = new ArrayList<>();
         for (NoticeCenter.NoticeItem n : NoticeCenter.pendingNotices(c)) {
             if (n.isEvent()) continue; // said apart, from her agenda
-            out.add(new AskSayings.Notice(n.isMissedCall(), whoSaid(c, n), n.timeHm(), n.count, n.body));
+            out.add(new AskSayings.Notice(n.isMissedCall(), whoSaid(c, n), n.timeHm(), n.count, n.body, n.isOnlyLink(c)));
         }
         return out;
     }
@@ -276,12 +304,6 @@ final class AskBrain {
         String name = NoticeCenter.senderLabel(c, n);
         if (n.isWhatsAppGroup()) return Language.pick("alguien en el grupo ", "qualcuno nel gruppo ") + name;
         return NoticeCenter.isUnknownSender(c, n) ? Language.pick("alguien que no conoces", "qualcuno che non conosci") : name;
-    }
-
-    private static List<AbueloStore.ContactItem> single(AbueloStore.ContactItem p) {
-        List<AbueloStore.ContactItem> l = new ArrayList<>();
-        l.add(p);
-        return l;
     }
 
     private static List<AbueloStore.ContactItem> firstTwo(List<AbueloStore.ContactItem> people) {

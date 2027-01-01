@@ -36,7 +36,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * «LLAMAR»: the family as cards, 4 per page, paged with ANTERIOR / VER MÁS (never scrolled, never
+ * «LLAMAR»: the family as cards, up to 4 per page, paged with ANTERIOR / VER MÁS (never scrolled, never
  * wrapping). A tap on a card calls once and says «Llamando a Paco.».
  * «MARCAR»: a 12-key pad. Every key is spoken, the number shows in 3-3-3 groups as she types,
  * BORRAR takes the last one off. LLAMAR AHORA needs at least 3 symbols (never 9, so 061 or 016 work),
@@ -45,7 +45,6 @@ import java.util.regex.Pattern;
  */
 public final class DialerActivity extends Activity {
     private static final String TAG = "AbueloDialer";
-    private static final int PAGE_SIZE = 4;
     /** Fewest keypad symbols LLAMAR AHORA accepts: 3, so short service numbers work. */
     static final int MIN_SYMBOLS = 3;
     /** A full international number with its 00 prefix; longer input is refused with a shake. */
@@ -69,8 +68,6 @@ public final class DialerActivity extends Activity {
 
     private static final int DELETE_KEY_DP_REGULAR = 136;
     private static final int DELETE_KEY_DP_COMPACT = 120;
-    private static final float DIGIT_SP_REGULAR = 40f;
-    private static final float DIGIT_SP_COMPACT = 36f;
     private static final float DIGIT_FLOOR_SP = 28f;
     private static final int DIGIT_PAD_VERTICAL_DP = 4;
     private static final float DISPLAY_SP = 36f;
@@ -82,22 +79,26 @@ public final class DialerActivity extends Activity {
 
     private static final int CARD_AVATAR_DP = 72;
     private static final int CARD_PAD_DP = 8;
-    // Tiny mode (Display size "Large", D20): cards are about 80 dp tall, so the art drops to the
-    // 56 dp tiny minimum and the padding and call icon shrink to keep the green block whole.
+    // Tiny mode (Display size "Large", D20): cards may be as low as ScreenRules.KEY_MIN, so the art
+    // drops to the 56 dp tiny minimum and the padding and call icon shrink to keep the green block whole.
     private static final int CARD_AVATAR_TINY_DP = 56;
-    private static final int CARD_PAD_TINY_DP = 4;
+    private static final int CARD_PAD_TINY_DP = 2;
     private static final int CARD_GO_ICON_TINY_DP = 24;
+    /** Under this height the green block and the name give their last air. */
+    private static final int CARD_LOW_DP = 72;
+    private static final int CARD_PAD_LOW_DP = 1;
+    private static final int CARD_GO_ICON_LOW_DP = 20;
     private static final int CARD_GO_WIDTH_DP = 96;
     private static final int CARD_GO_ICON_DP = 28;
     private static final float CARD_GO_LABEL_SP = 20f;
     private static final float NAME_SP = 26f;
     private static final float NAME_FLOOR_SP = 22f;
+    /** As on the faces of Home: a name of one word shrinks to this before it is split. */
+    private static final float WORD_FLOOR_SP = 16f;
     private static final float RELATION_SP = 22f;
     private static final float RELATION_FLOOR_SP = 20f;
     private static final float SLACK = 0.95f;
 
-    private static final String[][] KEYPAD = {
-            {"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
     private static final String STATE_KEYPAD = "dialer_keypad";
     private static final String STATE_PAGE = "dialer_page";
     private static final String STATE_DIALED = "dialer_dialed";
@@ -111,6 +112,7 @@ public final class DialerActivity extends Activity {
 
     // List mode
     private List<AbueloStore.ContactItem> people = new ArrayList<>();
+    private ScreenRules.People rows;
     private LinearLayout cardsBox;
     private PagerBar pager;
     // Keypad mode
@@ -197,19 +199,21 @@ public final class DialerActivity extends Activity {
         display = null;
         LinearLayout content = Ui.screen(this, R.string.dialer_title_list, false);
         people = callablePeople(AbueloStore.contacts(this));
-        int gap = Ui.gapPx(this);
+        rows = Ui.rules(this).people(people.size());
+        int gap = Ui.dp(this, rows.gap);
 
         cardsBox = new LinearLayout(this);
         cardsBox.setOrientation(LinearLayout.VERTICAL);
         content.addView(cardsBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         pager = new PagerBar(this, false, this::showPage);
-        content.addView(pager, rowParams(PagerBar.heightPx(this, false), gap));
+        int keyHeight = Ui.dp(this, rows.key);
+        content.addView(pager, rowParams(keyHeight, gap));
 
         Key dial = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY, R.drawable.ic_dialpad,
                 getString(R.string.dialer_dial_number), null, this::openKeypad);
         if (Lines.all(this).isEmpty() && (RemoteStore.pairingCode(this).isEmpty() || AbueloStore.supabaseUrl(this).isEmpty())) {
-            content.addView(dial, rowParams(Key.Size.SECONDARY.heightPx(this), gap));
+            content.addView(dial, rowParams(keyHeight, gap));
         } else {
             LinearLayout actions = new LinearLayout(this);
             dial.setLabel(AppText.get(R.string.dial_short));
@@ -219,9 +223,9 @@ public final class DialerActivity extends Activity {
             video.setLabelSize(22f,15f);
             LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(0,-1,1.35f);
             vp.setMarginStart(gap);actions.addView(video,vp);
-            content.addView(actions,rowParams(Key.Size.SECONDARY.heightPx(this),gap));
+            content.addView(actions, rowParams(keyHeight, gap));
         }
-        content.addView(Ui.buildHomeButton(this), rowParams(LinearLayout.LayoutParams.WRAP_CONTENT, gap));
+        content.addView(Ui.buildHomeButton(this), rowParams(keyHeight, gap));
         fillPage();
     }
 
@@ -233,35 +237,32 @@ public final class DialerActivity extends Activity {
     }
 
     private void fillPage() {
-        int pages = pageCount(people.size());
-        page = Math.max(0, Math.min(page, pages - 1));
+        // A list of one page takes the room of the pager. A longer one keeps it on every page,
+        // including the last one, so the bottom keys never move.
+        int gap = Ui.dp(this, rows.gap);
+        int pages = rows.pages;
+        page = rows.page(page);
         cardsBox.removeAllViews();
-        int gap = Ui.gapPx(this);
         if (people.isEmpty()) {
             cardsBox.addView(noNumbersCard(), new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         } else {
-            int start = page * PAGE_SIZE;
-            for (int slot = 0; slot < PAGE_SIZE; slot++) {
-                int i = start + slot;
+            for (int slot = 0; slot < rows.perPage; slot++) {
+                int i = rows.personAt(page, slot);
                 // Empty slots stay as space, so the cards keep one size on every page.
-                View v = i < people.size() ? contactCard(people.get(i)) : new Space(this);
+                View v = i == ScreenRules.NOBODY ? new Space(this) : contactCard(people.get(i));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
                 if (slot > 0) lp.topMargin = gap;
                 cardsBox.addView(v, lp);
             }
         }
-        pager.setVisibility(pages > 1 ? View.VISIBLE : View.INVISIBLE);
+        pager.setVisibility(pages > 1 ? View.VISIBLE : View.GONE);
         pager.setPage(page, pages);
         TitleBar bar = TitleBar.find(this);
         if (bar != null) {
             bar.setSubtitle(pages > 1 ? getString(R.string.kit_page_of, page + 1, pages) : null);
         }
-    }
-
-    static int pageCount(int peopleCount) {
-        return Math.max(1, (peopleCount + PAGE_SIZE - 1) / PAGE_SIZE);
     }
 
     /** Only people with a number: a card that cannot call would be a silent tap. */
@@ -281,7 +282,7 @@ public final class DialerActivity extends Activity {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         boolean tiny = Ui.isTiny(this);
-        int pad = Ui.dp(this, tiny ? CARD_PAD_TINY_DP : CARD_PAD_DP);
+        int pad = Ui.dp(this, isLowCard() ? CARD_PAD_LOW_DP : tiny ? CARD_PAD_TINY_DP : CARD_PAD_DP);
         card.setPadding(Ui.dp(this, 12), pad, pad, pad + Ui.dp(this, Ui.LIP_DP));
         int avatarDp = tiny ? CARD_AVATAR_TINY_DP : CARD_AVATAR_DP;
 
@@ -309,6 +310,10 @@ public final class DialerActivity extends Activity {
         return card;
     }
 
+    private boolean isLowCard() {
+        return rows.card < CARD_LOW_DP;
+    }
+
     private Drawable neutralFace(boolean pressed) {
         return Ui.keyDrawable(this, getColor(R.color.surface), getColor(R.color.ink), Ui.EDGE_DP,
                 getColor(R.color.ink), Ui.RADIUS_KEY_DP, pressed, false);
@@ -322,10 +327,11 @@ public final class DialerActivity extends Activity {
         go.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         go.setBackground(Ui.rounded(this, R.color.action_go, Ui.RADIUS_PILL_DP));
         int side = Ui.dp(this, 4);
-        go.setPadding(side, side, side, side);
+        int air = Ui.dp(this, isLowCard() ? 1 : 4);
+        go.setPadding(side, air, side, air);
 
         ImageView icon = new ImageView(this);
-        int iconDp = Ui.isTiny(this) ? CARD_GO_ICON_TINY_DP : CARD_GO_ICON_DP;
+        int iconDp = isLowCard() ? CARD_GO_ICON_LOW_DP : Ui.isTiny(this) ? CARD_GO_ICON_TINY_DP : CARD_GO_ICON_DP;
         icon.setImageDrawable(Ui.icon(this, R.drawable.ic_call, R.color.on_action, iconDp));
         int ip = Ui.dp(this, iconDp);
         go.addView(icon, new LinearLayout.LayoutParams(ip, ip));
@@ -337,7 +343,7 @@ public final class DialerActivity extends Activity {
         label.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        llp.topMargin = Ui.dp(this, 4);
+        llp.topMargin = air;
         go.addView(label, llp);
         return go;
     }
@@ -393,52 +399,56 @@ public final class DialerActivity extends Activity {
         pager = null;
         LinearLayout content = Ui.screen(this, R.string.dialer_title_keypad, false);
         boolean compact = Ui.isCompact(this);
-        int gap = Ui.gapPx(this);
+        ScreenRules.Pad size = Ui.rules(this).pad();
+        int gap = Ui.dp(this, size.gap);
+        int keyHeight = Ui.dp(this, size.key);
 
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         display = buildDisplay();
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        dlp.bottomMargin = Ui.dp(this, Ui.LIP_DP); // the card has no lip: its bottom lines up with BORRAR's face
+        if (Ui.isTiny(this)) dlp.bottomMargin = Ui.dp(this, Ui.LIP_DP);
         top.addView(display, dlp);
         Key delete = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.HALF, R.drawable.ic_backspace,
                 getString(R.string.dialer_delete), null, this::deleteLast);
+        delete.setLabelSize(26, 18);
+        delete.setTyped();
         LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(
                 Ui.dp(this, compact ? DELETE_KEY_DP_COMPACT : DELETE_KEY_DP_REGULAR),
                 LinearLayout.LayoutParams.MATCH_PARENT);
         xlp.setMarginStart(gap);
         top.addView(delete, xlp);
         content.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                Key.Size.HALF.heightPx(this)));
+                keyHeight));
 
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         glp.topMargin = gap;
-        content.addView(buildKeyGrid(compact, gap), glp);
+        content.addView(buildKeyGrid(size, gap), glp);
 
         Key call = Ui.key(this, Key.Kind.GO, Key.Size.PRIMARY, R.drawable.ic_call,
                 getString(R.string.dialer_call_now), null, this::callDialed);
-        content.addView(call, rowParams(Key.Size.PRIMARY.heightPx(this), gap));
+        content.addView(call, rowParams(Ui.dp(this, size.call), gap));
         Key back = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY, R.drawable.ic_arrow_back,
                 getString(R.string.dialer_back_to_list), null, this::openList);
-        content.addView(back, rowParams(Key.Size.SECONDARY.heightPx(this), gap));
-        content.addView(Ui.buildHomeButton(this), rowParams(LinearLayout.LayoutParams.WRAP_CONTENT, gap));
+        content.addView(back, rowParams(keyHeight, gap));
+        content.addView(Ui.buildHomeButton(this), rowParams(keyHeight, gap));
         refreshDisplay();
     }
 
     /** The 12-key pad: 1-9, *, 0, #, each key spoken, rows sharing the height left. */
-    private LinearLayout buildKeyGrid(boolean compact, int gap) {
+    private LinearLayout buildKeyGrid(ScreenRules.Pad size, int gap) {
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
-        // Tiny mode rows are about 54 dp: the digits take their floor size there, as on the call keypad.
-        float digitSp = Ui.isTiny(this) ? DIGIT_FLOOR_SP : compact ? DIGIT_SP_COMPACT : DIGIT_SP_REGULAR;
-        for (int r = 0; r < KEYPAD.length; r++) {
+        for (int r = 0; r < ScreenRules.KEYPAD.length; r++) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            for (int col = 0; col < KEYPAD[r].length; col++) {
-                final String symbol = KEYPAD[r][col];
+            for (int col = 0; col < ScreenRules.KEYPAD[r].length; col++) {
+                final String symbol = ScreenRules.KEYPAD[r][col];
                 Key k = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.HALF, 0, symbol, null, () -> press(symbol));
-                k.setLabelSize(digitSp, DIGIT_FLOOR_SP);
-                int v = Ui.dp(this, DIGIT_PAD_VERTICAL_DP);
+                k.setTyped();
+                k.setLabelSize(size.digitSp, DIGIT_FLOOR_SP);
+                k.liftLabel(Ui.dp(this, size.lift));
+                int v = Ui.isTiny(this) ? 0 : Ui.dp(this, DIGIT_PAD_VERTICAL_DP);
                 k.setPadding(k.getPaddingLeft(), v, k.getPaddingRight(), v + Ui.dp(this, Ui.LIP_DP));
                 Ui.setDescription(k, spokenSymbol(symbol));
                 LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
@@ -730,19 +740,24 @@ public final class DialerActivity extends Activity {
 
     /**
      * The name at 26 sp on one line, with the relation («tu hijo», 22 sp) under it; a longer name
-     * takes two lines (26 sp down to 22) and the relation is left out. Sized by measuring, with 5 % slack.
+     * takes two lines (26 sp down to 22, whole in the height of the card) and the relation is left
+     * out. A long word is made smaller before it is split. Sized by measuring, with 5 % slack.
      */
     private static final class NameBlock extends LinearLayout {
         private final TextView name;
+        /** Her name as written; the view may show it with a hyphen. */
+        private final String fullName;
         private final TextView relation;
         private final boolean hasRelation;
         private int fittedWidth = -1;
+        private int fittedHeight = -1;
 
         NameBlock(Context c, String nameText, String relationText) {
             super(c);
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            fullName = nameText;
             name = Ui.text(c, nameText, Ui.Type.LABEL, R.color.ink);
             name.setEllipsize(TextUtils.TruncateAt.END);
             relation = Ui.text(c, relationText, Ui.Type.CAPTION, R.color.ink_soft);
@@ -756,26 +771,31 @@ public final class DialerActivity extends Activity {
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             int w = MeasureSpec.getSize(widthMeasureSpec);
-            if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED && w != fittedWidth) {
-                fit(w);
+            int h = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY
+                    ? MeasureSpec.getSize(heightMeasureSpec) : Integer.MAX_VALUE;
+            if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED
+                    && (w != fittedWidth || h != fittedHeight)) {
+                fit(w, h);
                 fittedWidth = w;
+                fittedHeight = h;
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             // A short card (tiny mode) has no room for the relation under the name: it is left out,
             // like a relation that is too wide. TalkBack still reads it on the card.
             int room = getMeasuredHeight() - getPaddingTop() - getPaddingBottom();
             if (relation.getVisibility() == VISIBLE
-                    && name.getMeasuredHeight() + relation.getMeasuredHeight() > room) {
+                    && name.getMeasuredHeight() + relation.getLineHeight() > room) {
                 relation.setVisibility(GONE);
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             }
         }
 
-        private void fit(int width) {
+        private void fit(int width, int height) {
             Context c = getContext();
-            float max = Ui.textPx(c, NAME_SP, true);
+            if (!fullName.contentEquals(name.getText())) name.setText(fullName);
+            float max = Ui.textPx(c, Ui.isTiny(c) ? 24f : NAME_SP, true);
             float floor = Ui.textPx(c, NAME_FLOOR_SP, false);
-            String text = name.getText().toString();
+            String text = fullName;
             TextPaint paint = new TextPaint(name.getPaint());
             float avail = width * SLACK;
 
@@ -787,14 +807,34 @@ public final class DialerActivity extends Activity {
                 return;
             }
             relation.setVisibility(GONE);
+            if (text.indexOf(' ') < 0) {
+                fitOneWord(text, paint, max, avail);
+                return;
+            }
+            paint.setTextSize(floor);
+            // Rather a smaller name than a word broken in the middle without a hyphen.
+            if (!wordsFit(text, paint, avail)) floor = Ui.textPx(c, WORD_FLOOR_SP, false);
             for (float px = max; px >= floor - 0.01f; px -= 1f) {
                 paint.setTextSize(px);
-                if (fitsTwoLines(text, paint, avail)) {
+                if (2 * paint.getFontMetricsInt(null) <= height && fitsTwoLines(text, paint, avail)) {
                     apply(name, px, 2, width);
                     return;
                 }
             }
             apply(name, floor, 2, width); // still too long: ellipsized, and the fit checker reports it
+        }
+
+        /** One long word stays whole down to WORD_FLOOR_SP; a longer one takes two lines, with a hyphen. */
+        private void fitOneWord(String text, TextPaint paint, float max, float avail) {
+            float px = max;
+            float least = Ui.textPx(getContext(), WORD_FLOOR_SP, false);
+            while (px > least && paint.measureText(text) > avail) paint.setTextSize(--px);
+            if (paint.measureText(text) <= avail) {
+                apply(name, px, 1, (int) Math.ceil(avail / SLACK));
+                return;
+            }
+            name.setText(ScreenRules.hyphenated(text));
+            apply(name, Ui.textPx(getContext(), NAME_FLOOR_SP, false), 2, (int) Math.ceil(avail / SLACK));
         }
 
         private void fitRelation(int width) {
@@ -816,12 +856,17 @@ public final class DialerActivity extends Activity {
 
         /** Two lines at most, and no word broken in the middle. */
         private static boolean fitsTwoLines(String text, TextPaint paint, float avail) {
-            for (String word : text.split(" ")) {
-                if (paint.measureText(word) > avail) return false;
-            }
+            if (!wordsFit(text, paint, avail)) return false;
             StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint, Math.max(1, (int) avail))
                     .setIncludePad(false).setAlignment(Layout.Alignment.ALIGN_NORMAL).build();
             return layout.getLineCount() <= 2;
+        }
+
+        private static boolean wordsFit(String text, TextPaint paint, float avail) {
+            for (String word : text.split(" ")) {
+                if (paint.measureText(word) > avail) return false;
+            }
+            return true;
         }
 
         private static void apply(TextView t, float px, int lines, int width) {

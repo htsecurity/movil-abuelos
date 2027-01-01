@@ -58,6 +58,10 @@ final class WebRules {
     private static final String SEARCH_BASE = "https://html.duckduckgo.com/html/?q=";
     /** Spanish results, strict safe search. The ads switch is left alone, as DuckDuckGo asks. */
     private static final String SEARCH_PARAMS = "&kl=es-es&kp=1";
+    /** The longest name a site can have. */
+    static final int HOST_MAX = 253;
+    /** What she says or types as an address; anything longer is a search. */
+    private static final int ADDRESS_MAX = 2_000;
     private static final int SPANISH_NATIONAL_DIGITS = 9;
     private static final String SPAIN_PREFIX = "34";
     private static final String SPAIN_EXIT_PREFIX = "0034";
@@ -170,6 +174,7 @@ final class WebRules {
             int colon = h.indexOf(':');
             if (colon >= 0) h = h.substring(0, colon);
         }
+        if (h.length() > HOST_MAX) return null;
         h = h.toLowerCase(Locale.ROOT);
         while (h.endsWith(".")) h = h.substring(0, h.length() - 1);
         return h.isEmpty() || !h.matches("[a-z0-9.\\[\\]:_-]+") ? null : h;
@@ -214,7 +219,7 @@ final class WebRules {
         String path = pathAndQuery(url);
         int q = path.indexOf('?');
         if (q >= 0) path = path.substring(0, q);
-        return path.toLowerCase(Locale.ROOT).endsWith(".apk");
+        return path.regionMatches(true, path.length() - ".apk".length(), ".apk", 0, ".apk".length());
     }
 
     // ---- Block list ----
@@ -284,8 +289,8 @@ final class WebRules {
      * «Marca», «https://www.marca.com/futbol»), or null: everything else is a search.
      */
     static String addressFor(String said) {
-        if (said == null || said.trim().isEmpty()) return null;
-        String spoken = said.trim().toLowerCase(ES)
+        if (said == null || said.trim().isEmpty() || said.length() > ADDRESS_MAX) return null;
+        String spoken = said.trim().replaceAll("\\s+", " ").toLowerCase(ES) // one space: the ends below look back over them
                 .replace(" punto ", ".").replace(" barra ", "/")
                 .replaceAll("^(abre|abreme|abrir|ir a|ve a|pon|ponme|busca|buscame)\\s+", "");
         if (Language.italian()) spoken = spoken.replaceAll("^(apri|cerca|vai a|vai su)\\s+", "")

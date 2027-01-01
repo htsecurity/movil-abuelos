@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -56,8 +57,8 @@ public final class Sheet {
         column = new LinearLayout(a);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
-        boolean compact = Ui.isCompact(a);
-        Ui.applySafeInsets(column, compact ? 12 : 16, compact ? 6 : 10, compact ? 8 : 10);
+        ScreenRules size = Ui.rules(a);
+        Ui.applySafeInsets(column, size.side, size.top, size.bottom);
         box.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
     }
@@ -97,7 +98,7 @@ public final class Sheet {
             });
             s.addKey(go, Key.Size.SLOT_B.heightPx(a));
         }
-        s.addKey(Ui.buildHomeButton(a), Ui.dp(a, 80, 72));
+        s.addKey(Ui.buildHomeButton(a), Ui.navKeyPx(a));
         s.show(title, sentence);
         return s;
     }
@@ -148,6 +149,20 @@ public final class Sheet {
 
     public static Sheet countdown(Activity a, CharSequence screenTitle, CharSequence name, Drawable avatar,
                                   int seconds, Runnable onGo, Runnable onCancel, Runnable onCut) {
+        return countdown(a, screenTitle, a.getString(R.string.kit_countdown_lead), name, avatar,
+                a.getString(R.string.kit_countdown_spoken, name), seconds, onGo, onCancel, onCut);
+    }
+
+    /** The same count before 112, for a key she may touch by mistake: a phone where the face would be. */
+    static Sheet countdownTo112(Activity a, int seconds, Runnable onGo, Runnable onCut) {
+        return countdown(a, a.getString(R.string.btn_sos), a.getString(R.string.kit_countdown_112_lead), "112",
+                Ui.icon(a, R.drawable.ic_call, R.color.ink, ICON_DP), a.getString(R.string.kit_countdown_112_spoken),
+                seconds, onGo, null, onCut);
+    }
+
+    private static Sheet countdown(Activity a, CharSequence screenTitle, CharSequence leadText, CharSequence name,
+                                   Drawable avatar, String warning, int seconds, Runnable onGo, Runnable onCancel,
+                                   Runnable onCut) {
         Sheet s = new Sheet(a, R.color.page);
         s.closable = false;
         TitleBar bar = new TitleBar(a, screenTitle, false);
@@ -155,36 +170,43 @@ public final class Sheet {
         bar.suppressTakeover(StatusCenter.Takeover.NOTICE);
         bar.suppressTakeover(StatusCenter.Takeover.CALL);
         s.column.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TitleBar.heightPx(a)));
-        s.addSpace(Ui.gapPx(a));
-        TextView lead = Ui.autoText(a, a.getString(R.string.kit_countdown_lead), Ui.Type.TITLE, R.color.ink, 1);
+        // Every row has its height from ScreenRules, so NO LLAMAR is whole on the shortest screen too.
+        ScreenRules size = Ui.rules(a);
+        ScreenRules.Count rows = size.countdown();
+        String called = name.toString();
+        int wide = size.width - 2 * size.side;
+        if (Ui.nameNeedsTwoLines(a, called, Ui.Type.HERO, wide, rows.name)) rows = size.countdownWithLongName();
+        s.addSpace(Ui.dp(a, size.titleGap));
+        TextView lead = Ui.autoText(a, leadText, Ui.Type.TITLE, R.color.ink, 1);
         lead.setGravity(Gravity.CENTER);
-        s.column.addView(lead, matchWrap());
+        s.addRow(lead, rows.lead);
         s.addSpace(Ui.dp(a, 8));
         ImageView photo = new ImageView(a);
         photo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         photo.setImageDrawable(avatar);
-        int side = Ui.dp(a, 140, 104);
+        int side = Ui.dp(a, rows.photo);
         s.column.addView(photo, new LinearLayout.LayoutParams(side, side));
-        TextView who = Ui.autoText(a, name, Ui.Type.HERO, R.color.ink, 1);
+        TextView who = Ui.nameText(a, called, Ui.Type.HERO, wide, rows.name);
         who.setGravity(Gravity.CENTER);
-        s.column.addView(who, matchWrap());
+        s.addRow(who, rows.name);
         TextView digit = Ui.text(a, String.valueOf(seconds), Ui.Type.GIANT, R.color.ink);
         digit.setGravity(Gravity.CENTER);
+        digit.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.textPx(a, rows.numberSp, false));
         digit.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        s.column.addView(digit, matchWrap());
-        TextView hint = Ui.autoText(a, a.getString(R.string.kit_countdown_hint), Ui.Type.BODY, R.color.ink, 2);
+        s.addRow(digit, rows.number);
+        TextView hint = Ui.autoText(a, a.getString(R.string.kit_countdown_hint), Ui.Type.BODY, R.color.ink, 2,
+                Ui.Type.CAPTION.floorSp);
         hint.setGravity(Gravity.CENTER);
-        s.column.addView(hint, matchWrap());
+        s.addRow(hint, rows.hint);
         s.addFlex();
 
         Countdown count = new Countdown(a, s, digit, seconds, onGo, onCancel, onCut);
         Key stop = Ui.key(a, Key.Kind.STOP, Key.Size.PRIMARY, R.drawable.ic_close,
                 a.getString(R.string.kit_countdown_cancel), null, count::cancelByHer);
         stop.setLabelSize(34, 24);
-        s.addKey(stop, Ui.dp(a, 120, 104));
+        s.addKey(stop, Ui.dp(a, rows.stop));
         s.backAction = count::cancelByHer;
 
-        String warning = a.getString(R.string.kit_countdown_spoken, name);
         s.showSilently();
         s.box.setContentDescription(warning + " " + countWords(seconds));
         count.start(warning);
@@ -373,9 +395,13 @@ public final class Sheet {
         public void onActivitySaveInstanceState(Activity act, android.os.Bundle state) {}
     }
 
-    /** «tres» */
+    private static String countdownNumber(int n) {
+        if (Language.italian()) return ItalianTime.number(n);
+        return n >= 0 && n < NUMBER_WORDS.length ? NUMBER_WORDS[n] : String.valueOf(n);
+    }
+
     static String numberWord(int n) {
-        String w = n >= 0 && n < NUMBER_WORDS.length ? NUMBER_WORDS[n] : String.valueOf(n);
+        String w = countdownNumber(n);
         return w.substring(0, 1).toUpperCase() + w.substring(1) + ".";
     }
 
@@ -383,7 +409,7 @@ public final class Sheet {
     static String countWords(int seconds) {
         StringBuilder b = new StringBuilder();
         for (int i = seconds; i >= 1; i--) {
-            String w = i < NUMBER_WORDS.length ? NUMBER_WORDS[i] : String.valueOf(i);
+            String w = countdownNumber(i);
             if (b.length() == 0) w = w.substring(0, 1).toUpperCase() + w.substring(1);
             b.append(w).append(i > 1 ? ", " : ".");
         }
@@ -457,6 +483,11 @@ public final class Sheet {
 
     private void addSpace(int px) {
         column.addView(new Space(activity), new LinearLayout.LayoutParams(1, px));
+    }
+
+    private void addRow(View row, int heightDp) {
+        column.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                Ui.dp(activity, heightDp)));
     }
 
     private void addKey(View key, int heightPx) {
@@ -546,11 +577,11 @@ public final class Sheet {
     }
 
     private boolean onBackgroundTouch(View v, MotionEvent e) {
-        if (e.getActionMasked() != MotionEvent.ACTION_UP || !closable) return true;
+        if (e.getActionMasked() != MotionEvent.ACTION_UP || !closable || Press.isTakenBack(e)) return true;
         long now = SystemClock.uptimeMillis();
         if (now < closableAt) return true;
         if (VoiceSpeaker.isSpeaking() && now < closableAt + VOICE_WAIT_MAX_MS) return true;
-        dismiss();
+        GuardedRoot.afterTouch(this::dismiss);
         return true;
     }
 

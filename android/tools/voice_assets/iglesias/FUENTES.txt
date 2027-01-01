@@ -1,0 +1,18 @@
+Iglesias de España · edición del 1 de enero de 2027
+
+osm.bin
+© Colaboradores de OpenStreetMap. Base de datos derivada del OpenStreetMap del 31 de diciembre de 2026 distribuida bajo la Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+https://download.geofabrik.de/europe/spain.html
+https://download.geofabrik.de/africa/canary-islands.html
+Se seleccionaron edificios y lugares de culto cristianos y se calcularon puntos representativos de sus geometrías.
+
+ign.bin
+Obra derivada de NGBE CC-BY 4.0 ign.es
+Instituto Geográfico Nacional, Nomenclátor Geográfico Básico de España, GML de 3 de diciembre de 2026.
+https://centrodedescargas.cnig.es/CentroDescargas/nomenclator-geografico-basico-espana
+https://creativecommons.org/licenses/by/4.0/
+Se seleccionaron topónimos de edificios compatibles con iglesias, capillas y ermitas.
+
+Son dos bases independientes. Los binarios están en el APK, en assets/iglesias/, en formato abierto sin cifrado. Cabecera ASCII IGL1, número de puntos en uint32 y pares de latitud y longitud en int32, todos en orden de bytes de mayor a menor, grados multiplicados por un millón. Orden por latitud y luego por longitud. Las referencias de ambas fuentes pueden coincidir. No se incluyen ubicaciones de usuarios.

@@ -225,12 +225,12 @@ public final class PhotosActivity extends Activity {
             showAt(target, target >= at ? +1 : -1, false);
         });
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                PagerBar.heightPx(this, false));
+                Ui.navKeyPx(this));
         plp.topMargin = gap;
         content.addView(pager, plp);
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                Ui.dp(this, 80, 72));
+                Ui.navKeyPx(this));
         hlp.topMargin = gap;
         content.addView(Ui.buildHomeButton(this), hlp);
     }

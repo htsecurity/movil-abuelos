@@ -8,7 +8,7 @@
     <string name="location_ask_title">¿Compartir la ubicación de este móvil?</string>
     <string name="location_ask_body">La familia verá en su app dónde está este móvil, también con la pantalla apagada. Además sirve para «¿dónde estoy?», para el tiempo y para el silencio automático en misa o en el médico.\n\nHazlo solo si la persona que usa este móvil está de acuerdo. Se puede quitar cuando quiera, aquí o en la pantalla de inicio.</string>
     <string name="location_ask_title_no_cloud">¿Usar la ubicación de este móvil?</string>
-    <string name="location_ask_body_no_cloud">Sirve para «¿dónde estoy?» y para el tiempo. Este móvil no está conectado a la app de la familia, así que la familia no la recibe. Si lo conectas después, habrá que aceptarlo otra vez.\n\nHazlo solo si la persona que usa este móvil está de acuerdo. Se puede quitar cuando quiera, aquí o en la pantalla de inicio.</string>
+    <string name="location_ask_body_no_cloud">Sirve para «¿dónde estoy?», para el tiempo y, si lo activas, para el silencio cerca de iglesias incluso con la pantalla apagada. Este móvil no está conectado a la app de la familia, así que la familia no la recibe. Si lo conectas después, habrá que aceptarlo otra vez.\n\nHazlo solo si la persona que usa este móvil está de acuerdo. Se puede quitar cuando quiera, aquí o en la pantalla de inicio.</string>
     <string name="location_ask_yes">Sí, está de acuerdo</string>
     <string name="location_on">Se comparte. La familia ve en su app dónde está este móvil.</string>
     <string name="location_on_no_cloud">Este móvil usa su ubicación, pero la familia no la recibe: no está conectado a su app.</string>

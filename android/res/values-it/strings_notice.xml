@@ -10,6 +10,8 @@
     <string name="notice_whatsapp_group_no_name">senza nome</string>
     <string name="notice_kicker_unknown">NUMERO SCONOSCIUTO</string>
     <string name="notice_hidden_number">NUMERO NASCOSTO</string>
+    <string name="notice_sms_warning">Se dice di essere della tua famiglia, non rispondere e chiama tu %1$s.</string>
+    <string name="notice_sms_warning_family">Se dice di essere della tua famiglia, non rispondere e chiama tu la tua famiglia.</string>
     <string name="notice_unknown_warning">Se dice di essere un familiare, riaggancia e chiama tu %1$s.</string>
     <string name="notice_unknown_warning_family">Se dice di essere un familiare, riaggancia e chiama tu la tua famiglia.</string>
     <string name="notice_page">Pagina %1$d di %2$d</string>
@@ -28,6 +30,8 @@
     <string name="notice_read_call">%1$s ti ha chiamato %2$s.</string>
     <string name="notice_read_call_times">%1$s ti ha chiamato %2$d volte. L’ultima volta %3$s.</string>
     <string name="notice_read_sms">Messaggio da %1$s, %2$s. Dice: %3$s</string>
+    <string name="notice_only_link">Ti ha mandato un link.</string>
+    <string name="notice_read_only_link">Messaggio da %1$s, %2$s. %3$s</string>
     <string name="notice_read_unknown_call">Attenzione, è un numero che non conosci. Ti ha chiamato il numero %1$s, %2$s.</string>
     <string name="notice_read_hidden_call">Attenzione, è un numero che non conosci. Hai ricevuto una chiamata da un numero nascosto, %1$s.</string>
     <string name="notice_read_unknown_sms">Attenzione, è un numero che non conosci. Il messaggio dice: %1$s</string>

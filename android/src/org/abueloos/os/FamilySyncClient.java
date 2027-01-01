@@ -94,7 +94,7 @@ public final class FamilySyncClient {
             tele.put("elder_id", elderId);
             tele.put("battery_percent", AbueloCoreService.currentBatteryPercent(c));
             tele.put("is_charging", AbueloCoreService.isCharging(c));
-            tele.put("in_quiet_mode", AbueloStore.isTemporaryQuietActive(c));
+            tele.put("in_quiet_mode", AbueloStore.otherQuietActive(c));
             tele.put("morning_checkin_date", AbueloStore.lastMorningCheckin(c));
             tele.put("updated_at", nowIsoUtc());
             // Asked again here: the yes may have been taken back since the position was read.
@@ -443,16 +443,16 @@ public final class FamilySyncClient {
         }
     }
 
-    public static void reportReminderConfirmed(Context c, String reminderId) {
+    /** Tells the family that the dose of that day is taken: not always today's, and never over the yes of a later one. */
+    public static void reportReminderConfirmed(Context c, String reminderId, String day) {
         String base = AbueloStore.supabaseUrl(c);
         String key = AbueloStore.supabaseAnonKey(c);
         if (base.isEmpty() || key.isEmpty() || reminderId == null || "demo".equals(reminderId)) return;
         try {
-            String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-                    .format(new java.util.Date());
+            String notLater = day.equals(ReminderScheduler.today()) ? "" : "&confirmed_date=lt." + enc(day);
             JSONObject body = new JSONObject();
-            body.put("confirmed_date", today);
-            httpJson(base + "/rest/v1/elder_reminders?id=eq." + enc(reminderId), "PATCH", key,
+            body.put("confirmed_date", day);
+            httpJson(base + "/rest/v1/elder_reminders?id=eq." + enc(reminderId) + notLater, "PATCH", key,
                     body.toString(), "return=minimal");
         } catch (Exception ignored) {}
     }

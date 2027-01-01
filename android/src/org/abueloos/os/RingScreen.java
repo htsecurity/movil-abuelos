@@ -41,7 +41,9 @@ public final class RingScreen extends Activity {
         box.addView(text(this,sample?AppText.get(R.string.ring_no_call):AppText.get(R.string.incoming_video),22,0xffd0efe8));
         box.addView(button(this,AppText.get(R.string.answer),0xff007354,this::answer));
         box.addView(button(this,AppText.get(R.string.reject),0xffb62840,this::reject));
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(box);setContentView(scroll);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(box);
+        GuardedRoot root=new GuardedRoot(this);root.addView(scroll);setContentView(root);
+        root.lockFor(Ui.LOCK_AFTER_REBUILD_MS); // it opens by itself, maybe under a finger
         if(sample||getIntent().getBooleanExtra("local",false)){
             tone=RingtoneManager.getRingtone(this,RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE));
             if(tone!=null)try{if(Build.VERSION.SDK_INT>=28)tone.setLooping(true);tone.play();}catch(RuntimeException ignored){}

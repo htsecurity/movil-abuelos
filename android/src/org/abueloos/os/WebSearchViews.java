@@ -26,7 +26,6 @@ import java.util.function.Consumer;
 /** The browser's search card and typing field (InternetActivity), and its keyboard inset. */
 final class WebSearchViews {
     private static final int ICON_DP = 96;
-    private static final int ICON_COMPACT_DP = 72;
     private static final int FIELD_TEXT_SP = 30;
     private static final int MESSAGE_LINES = 3;
     /** Android 9 and 10: the visible window shrinking by more than this share is her keyboard. */
@@ -53,20 +52,24 @@ final class WebSearchViews {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = Ui.dp(a, 16, 12);
+        ScreenRules.Search size = Ui.rules(a).search();
+        int pad = Ui.dp(a, size.pad);
         col.setPadding(pad, pad, pad, pad);
         col.addView(new Space(a), new LinearLayout.LayoutParams(1, 0, 1f));
-        int iconPx = Ui.dp(a, ICON_DP, ICON_COMPACT_DP);
-        ImageView img = new ImageView(a);
-        img.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        img.setImageDrawable(Ui.icon(a, R.drawable.ic_search, R.color.ink, ICON_DP));
-        col.addView(img, new LinearLayout.LayoutParams(iconPx, iconPx));
-        col.addView(centred(a, a.getString(R.string.web_ask_1), Ui.Type.TITLE, 1), WebCard.wrap(Ui.dp(a, 12)));
+        if (size.icon > 0) {
+            int iconPx = Ui.dp(a, size.icon);
+            ImageView img = new ImageView(a);
+            img.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            img.setImageDrawable(Ui.icon(a, R.drawable.ic_search, R.color.ink, ICON_DP));
+            col.addView(img, new LinearLayout.LayoutParams(iconPx, iconPx));
+        }
+        col.addView(centred(a, a.getString(R.string.web_ask_1), Ui.Type.TITLE, 1),
+                WebCard.wrap(size.icon > 0 ? Ui.dp(a, 12) : 0));
         col.addView(centred(a, a.getString(R.string.web_ask_2), Ui.Type.TITLE, 1), WebCard.wrap(0));
         String hint = a.getString(R.string.web_ask_s1) + "\n" + a.getString(R.string.web_ask_s2) + "\n"
                 + a.getString(R.string.web_ask_s3);
         TextView message = centred(a, hint, Ui.Type.BODY, MESSAGE_LINES);
-        col.addView(message, WebCard.wrap(Ui.dp(a, 12)));
+        col.addView(message, WebCard.wrap(Ui.dp(a, size.icon > 0 ? 12 : 6)));
         col.addView(new Space(a), new LinearLayout.LayoutParams(1, 0, 1f));
         String spoken = WebCard.sentence(a.getString(R.string.web_ask_1) + " " + a.getString(R.string.web_ask_2))
                 + " " + hint.replace('\n', ' ');
@@ -136,10 +139,10 @@ final class WebSearchViews {
         // own insets say whether the keyboard shows; dispatched insets may arrive consumed.
         column.getViewTreeObserver().addOnGlobalLayoutListener(() -> changed.accept(keyboardShown(column)));
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
-        boolean compact = Ui.isCompact(column.getContext());
-        int s = Ui.dp(column.getContext(), compact ? 12 : 16);
-        int t = Ui.dp(column.getContext(), compact ? 6 : 10);
-        int b = Ui.dp(column.getContext(), compact ? 8 : 10);
+        ScreenRules size = Ui.rules(column.getContext());
+        int s = Ui.dp(column.getContext(), size.side);
+        int t = Ui.dp(column.getContext(), size.top);
+        int b = Ui.dp(column.getContext(), size.bottom);
         column.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             Insets ime = insets.getInsets(WindowInsets.Type.ime());
@@ -175,10 +178,37 @@ final class WebSearchViews {
     // ---- Layout of the browser's key column ----
 
     static LinearLayout.LayoutParams keyParams(Context c, Key.Size size, int topMargin) {
+        ScreenRules.Search rows = Ui.rules(c).search();
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                size.heightPx(c));
+                Ui.dp(c, size == Key.Size.PRIMARY ? rows.talk : rows.key));
         lp.topMargin = topMargin;
         return lp;
+    }
+
+    /** BUSCAR ESTO and VOLVER, whole over her keyboard. */
+    static void addTypingKeys(LinearLayout keys, Key search, Key leave) {
+        Context c = keys.getContext();
+        ScreenRules.Search size = Ui.rules(c).search();
+        int height = Ui.dp(c, size.typing);
+        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height);
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height);
+        if (!size.typingPair) {
+            second.topMargin = Ui.gapPx(c);
+            keys.addView(search, first);
+            keys.addView(leave, second);
+            return;
+        }
+        LinearLayout row = new LinearLayout(c);
+        search.setLabelSize(26f, 16f);
+        leave.setLabelSize(26f, 16f);
+        first.width = 0;
+        first.weight = 1.4f;
+        second.width = 0;
+        second.weight = 1f;
+        second.setMarginStart(Ui.gapPx(c));
+        row.addView(search, first);
+        row.addView(leave, second);
+        keys.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height));
     }
 
     /** The key column under the page or card: as tall as its keys. */

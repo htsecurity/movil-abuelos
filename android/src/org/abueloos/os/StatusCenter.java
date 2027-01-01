@@ -32,6 +32,8 @@ public final class StatusCenter {
 
     /** The call a countdown is about to place, or has just placed. */
     private static final CountdownRules.Mark CALL_AHEAD = new CountdownRules.Mark();
+    /** The key of 112 is in front of her in PREGUNTAR. */
+    private static final CountdownRules.Mark HELP_KEYS = new CountdownRules.Mark();
     /** «No he llamado»: written by the countdown that was cut, shown by Home. */
     static final CountdownRules.NotCalled NOT_CALLED = new CountdownRules.NotCalled();
 
@@ -98,6 +100,24 @@ public final class StatusCenter {
      */
     static void callArrived() {
         CALL_AHEAD.arrived();
+    }
+
+    /** PREGUNTAR has just put the key of 112 in front of her, or is back with it. */
+    static void helpKeysShown(Object screen) {
+        HELP_KEYS.countdownStarted(screen, SystemClock.elapsedRealtime(), CountdownRules.HELP_KEYS_MS);
+    }
+
+    static void helpKeysGone(Object screen) {
+        HELP_KEYS.countdownEnded(screen);
+    }
+
+    /**
+     * She may be on the floor, reaching for 112: a medicine that opened now would take the key from under
+     * her finger, and leave SÍ there, and so would an app that the family opens. Only those ask this: a video
+     * ring of the family may be the help.
+     */
+    static boolean helpKeysUp() {
+        return HELP_KEYS.on(SystemClock.elapsedRealtime());
     }
 
     public static boolean hasPendingNotice(Context c) {

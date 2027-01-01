@@ -11,7 +11,7 @@
 
 Com o **AbueloOS Familia**, podes gerir contactos e lembretes a partir de um iPhone ou Android. As funções remotas exigem emparelhamento e uma nuvem familiar compatível. As aplicações estão em espanhol.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk">APK 3.4.3 · Espanhol e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guia em italiano</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/AbueloOS-3.4.6.apk">APK 3.4.6 · Espanhol e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guia em italiano</a></p>
 
 <sub>Android 9+ · Família em Android 8+ ou iOS 17+ · Código aberto · <a href="LICENSE">MIT</a></sub>
 
@@ -23,11 +23,13 @@ Com o **AbueloOS Familia**, podes gerir contactos e lembretes a partir de um iPh
 
 ## Primeiros passos
 
-**[AbueloOS 3.4.3 · Instalar ou atualizar por USB](https://htsecurity.github.io/abueloos-instalador/)**
+**[AbueloOS 3.4.6 · Instalar ou atualizar por USB](https://htsecurity.github.io/abueloos-instalador/)**
 
-Escolhe a opção de conservar os dados para instalar ou atualizar sem repor o telemóvel. O instalador por cabo oferece a versão 3.4.3, em espanhol e italiano. A app Familia instala-se à parte.
+Escolhe a opção de conservar os dados para instalar ou atualizar sem repor o telemóvel. O instalador por cabo oferece a versão 3.4.6, em espanhol e italiano. A app Familia instala-se à parte.
 
-[AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.6 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/AbueloOS-3.4.6.apk) · [Familia 2.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/Familia-2.3.apk) · [3.4.6](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.6)
+
+**Novidade na 3.4.6 · Silêncio perto de igrejas em Espanha.** O telemóvel pode silenciar o toque, os avisos e os vídeos num raio de 300 m de uma igreja do mapa e repor o som à saída. A opção vem desligada. Ativa em **Familia → Estado → Silencio en iglesias** ou no painel FAMILIA do telemóvel. A localização precisa tem de ser autorizada no próprio telemóvel. [Guia em espanhol](docs/IGLESIAS.md)
 
 **Não sabes programar?** Pede a uma IA que o instale de graça: [vê o tutorial em vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
 ou [segue o guia passo a passo](#instalar-o-abueloos-de-graça-pedindo-a-uma-ia). Este método apaga tudo o que houver no telemóvel.

@@ -8,8 +8,8 @@ settings:
     SWIFT_VERSION: "5.10"
     PRODUCT_NAME: AbueloOSFamilia
     PRODUCT_BUNDLE_IDENTIFIER: org.abueloos.familia
-    MARKETING_VERSION: "2.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "2.3"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   AbueloOSFamilia:
     type: application

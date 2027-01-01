@@ -196,7 +196,7 @@ public final class SimpleCameraActivity extends Activity {
                     getString(R.string.camera_shoot), null, this::onShutter);
             addRow(content, shutter, Key.Size.PRIMARY.heightPx(this));
         }
-        addRow(content, Ui.buildHomeButton(this), Ui.dp(this, 80, 72));
+        addRow(content, Ui.buildHomeButton(this), Ui.navKeyPx(this));
         Ui.onBack(this, () -> Ui.goHome(this));
 
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -313,14 +313,14 @@ public final class SimpleCameraActivity extends Activity {
         stillKey = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.HALF, 0, getString(R.string.lupa_still), null, this::freeze);
         liveKey = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.HALF, 0, getString(R.string.lupa_live), null, this::goLive);
         addPair(stillRow, stillKey, liveKey);
-        addRow(content, stillRow, Key.Size.HALF.heightPx(this));
+        addRow(content, stillRow, Ui.navKeyPx(this));
         showFrozenState();
 
         MagnifierReader reader = magnifierReader;
         if (reader != null && reader.isAvailable(this)) {
             Key read = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY, R.drawable.ic_record_voice_over,
                     getString(R.string.lupa_read), null, this::readAloud);
-            addRow(content, read, Key.Size.SECONDARY.heightPx(this));
+            addRow(content, read, Ui.navKeyPx(this));
         }
     }
 

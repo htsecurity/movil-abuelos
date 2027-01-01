@@ -15,6 +15,7 @@ public final class CountdownRulesSelfTest {
         markFollowsTheCountdown();
         markNeverStaysOn();
         markOutlastsTheLongestCount();
+        theKeyOf112HasItsTime();
         placedCallCountsUntilItEnds();
         onlyHerOwnCancelIsHers();
         threeNumbersThenTheCall();
@@ -26,6 +27,7 @@ public final class CountdownRulesSelfTest {
         theNoteStaysUntilSheAnswers();
         theNoteEndsByItself();
         theNoteCoversNothing();
+        somethingInTheMiddleOf112();
         System.out.println("COUNTDOWN SELFTEST OK (" + checks + " checks)");
     }
 
@@ -62,6 +64,18 @@ public final class CountdownRulesSelfTest {
         check(m.on(1_000 + 10_000 + 3_000 + 4_000), "a voice that never reports, three numbers and a slow phone");
         check(!m.on(1_000 + 10_000 + 3_000 + 6_000), "and not much longer");
         check(new Count(5).markMs(10_000, 1_000) == limit + 2_000, "a longer count, a longer mark");
+    }
+
+    /** Two minutes for her to reach for 112, and the medicine rings. */
+    private static void theKeyOf112HasItsTime() {
+        CountdownRules.Mark m = new CountdownRules.Mark();
+        Object ask = new Object();
+        m.countdownStarted(ask, 1_000L, CountdownRules.HELP_KEYS_MS);
+        check(m.on(120_999L), "a medicine waits two minutes for the key of 112");
+        check(!m.on(121_000L), "and no more");
+        m.countdownStarted(ask, 200_000L, CountdownRules.HELP_KEYS_MS);
+        m.countdownEnded(ask);
+        check(!m.on(200_001L), "once the key is gone it does not wait");
     }
 
     private static void placedCallCountsUntilItEnds() {
@@ -204,6 +218,35 @@ public final class CountdownRulesSelfTest {
         check(n.next(false, false, true, 2_000) == Do.NOTHING, "not over a medicine");
         check(n.next(true, false, true, 2_000) == Do.NOTHING, "already there under the medicine: it stays");
         check(n.next(false, false, false, 3_000) == Do.SHOW, "and after them it is still owed");
+    }
+
+    /** The 112 of PREGUNTAR after two misses, with each thing that can come in the middle of its 3, 2, 1. */
+    private static void somethingInTheMiddleOf112() {
+        CountdownRules.Mark mark = new CountdownRules.Mark();
+        Count c = started();
+        mark.countdownStarted(c, 1_000, c.markMs(10_000, 1_000));
+        check(mark.on(2_000), "a medicine and a video ring wait: a call is on its way");
+        check(c.tick(false, false, 2_000) == Step.SAY_NUMBER && c.tick(false, false, 3_000) == Step.SAY_NUMBER
+                && c.tick(false, false, 4_000) == Step.CALL, "and 112 is called");
+
+        NotCalled n = new NotCalled();
+        Count covered = started();
+        check(covered.leave() && covered.settle(false, true) == Cut.OTHER, "a medicine that got in front all the same");
+        n.write(From.ASK_112, 2_000);
+        check(n.next(false, false, true, 3_000) == Do.NOTHING, "Home does not cover the medicine");
+        check(n.next(false, false, false, 9_000) == Do.SHOW && n.owed(9_000) == From.ASK_112,
+                "after it, the note still knows that it was 112");
+        check(n.next(true, true, false, 10_000) == Do.HIDE, "another count or a call takes its place");
+        n.answered();
+        check(n.owed(10_000) == null, "and answers it");
+
+        Count video = started();
+        check(video.tick(false, true, 2_000) == Step.CUT && video.settle(true, true) == Cut.CALL,
+                "a call that rings: nothing is said over it");
+        Count home = started();
+        check(home.leave() && home.homeInFront() && home.settle(false, true) == Cut.HER, "the home key is a NO LLAMAR");
+        Count screen = started();
+        check(screen.tick(true, false, 2_000) == Step.CUT && screen.settle(false, true) == Cut.OTHER, "another screen");
     }
 
     private static Count started() {

@@ -151,12 +151,12 @@ final class RemoteApps {
         return RemoteOrder.Outcome.done("Abierta " + name + " en su móvil");
     }
 
-    /** Why nothing may open over what she is doing now, or null: a call, its countdown, a medicine, an appointment. */
+    /** Why nothing may open over what she is doing now, or null: a call, its countdown, the key of 112, a medicine, an appointment. */
     private static RemoteOrder.Outcome busy(Context c) {
         if (isInCall(c)) {
             return RemoteOrder.Outcome.failed("Está hablando por teléfono; no se abre nada durante una llamada.");
         }
-        if (StatusCenter.callStarting() || ReminderActivity.isOnScreen() || EventVoice.isTelling()
+        if (StatusCenter.callStarting() || StatusCenter.helpKeysUp() || ReminderActivity.isOnScreen() || EventVoice.isTelling()
                 || NoticeActivity.isTellingEvent()) {
             return RemoteOrder.Outcome.failed("Ahora está atendiendo un aviso. Prueba en un minuto.");
         }
@@ -298,7 +298,7 @@ final class RemoteApps {
 
     static String trimLabel(String label) {
         String t = label == null ? "" : label.trim().replaceAll("\\s+", " ");
-        return t.length() <= MAX_LABEL ? t : t.substring(0, MAX_LABEL).trim();
+        return FamilyRules.clip(t, MAX_LABEL).trim();
     }
 
     static String cleanEmoji(String emoji) {

@@ -27,10 +27,14 @@ import java.util.Set;
 /**
  * Medication alarms (AlarmManager.setAlarmClock) and the gentler paths around them:
  * - a daily dose rings 20 min after its time, so the post-call window (-30 to +90 min) gets the first chance;
+ * - a dose is of the day of its time, whenever it rings or is answered: a 23:45 one rings after midnight,
+ *   a 23:30 one may be put off until then, and both are still the evening's. Its alarm, its screen, its
+ *   repeats, the unanswered record and her yes go with that day;
  * - an unanswered alarm repeats every Ui.REMINDER_REPEAT_MS, Ui.REMINDER_REPEATS times, then it is
  *   recorded as unanswered for the family (unansweredToday);
  * - during a call, or the countdown before one, nothing rings and no reminder screen stays under the
- *   call: it shows when the call ends, or when the countdown ends without a call;
+ *   call: it shows when the call ends, or when the countdown ends without a call. With the key of 112 on
+ *   the screen of PREGUNTAR it waits too, two minutes at most (StatusCenter.helpKeysUp);
  * - a fasting alert (D18) rings before the test and shows again on screen-on until the test, at most
  *   every 30 min.
  * Each reminder has one alarm slot (one PendingIntent), and a repeat travels in the snooze time,
@@ -44,9 +48,14 @@ public final class ReminderScheduler {
     /** A daily dose rings this long after its time. */
     private static final int GRACE_MIN = 20;
     private static final int MINUTES_PER_DAY = 24 * 60;
+    /** The next ring of a daily dose is yesterday's (after midnight), today's or tomorrow's. */
+    private static final int DAYS_TO_LOOK = 3;
     /** The post-call window around a daily dose. */
     private static final int CONTEXT_BEFORE_MIN = 30;
     private static final int CONTEXT_AFTER_MIN = 90;
+    /** PREGUNTAR, in the small hours: a dose from this hour on is still last night's. The night of her agenda. */
+    private static final int NIGHT_FROM_MIN = EventRules.NIGHT_FROM.toSecondOfDay() / 60;
+    private static final int SMALL_HOURS_END_MIN = EventRules.SMALL_HOURS_END.toSecondOfDay() / 60;
 
     /** The fasting alert rings this long before the test, but never before FASTING_EARLIEST_MIN. */
     private static final int FASTING_LEAD_MIN = 90;
@@ -59,6 +68,8 @@ public final class ReminderScheduler {
 
     /** AVÍSAME LUEGO, back, or leaving with the home key. */
     public static final int SNOOZE_MIN = 15;
+    /** No snooze, repeat or backup of a call is this far away: one that is was armed while the clock was ahead. */
+    private static final long LONGEST_SNOOZE_MS = 2 * 60 * 60_000L;
     /** While a call lasts, the screen waits in the app; this alarm is the backup if the app is stopped. */
     private static final long CALL_BACKUP_MS = 15 * 60_000L;
     private static final long CALL_POLL_MS = 5_000L;
@@ -68,6 +79,8 @@ public final class ReminderScheduler {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** Reminders put off until the call ends, and whether each one was an alarm round (rings loud after). */
     private static final Map<String, Boolean> WAITING_FOR_CALL = new LinkedHashMap<>();
+    /** The day of each one's dose (guarded by WAITING_FOR_CALL). */
+    private static final Map<String, String> WAITING_DAYS = new LinkedHashMap<>();
     /** A call just ended: look for a due reminder once the call screen is done (guarded by WAITING_FOR_CALL). */
     private static boolean contextualAfterCall;
     /** One poll serves both the waiting reminders and the post-call look (guarded by WAITING_FOR_CALL). */
@@ -90,16 +103,79 @@ public final class ReminderScheduler {
                 if (isFastingWindow(r, today, nowMins) && fastingShownLongAgo(c, r.id)) return r;
                 continue;
             }
-            if (today.equals(r.confirmedDate)) continue;
-            if (r.isOneDayOnly() && !today.equals(r.dateIso)) continue;
+            String day = doseDay(r); // late in the evening, the window ends after midnight
+            if (isTaken(r, day)) continue;
+            if (r.isOneDayOnly() && !day.equals(r.dateIso)) continue;
             int targetMins = parseHmToMinutes(r.timeHm);
             if (targetMins < 0) continue;
-            int diff = nowMins - targetMins; // positive = past target time
+            int diff = nowMins - targetMins + (day.equals(today) ? 0 : MINUTES_PER_DAY); // positive = past target time
             if (diff >= -CONTEXT_BEFORE_MIN && diff <= CONTEXT_AFTER_MIN) {
                 return r;
             }
         }
         return null;
+    }
+
+    /**
+     * The day of the dose this moment belongs to: today's from CONTEXT_BEFORE_MIN before its time, and
+     * until then the day before's. A fasting alert is over at its test, so it is always today's.
+     */
+    static String doseDay(AbueloStore.ReminderItem r) {
+        return doseDay(r, System.currentTimeMillis());
+    }
+
+    private static String doseDay(AbueloStore.ReminderItem r, long at) {
+        Calendar then = Calendar.getInstance();
+        then.setTimeInMillis(at);
+        boolean stillTheLast = !r.fastingAlert && minutesOfDay(then) < parseHmToMinutes(r.timeHm) - CONTEXT_BEFORE_MIN;
+        if (stillTheLast) then.add(Calendar.DAY_OF_YEAR, -1);
+        return dayOf(then);
+    }
+
+    /**
+     * The day a ring or a screen carries; doseDay when it carries none (it is from an older version) or
+     * one that is still to come (the clock was put back).
+     */
+    static String dayAsked(AbueloStore.ReminderItem r, String carried) {
+        return carried == null || carried.isEmpty() || carried.compareTo(today()) > 0 ? doseDay(r) : carried;
+    }
+
+    /**
+     * The day her yes is for: the one the screen carries, or the new dose's once its hour has come. On a
+     * screen left from the day before she reads the same medicine and the same hour, never the day.
+     */
+    static String dayAnswered(AbueloStore.ReminderItem r, String carried) {
+        String asked = dayAsked(r, carried);
+        if (r.fastingAlert) return asked;
+        Calendar last = Calendar.getInstance();
+        if (minutesOfDay(last) < parseHmToMinutes(r.timeHm)) last.add(Calendar.DAY_OF_YEAR, -1);
+        String due = dayOf(last);
+        return due.compareTo(asked) > 0 ? due : asked;
+    }
+
+    /**
+     * The day of the dose PREGUNTAR speaks of, the same its screen asks about: that of what was put off or
+     * repeats and, in the small hours, last night's for a dose of the night. Any other is today's: with
+     * doseDay, at eight in the morning she would hear that the one of nine is taken, and it is yesterday's.
+     */
+    static String dayTold(Context c, AbueloStore.ReminderItem r, long now) {
+        Calendar then = Calendar.getInstance();
+        then.setTimeInMillis(now);
+        String today = dayOf(then);
+        if (r.fastingAlert) return today;
+        long again = AbueloStore.snoozedUntil(c, r.id);
+        if (again > now) {
+            String asked = dayRinging(c, r, again);
+            return asked.compareTo(today) > 0 ? today : asked;
+        }
+        if (minutesOfDay(then) >= SMALL_HOURS_END_MIN || parseHmToMinutes(r.timeHm) < NIGHT_FROM_MIN) return today;
+        then.add(Calendar.DAY_OF_YEAR, -1);
+        return dayOf(then);
+    }
+
+    /** Her yes to the dose of that day, or to a later one: each medicine keeps only the last date. */
+    static boolean isTaken(AbueloStore.ReminderItem r, String day) {
+        return day.compareTo(r.confirmedDate) <= 0 && r.confirmedDate.compareTo(today()) <= 0;
     }
 
     /**
@@ -116,8 +192,7 @@ public final class ReminderScheduler {
     /** True while the fasting alert's test is still ahead at this moment (its day, before the test time). */
     static boolean fastingAhead(AbueloStore.ReminderItem r, Calendar at) {
         if (!r.fastingAlert) return false;
-        String day = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(at.getTime());
-        if (r.isOneDayOnly() && !day.equals(r.dateIso)) return false;
+        if (r.isOneDayOnly() && !dayOf(at).equals(r.dateIso)) return false;
         int testMins = parseHmToMinutes(r.timeHm);
         return testMins >= 0 && minutesOfDay(at) < testMins;
     }
@@ -133,11 +208,10 @@ public final class ReminderScheduler {
     public static void rescheduleAll(Context c) {
         ensureScreenOnHook(c);
         List<AbueloStore.ReminderItem> list = AbueloStore.reminders(c);
-        String today = today();
         Set<String> keep = new HashSet<>();
         for (AbueloStore.ReminderItem r : list) {
             keep.add(r.id);
-            scheduleNext(c, r, today.equals(r.confirmedDate));
+            scheduleNext(c, r, "");
         }
         for (String id : AbueloStore.armedAlarmIds(c)) {
             if (!keep.contains(id)) cancel(c, id);
@@ -145,31 +219,84 @@ public final class ReminderScheduler {
     }
 
     /**
-     * Arms the next alarm for this reminder. Daily reminders ring every day (tomorrow when
-     * skipToday or today's time has passed); one-day fasting alerts ring only on their day.
-     * A snooze or repeat still in the future wins over the regular time.
+     * Arms the next alarm for this reminder: that of the first day whose ring is still ahead, after the
+     * day that is over ("" when none is) and not taken yet. Daily reminders ring every day; one-day
+     * fasting alerts, only on theirs. A snooze or repeat still in the future wins over the regular
+     * time, unless the dose it will ring for has been taken meanwhile (on another phone of hers). One
+     * armed while the clock was ahead would keep the medicine silent until that date: it rings soon instead.
      */
-    public static void scheduleNext(Context c, AbueloStore.ReminderItem r, boolean skipToday) {
-        if (skipToday) AbueloStore.setSnoozedUntil(c, r.id, 0L);
+    public static void scheduleNext(Context c, AbueloStore.ReminderItem r, String over) {
+        if (!over.isEmpty()) AbueloStore.setSnoozedUntil(c, r.id, 0L);
+        long now = System.currentTimeMillis();
         long snooze = AbueloStore.snoozedUntil(c, r.id);
-        if (snooze > System.currentTimeMillis()) {
-            scheduleAtMillis(c, r.id, snooze);
-            return;
+        long before = prefs(c).getLong(keyFarSnooze(r.id), 0L);
+        if (snooze > now + LONGEST_SNOOZE_MS) {
+            snooze = putSnoozeRight(c, r, snooze, now);
+        } else if (snooze <= now && before > now && before <= now + LONGEST_SNOOZE_MS) {
+            snooze = before; // the clock was only put back by mistake for a while: that one was right
+            AbueloStore.setSnoozedUntil(c, r.id, snooze);
+        }
+        if (snooze > now) {
+            if (!isTaken(r, dayRinging(c, r, snooze))) {
+                scheduleAtMillis(c, r.id, snooze);
+                return;
+            }
+            AbueloStore.setSnoozedUntil(c, r.id, 0L);
         }
         int mins = parseHmToMinutes(r.timeHm);
-        if (mins < 0) {
+        Date only = r.isOneDayOnly() ? parseDay(r.dateIso) : null;
+        if (mins < 0 || (r.isOneDayOnly() && only == null)) {
             disarm(c, r.id);
             return;
         }
-        Calendar cal = Calendar.getInstance();
-        if (r.isOneDayOnly()) {
-            Date day = parseDay(r.dateIso);
-            if (day == null) {
-                disarm(c, r.id);
+        Calendar day = Calendar.getInstance();
+        // One the family writes just after midnight for 23:40 or later rings that same night, as yesterday's.
+        if (only != null) day.setTime(only);
+        else day.add(Calendar.DAY_OF_YEAR, -1); // yesterday's may ring after midnight
+        for (int left = only != null ? 1 : DAYS_TO_LOOK; left > 0; left--) {
+            String iso = dayOf(day);
+            long at = ringAt(r, mins, day);
+            if (at > now && iso.compareTo(over) > 0 && !isTaken(r, iso)) {
+                scheduleAtMillis(c, r.id, at);
                 return;
             }
-            cal.setTime(day);
+            day.add(Calendar.DAY_OF_YEAR, 1);
         }
+        disarm(c, r.id); // its only day is over or already acknowledged
+    }
+
+    /** The clock was ahead when this one was put off: when it rings instead, or 0 when only its regular alarm does. */
+    private static long putSnoozeRight(Context c, AbueloStore.ReminderItem r, long snooze, long now) {
+        // The dose is that of the same hour without the days too many. The day it carries is wrong as well: after
+        // midnight tomorrow's would be believed, and tomorrow's dose would count as taken.
+        Calendar meant = Calendar.getInstance();
+        meant.setTimeInMillis(snooze);
+        meant.add(Calendar.DAY_OF_YEAR, -(int) ((snooze - now + LONGEST_SNOOZE_MS) / (MINUTES_PER_DAY * 60_000L)));
+        String day = dayAsked(r, doseDay(r, meant.getTimeInMillis()));
+        prefs(c).edit().putString(keyAskAgainDay(r.id), day).putLong(keyFarSnooze(r.id), snooze).apply();
+        long soon = now + SNOOZE_MIN * 60_000L;
+        long right = mayRingAgainAt(c, r, soon, now) ? soon : 0L;
+        AbueloStore.setSnoozedUntil(c, r.id, right);
+        return right;
+    }
+
+    /**
+     * Whether what was put off with the clock ahead may ring then: not before the dose's own ring, which
+     * is armed as every day, and a fasting alert only on the morning of its test and before it.
+     */
+    private static boolean mayRingAgainAt(Context c, AbueloStore.ReminderItem r, long at, long now) {
+        Calendar day = Calendar.getInstance();
+        day.setTime(parseDay(dayRinging(c, r, at)));
+        if (ringAt(r, parseHmToMinutes(r.timeHm), day) > now) return false;
+        if (!r.fastingAlert) return true;
+        Calendar then = Calendar.getInstance();
+        then.setTimeInMillis(at);
+        return isFastingWindow(r, dayOf(then), minutesOfDay(then));
+    }
+
+    /** When the dose of that day rings: after midnight, for one late in the evening. */
+    private static long ringAt(AbueloStore.ReminderItem r, int mins, Calendar day) {
+        Calendar cal = (Calendar) day.clone();
         // Wall-clock fields (not minutes added to midnight), so daylight-saving days ring on time.
         int ring = r.fastingAlert ? fastingAlarmMinutes(mins) : mins + GRACE_MIN;
         cal.set(Calendar.HOUR_OF_DAY, (ring % MINUTES_PER_DAY) / 60);
@@ -177,15 +304,7 @@ public final class ReminderScheduler {
         cal.set(Calendar.SECOND, 0);
         cal.set(Calendar.MILLISECOND, 0);
         if (ring >= MINUTES_PER_DAY) cal.add(Calendar.DAY_OF_YEAR, 1);
-        if (r.isOneDayOnly()) {
-            if (r.dateIso.equals(r.confirmedDate) || cal.getTimeInMillis() <= System.currentTimeMillis()) {
-                disarm(c, r.id); // its day is over or already acknowledged
-                return;
-            }
-        } else if (skipToday || cal.getTimeInMillis() <= System.currentTimeMillis()) {
-            cal.add(Calendar.DAY_OF_YEAR, 1);
-        }
-        scheduleAtMillis(c, r.id, cal.getTimeInMillis());
+        return cal.getTimeInMillis();
     }
 
     /** The fasting alarm, in minutes of the day, for a test at testMins. */
@@ -198,41 +317,63 @@ public final class ReminderScheduler {
      * AVÍSAME LUEGO, back, the home key: snoozes, except a fasting alert whose test would be over by
      * then, which goes quiet until its next day. Returns whether a snooze was armed.
      */
-    public static boolean snoozeOrSkip(Context c, AbueloStore.ReminderItem r, int minutes) {
+    public static boolean snoozeOrSkip(Context c, AbueloStore.ReminderItem r, int minutes, String day) {
         if (r.fastingAlert) {
             Calendar later = Calendar.getInstance();
             later.add(Calendar.MINUTE, minutes);
             if (!fastingAhead(r, later)) {
-                skipToNextDay(c, r);
+                skipToNextDay(c, r, day);
                 return false;
             }
         }
-        snoozeMinutes(c, r.id, minutes);
+        snoozeMinutes(c, r.id, minutes, day);
         return true;
     }
 
-    /** No more today: ends the round of repeats and arms the next day (a one-day alert is disarmed). */
-    static void skipToNextDay(Context c, AbueloStore.ReminderItem r) {
+    /** No more that day: ends the round of repeats and arms the next day (a one-day alert is disarmed). */
+    static void skipToNextDay(Context c, AbueloStore.ReminderItem r, String day) {
         endEpisode(c, r.id);
-        scheduleNext(c, r, true);
+        scheduleNext(c, r, dayAsked(r, day));
     }
 
-    /** AVÍSAME LUEGO: rings again in this many minutes, as a new round of repeats. */
-    public static void snoozeMinutes(Context c, String reminderId, int minutes) {
+    /** AVÍSAME LUEGO: the dose of that day rings again in this many minutes, as a new round of repeats. */
+    public static void snoozeMinutes(Context c, String reminderId, int minutes, String day) {
         endEpisode(c, reminderId);
-        long at = System.currentTimeMillis() + minutes * 60_000L;
+        askAgainAt(c, reminderId, System.currentTimeMillis() + minutes * 60_000L, day);
+    }
+
+    /** The dose of that day rings again then: put off, a repeat, or the backup of one that waits for a call. */
+    private static void askAgainAt(Context c, String reminderId, long at, String day) {
+        prefs(c).edit().putString(keyAskAgainDay(reminderId), day).remove(keyFarSnooze(reminderId)).apply();
         AbueloStore.setSnoozedUntil(c, reminderId, at);
         scheduleAtMillis(c, reminderId, at);
     }
 
     /**
-     * Called when an alarm has just rung: arm the following day's alarm so a missed day never stops
-     * it, then the next repeat of this one (or record it as unanswered after the last repeat).
+     * The day of the dose whose alarm rings then. One that was put off, or repeats, is still of its
+     * day, until the next dose has its own ring: there is one alarm for both, and it is for the new one.
      */
-    public static void onAlarmFired(Context c, AbueloStore.ReminderItem r) {
-        AbueloStore.setSnoozedUntil(c, r.id, 0L);
-        scheduleNext(c, r, true);
-        armRepeat(c, r);
+    private static String dayRinging(Context c, AbueloStore.ReminderItem r, long at) {
+        String now = doseDay(r, at);
+        if (AbueloStore.snoozedUntil(c, r.id) == 0L) return now;
+        String again = dayAsked(r, prefs(c).getString(keyAskAgainDay(r.id), ""));
+        if (again.compareTo(now) >= 0) return again;
+        Calendar day = Calendar.getInstance();
+        day.setTime(parseDay(now));
+        boolean nextRang = ringAt(r, parseHmToMinutes(r.timeHm), day) <= at;
+        return nextRang ? now : again;
+    }
+
+    /**
+     * Called when an alarm has just rung: arm the following day's alarm so a missed day never stops
+     * it, then the next repeat of this one (or record it as unanswered after the last repeat). Returns
+     * the day of the dose that rings, which its screen carries.
+     */
+    public static String onAlarmFired(Context c, AbueloStore.ReminderItem r) {
+        String day = dayRinging(c, r, System.currentTimeMillis());
+        scheduleNext(c, r, r.isOneDayOnly() ? "" : day); // seen before its alarm and put off, a one-day alert still has it
+        armRepeat(c, r, day);
+        return day;
     }
 
     /** The reminder is gone (deleted or switched off): no alarm and no round of repeats. */
@@ -249,13 +390,12 @@ public final class ReminderScheduler {
         AbueloStore.setAlarmArmed(c, reminderId, false);
     }
 
-    /** SÍ / ENTENDIDO: today's dose is taken, so no more repeats today. */
-    public static void confirm(Context c, AbueloStore.ReminderItem r) {
-        String today = today();
-        AbueloStore.markReminderConfirmed(c, r.id, today);
+    /** SÍ / ENTENDIDO: the dose of that day is taken, so no more repeats of it. */
+    public static void confirm(Context c, AbueloStore.ReminderItem r, String day) {
+        AbueloStore.markReminderConfirmed(c, r.id, day);
         endEpisode(c, r.id);
         prefs(c).edit().remove(keyUnanswered(r.id)).apply(); // taken late is not unanswered
-        scheduleNext(c, r.withConfirmedDate(today), true);
+        scheduleNext(c, r.withConfirmedDate(day), day);
     }
 
     // =============================================================================================
@@ -266,28 +406,26 @@ public final class ReminderScheduler {
      * Starts the repeats for a screen this class put off until a call ended, unless one is armed.
      * (The in-call service's own post-call show of a dose that is merely near does not repeat.)
      */
-    public static void startRepeats(Context c, AbueloStore.ReminderItem r) {
+    public static void startRepeats(Context c, AbueloStore.ReminderItem r, String day) {
         if (prefs(c).getLong(keyRepeatAt(r.id), 0L) > System.currentTimeMillis()) return;
-        armRepeat(c, r);
+        armRepeat(c, r, day);
     }
 
-    private static void armRepeat(Context c, AbueloStore.ReminderItem r) {
+    private static void armRepeat(Context c, AbueloStore.ReminderItem r, String day) {
         SharedPreferences p = prefs(c);
-        String today = today();
-        int done = today.equals(p.getString(keyEpisodeDay(r.id), "")) ? p.getInt(keyRepeats(r.id), 0) : 0;
+        int done = day.equals(p.getString(keyEpisodeDay(r.id), "")) ? p.getInt(keyRepeats(r.id), 0) : 0;
         if (done >= Ui.REMINDER_REPEATS) {
             p.edit().remove(keyRepeatAt(r.id)).apply();
-            markUnanswered(c, r.id, today);
+            markUnanswered(c, r.id, day);
             return;
         }
         long at = System.currentTimeMillis() + Ui.REMINDER_REPEAT_MS;
         p.edit()
-                .putString(keyEpisodeDay(r.id), today)
+                .putString(keyEpisodeDay(r.id), day)
                 .putInt(keyRepeats(r.id), done + 1)
                 .putLong(keyRepeatAt(r.id), at)
                 .apply();
-        AbueloStore.setSnoozedUntil(c, r.id, at);
-        scheduleAtMillis(c, r.id, at);
+        askAgainAt(c, r.id, at, day);
     }
 
     /** The screen was answered, snoozed, or the reminder is gone: the next showing starts a new round. */
@@ -296,20 +434,22 @@ public final class ReminderScheduler {
                 .remove(keyRepeats(reminderId))
                 .remove(keyEpisodeDay(reminderId))
                 .remove(keyRepeatAt(reminderId))
+                .remove(keyAskAgainDay(reminderId))
+                .remove(keyFarSnooze(reminderId))
                 .apply();
     }
 
-    private static void markUnanswered(Context c, String reminderId, String today) {
+    private static void markUnanswered(Context c, String reminderId, String day) {
         SharedPreferences p = prefs(c);
-        if (today.equals(p.getString(keyUnanswered(reminderId), ""))) return;
-        p.edit().putString(keyUnanswered(reminderId), today).apply();
+        if (day.equals(p.getString(keyUnanswered(reminderId), ""))) return;
+        p.edit().putString(keyUnanswered(reminderId), day).apply();
         Log.w(TAG, "reminder unanswered after " + Ui.REMINDER_REPEATS + " repeats");
     }
 
-    /** True once today's round of repeats for this reminder is over without an answer. */
-    public static boolean hasGivenUp(Context c, String reminderId) {
+    /** True once that day's round of repeats for this reminder is over without an answer. */
+    public static boolean hasGivenUp(Context c, String reminderId, String day) {
         SharedPreferences p = prefs(c);
-        return today().equals(p.getString(keyUnanswered(reminderId), ""))
+        return day.equals(p.getString(keyUnanswered(reminderId), ""))
                 && p.getLong(keyRepeatAt(reminderId), 0L) <= System.currentTimeMillis();
     }
 
@@ -337,7 +477,7 @@ public final class ReminderScheduler {
      * rings loud and its repeats go on. A screen that was not an alarm (post-call, screen-on) keeps
      * its regular alarm untouched and comes back quietly.
      */
-    public static void deferForCall(Context c, AbueloStore.ReminderItem r, boolean alarmRound) {
+    public static void deferForCall(Context c, AbueloStore.ReminderItem r, boolean alarmRound, String day) {
         if (alarmRound) {
             SharedPreferences p = prefs(c);
             if (p.getLong(keyRepeatAt(r.id), 0L) > 0L) {
@@ -346,16 +486,15 @@ public final class ReminderScheduler {
                 if (done > 0) e.putInt(keyRepeats(r.id), done - 1);
                 e.apply();
             }
-            long backup = System.currentTimeMillis() + CALL_BACKUP_MS;
-            AbueloStore.setSnoozedUntil(c, r.id, backup);
-            scheduleAtMillis(c, r.id, backup);
+            askAgainAt(c, r.id, System.currentTimeMillis() + CALL_BACKUP_MS, day);
         }
-        waitForCallEnd(c, r.id, alarmRound);
+        waitForCallEnd(c, r.id, alarmRound, day);
     }
 
-    private static void waitForCallEnd(Context c, String reminderId, boolean alarmRound) {
+    private static void waitForCallEnd(Context c, String reminderId, boolean alarmRound, String day) {
         Context app = c.getApplicationContext();
         synchronized (WAITING_FOR_CALL) {
+            WAITING_DAYS.put(reminderId, day);
             Boolean before = WAITING_FOR_CALL.get(reminderId);
             WAITING_FOR_CALL.put(reminderId, alarmRound || Boolean.TRUE.equals(before));
             startCallPoll(app, CALL_POLL_MS);
@@ -395,7 +534,7 @@ public final class ReminderScheduler {
         // A countdown still running (callScreenBusy) is waited for too: a call or a NO LLAMAR follows.
         // Let the call screen show «terminada» (3 s, 8 s with PROBAR OTRA VEZ) and finish its sentence.
         // A sentence held during the call goes first: the reminder's own voice would cut it.
-        if (StatusCenter.callScreenBusy(app) || VoiceSpeaker.hasWaitingAmbient()) {
+        if (StatusCenter.callScreenBusy(app) || VoiceSpeaker.hasWaitingAmbient() || StatusCenter.helpKeysUp()) {
             MAIN.postDelayed(() -> checkCallEnded(app), CALL_SCREEN_POLL_MS);
             return;
         }
@@ -404,10 +543,13 @@ public final class ReminderScheduler {
 
     private static void showAfterCall(Context app) {
         Map<String, Boolean> waiting;
+        Map<String, String> days;
         boolean contextual;
         synchronized (WAITING_FOR_CALL) {
             waiting = new LinkedHashMap<>(WAITING_FOR_CALL);
             WAITING_FOR_CALL.clear();
+            days = new LinkedHashMap<>(WAITING_DAYS);
+            WAITING_DAYS.clear();
             contextual = contextualAfterCall;
             contextualAfterCall = false;
             callPollOn = false;
@@ -420,18 +562,17 @@ public final class ReminderScheduler {
         for (Map.Entry<String, Boolean> e : waiting.entrySet()) {
             if (!e.getValue()) ids.add(e.getKey());
         }
-        String today = today();
         for (String id : ids) {
             AbueloStore.ReminderItem r = AbueloStore.findReminder(app, id);
-            if (r == null || (!r.fastingAlert && today.equals(r.confirmedDate))) continue;
+            if (r == null || (!r.fastingAlert && isTaken(r, days.get(id)))) continue;
             if (r.fastingAlert && !fastingAhead(r, Calendar.getInstance())) continue;
-            show(app, r.id, true, waiting.get(id));
+            show(app, r.id, true, waiting.get(id), days.get(id));
             return;
         }
         if (!contextual) return;
         // While she still holds the phone, gently remind a dose that is due now.
         AbueloStore.ReminderItem due = findContextualDueReminder(app);
-        if (due != null) show(app, due.id, true, false);
+        if (due != null) show(app, due.id, true, false, doseDay(due));
     }
 
     // =============================================================================================
@@ -441,13 +582,13 @@ public final class ReminderScheduler {
     /** Shows today's fasting alert if the screen just turned on before the test. */
     public static void onScreenOn(Context c) {
         Context app = c.getApplicationContext();
-        if (StatusCenter.callOnItsWay(app) || StatusCenter.isFamilyMaintenance(app)) return;
+        if (StatusCenter.callOnItsWay(app) || StatusCenter.helpKeysUp() || StatusCenter.isFamilyMaintenance(app)) return;
         String today = today();
         int nowMins = minutesOfDay(Calendar.getInstance());
         for (AbueloStore.ReminderItem r : AbueloStore.reminders(app)) {
             if (isFastingWindow(r, today, nowMins) && fastingShownLongAgo(app, r.id)) {
                 markFastingShown(app, r.id);
-                show(app, r.id, false, false);
+                show(app, r.id, false, false, today);
                 return;
             }
         }
@@ -498,11 +639,12 @@ public final class ReminderScheduler {
         }
     }
 
-    private static void show(Context app, String reminderId, boolean afterCall, boolean loud) {
+    private static void show(Context app, String reminderId, boolean afterCall, boolean loud, String day) {
         Intent ui = new Intent(app, ReminderActivity.class)
                 .putExtra(SystemEventReceiver.EXTRA_REMINDER_ID, reminderId)
                 .putExtra(ReminderActivity.EXTRA_POST_CALL, afterCall)
                 .putExtra(ReminderActivity.EXTRA_LOUD_ALARM, loud)
+                .putExtra(ReminderActivity.EXTRA_DOSE_DAY, day)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             app.startActivity(ui);
@@ -556,6 +698,16 @@ public final class ReminderScheduler {
         return "repeat_at_" + id;
     }
 
+    /** The day of the dose that its snooze (AbueloStore.snoozedUntil) asks for again. */
+    private static String keyAskAgainDay(String id) {
+        return "ask_again_day_" + id;
+    }
+
+    /** The snooze that was too far away to be believed, until it rings again: it was right if the clock comes back to it. */
+    private static String keyFarSnooze(String id) {
+        return "far_snooze_" + id;
+    }
+
     private static String keyUnanswered(String id) {
         return "unanswered_" + id;
     }
@@ -565,7 +717,11 @@ public final class ReminderScheduler {
     }
 
     static String today() {
-        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        return dayOf(Calendar.getInstance());
+    }
+
+    private static String dayOf(Calendar cal) {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
     }
 
     private static int minutesOfDay(Calendar cal) {
@@ -583,12 +739,6 @@ public final class ReminderScheduler {
     }
 
     static int parseHmToMinutes(String hm) {
-        if (hm == null || !hm.contains(":")) return -1;
-        try {
-            String[] p = hm.trim().split(":");
-            return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
-        } catch (NumberFormatException e) {
-            return -1;
-        }
+        return OutsideText.minutes(hm);
     }
 }

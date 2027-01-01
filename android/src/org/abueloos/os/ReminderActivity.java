@@ -47,6 +47,8 @@ import java.util.Locale;
 public final class ReminderActivity extends Activity {
     public static final String EXTRA_POST_CALL = "post_call";
     public static final String EXTRA_LOUD_ALARM = "loud_alarm";
+    /** The day of the dose it asks about ("2026-12-07"): after midnight, still the evening's. */
+    static final String EXTRA_DOSE_DAY = "dose_day";
     /** The family menu's sample screens: never saved, armed or sent. */
     static final String DEMO_ID = "demo";
     static final String DEMO_FASTING_ID = "demo_fasting";
@@ -79,6 +81,8 @@ public final class ReminderActivity extends Activity {
     private final Runnable watchForCall = this::checkCallWhileStopped;
 
     private AbueloStore.ReminderItem item;
+    /** The day of the dose on screen; her yes is for that one until the hour of the next one (dayAnswered). */
+    private String doseDay;
     /** The screen's job is over: answered, snoozed, or put off until a call ends. */
     private boolean done;
     /** This reminder came from an alarm (first ring or repeat), not from a post-call or screen-on show. */
@@ -142,22 +146,25 @@ public final class ReminderActivity extends Activity {
             if (item == null) finishQuietly();
             return;
         }
+        String day = intent != null ? intent.getStringExtra(EXTRA_DOSE_DAY) : null;
+        if (day == null) day = ReminderScheduler.doseDay(found); // from a version that did not say it
         if (StatusCenter.callOnItsWay(this)) {
             // Never over a call or its countdown: no sound, no screen. It shows when the call ends.
-            if (!isDemo(found)) ReminderScheduler.deferForCall(this, found, loud);
+            if (!isDemo(found)) ReminderScheduler.deferForCall(this, found, loud, day);
             if (item == null || item.id.equals(found.id)) finishQuietly();
             return;
         }
-        if (isStale(found, loud)) {
+        if (isStale(found, loud, day)) {
             if (item == null || item.id.equals(found.id)) finishQuietly();
             return;
         }
-        if (item != null && !done && !item.id.equals(found.id) && !yieldScreenTo(found, loud)) return;
+        if (item != null && !done && !item.id.equals(found.id) && !yieldScreenTo(found, loud, day)) return;
         setIntent(intent); // a recreated screen shows this reminder again
         boolean sameItem = item != null && item.id.equals(found.id);
         boolean restored = item == null && found.id.equals(restoredId);
         restoredId = null;
         item = found;
+        doseDay = day;
         if (!sameItem) {
             if (!restored) {
                 lastAnnounceAt = 0L;
@@ -171,20 +178,20 @@ public final class ReminderActivity extends Activity {
         }
         // Only the scheduler's own show after a call of an alarm round sends both extras; the
         // in-call service's post-call hook sends EXTRA_POST_CALL alone, for a dose that may not be due yet.
-        if (afterCall && loud && !isDemo(item)) ReminderScheduler.startRepeats(this, item);
+        if (afterCall && loud && !isDemo(item)) ReminderScheduler.startRepeats(this, item, day);
         announce(loud);
         refreshKeepScreenOn();
     }
 
     /**
-     * Nothing to show: today's dose is already taken (a recreated screen, a late post-call show), or a
+     * Nothing to show: that day's dose is already taken (a recreated screen, a late post-call show), or a
      * fasting alarm or repeat arrives after the test. Home's fasting banner (not loud) still opens it.
      */
-    private boolean isStale(AbueloStore.ReminderItem found, boolean loud) {
+    private boolean isStale(AbueloStore.ReminderItem found, boolean loud, String day) {
         if (isDemo(found)) return false;
-        if (!found.fastingAlert) return ReminderScheduler.today().equals(found.confirmedDate);
+        if (!found.fastingAlert) return ReminderScheduler.isTaken(found, day);
         if (!loud || ReminderScheduler.fastingAhead(found, Calendar.getInstance())) return false;
-        ReminderScheduler.skipToNextDay(this, found);
+        ReminderScheduler.skipToNextDay(this, found, day);
         return true;
     }
 
@@ -195,11 +202,11 @@ public final class ReminderActivity extends Activity {
      * given up (or was never an alarm), a newcomer alarm takes the screen. A given-up reminder is not
      * snoozed again: it is already recorded as unanswered, and two of them would ring all day.
      */
-    private boolean yieldScreenTo(AbueloStore.ReminderItem found, boolean loud) {
+    private boolean yieldScreenTo(AbueloStore.ReminderItem found, boolean loud, String day) {
         if (!loud) return false;
-        boolean shownStillRinging = alarmRound && (isDemo(item) || !ReminderScheduler.hasGivenUp(this, item.id));
+        boolean shownStillRinging = alarmRound && (isDemo(item) || !ReminderScheduler.hasGivenUp(this, item.id, doseDay));
         if (shownStillRinging) {
-            if (!isDemo(found)) ReminderScheduler.snoozeMinutes(this, found.id, BUSY_RETRY_MIN);
+            if (!isDemo(found)) ReminderScheduler.snoozeMinutes(this, found.id, BUSY_RETRY_MIN, day);
             return false;
         }
         stopAudio();
@@ -214,6 +221,8 @@ public final class ReminderActivity extends Activity {
         boolean fasting = item.fastingAlert;
         LinearLayout content = Ui.screen(this,
                 getString(fasting ? R.string.reminder_title_fasting : R.string.reminder_title), false);
+
+        ScreenRules.Medicine size = Ui.rules(this).medicine(fasting);
 
         content.addView(buildPhotoCard(fasting), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -230,15 +239,15 @@ public final class ReminderActivity extends Activity {
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 76, 72));
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, size.name));
         nlp.topMargin = Ui.gapPx(this);
         content.addView(name, nlp);
 
-        TextView howto = Ui.autoText(this, howtoText(), Ui.Type.CAPTION, R.color.ink_soft, 1);
+        TextView howto = Ui.autoText(this, howtoText(), Ui.Type.CAPTION, R.color.ink_soft, size.hourLines);
         howto.setEllipsize(TextUtils.TruncateAt.END);
         howto.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         content.addView(howto, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 36, 32)));
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, size.hour)));
 
         Key yes = fasting
                 ? Ui.key(this, Key.Kind.GO, Key.Size.PRIMARY_2LINE, R.drawable.ic_check,
@@ -246,7 +255,7 @@ public final class ReminderActivity extends Activity {
                 : Ui.key(this, Key.Kind.GO, Key.Size.PRIMARY_2LINE, R.drawable.ic_check,
                         getString(R.string.reminder_yes), getString(R.string.reminder_yes_sub), this::onYes);
         LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Key.Size.PRIMARY_2LINE.heightPx(this));
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, size.yes));
         ylp.topMargin = Ui.gapPx(this);
         content.addView(yes, ylp);
 
@@ -254,8 +263,8 @@ public final class ReminderActivity extends Activity {
             Key later = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY_2LINE, R.drawable.ic_schedule,
                     getString(R.string.reminder_later), getString(R.string.reminder_later_sub), this::onLater);
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, Key.Size.SECONDARY_2LINE.heightPx(this));
-            llp.topMargin = Ui.oppositeGapPx(this, false);
+                    LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, size.later));
+            llp.topMargin = Ui.dp(this, size.apart);
             content.addView(later, llp);
         }
     }
@@ -306,8 +315,9 @@ public final class ReminderActivity extends Activity {
         stopAudio();
         final AbueloStore.ReminderItem target = item;
         if (!isDemo(target)) {
-            ReminderScheduler.confirm(this, target);
-            new Thread(() -> FamilySyncClient.reportReminderConfirmed(getApplicationContext(), target.id),
+            final String day = ReminderScheduler.dayAnswered(target, doseDay);
+            ReminderScheduler.confirm(this, target, day);
+            new Thread(() -> FamilySyncClient.reportReminderConfirmed(getApplicationContext(), target.id, day),
                     "confirm-med").start();
         }
         String elder = AbueloStore.greetingName(this).toUpperCase(Language.locale());
@@ -324,7 +334,7 @@ public final class ReminderActivity extends Activity {
         if (done || item == null) return;
         done = true;
         stopAudio();
-        boolean snoozed = isDemo(item) || ReminderScheduler.snoozeOrSkip(this, item, ReminderScheduler.SNOOZE_MIN);
+        boolean snoozed = isDemo(item) || ReminderScheduler.snoozeOrSkip(this, item, ReminderScheduler.SNOOZE_MIN, doseDay);
         if (!snoozed) {
             VoiceSpeaker.stop();
             finish();
@@ -343,7 +353,7 @@ public final class ReminderActivity extends Activity {
      */
     private void speakInsteadOfSheet(int spokenRes) {
         VoiceSpeaker.stop();
-        if (!AbueloStore.isTemporaryQuietActive(this)) VoiceSpeaker.speak(this, getString(spokenRes));
+        if (!AbueloStore.otherQuietActive(this)) VoiceSpeaker.speak(this, getString(spokenRes));
     }
 
     @Override
@@ -361,7 +371,7 @@ public final class ReminderActivity extends Activity {
         done = true;
         stopAudio();
         VoiceSpeaker.stop();
-        if (!isDemo(item)) ReminderScheduler.snoozeOrSkip(this, item, ReminderScheduler.SNOOZE_MIN);
+        if (!isDemo(item)) ReminderScheduler.snoozeOrSkip(this, item, ReminderScheduler.SNOOZE_MIN, doseDay);
         finish();
     }
 
@@ -404,7 +414,7 @@ public final class ReminderActivity extends Activity {
 
     private void leaveForCall() {
         stopAudio();
-        if (!isDemo(item)) ReminderScheduler.deferForCall(this, item, alarmRound);
+        if (!isDemo(item)) ReminderScheduler.deferForCall(this, item, alarmRound, doseDay);
         finishQuietly();
     }
 
@@ -415,9 +425,9 @@ public final class ReminderActivity extends Activity {
         if (!done && item != null && !isDemo(item) && !isChangingConfigurations()) {
             // Closed by something else (the home screen after a call, the system): keep today's dose.
             if (StatusCenter.isInCall(this)) {
-                ReminderScheduler.deferForCall(this, item, alarmRound);
+                ReminderScheduler.deferForCall(this, item, alarmRound, doseDay);
             } else {
-                ReminderScheduler.snoozeOrSkip(this, item, ReminderScheduler.SNOOZE_MIN);
+                ReminderScheduler.snoozeOrSkip(this, item, ReminderScheduler.SNOOZE_MIN, doseDay);
             }
         }
         alive = Math.max(0, alive - 1);
@@ -441,7 +451,7 @@ public final class ReminderActivity extends Activity {
 
     /** After the last repeat the screen may sleep; it is still there when she turns it on. */
     private void refreshKeepScreenOn() {
-        if (item != null && !isDemo(item) && ReminderScheduler.hasGivenUp(this, item.id)) {
+        if (item != null && !isDemo(item) && ReminderScheduler.hasGivenUp(this, item.id, doseDay)) {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -458,7 +468,7 @@ public final class ReminderActivity extends Activity {
         lastAnnounceAt = now;
         if (item.fastingAlert) ReminderScheduler.markFastingShown(this, item.id);
         stopAudio();
-        if (AbueloStore.isTemporaryQuietActive(this)) {
+        if (AbueloStore.otherQuietActive(this)) {
             vibrate();
             return;
         }

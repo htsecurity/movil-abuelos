@@ -57,6 +57,64 @@ public final class TelecomHelper {
         }
     }
 
+    // --- Back to the call -----------------------------------------------------------------------
+
+    /** What backToCall would open now. */
+    @SuppressLint("MissingPermission")
+    static CallReturn.Way wayBack(Context c) {
+        boolean ours = AbueloInCallService.currentCall() != null || InCallActivity.endCardBusy();
+        try {
+            TelecomManager tm = c.getSystemService(TelecomManager.class);
+            boolean inCall = !ours && tm != null && tm.isInCall();
+            boolean simCall = inCall && tm.isInManagedCall();
+            return CallReturn.way(ours, inCall, simCall, inCall && !simCall ? callApp(c, tm) : null);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "calls unreadable: " + e.getClass().getSimpleName());
+            return CallReturn.Way.OURS;
+        }
+    }
+
+    /** The app a call that is not a SIM call belongs to, or null when there is more than one it could be. */
+    @SuppressLint("MissingPermission")
+    private static String callApp(Context c, TelecomManager tm) {
+        Set<String> apps = new HashSet<>();
+        for (PhoneAccountHandle h : tm.getSelfManagedPhoneAccounts()) {
+            String pkg = h.getComponentName().getPackageName();
+            if (!pkg.equals(c.getPackageName()) && c.getPackageManager().getLaunchIntentForPackage(pkg) != null) apps.add(pkg);
+        }
+        return CallReturn.app(apps);
+    }
+
+    /** The keys that say she is in a call: they bring back whoever shows it, our screen or not. */
+    @SuppressLint("MissingPermission")
+    static void backToCall(Context c) {
+        CallReturn.Way way = wayBack(c);
+        try {
+            TelecomManager tm = c.getSystemService(TelecomManager.class);
+            if (way == CallReturn.Way.PHONE_APP) {
+                tm.showInCallScreen(false);
+                return;
+            }
+            if (way == CallReturn.Way.OTHER_APP) {
+                String app = callApp(c, tm);
+                Intent open = app == null ? null : c.getPackageManager().getLaunchIntentForPackage(app);
+                if (open != null) {
+                    c.startActivity(open);
+                    return;
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "call could not be brought back: " + e.getClass().getSimpleName());
+            way = CallReturn.Way.SAY;
+        }
+        if (way != CallReturn.Way.OURS) {
+            VoiceSpeaker.speak(c, c.getString(R.string.home_call_elsewhere_spoken));
+            return;
+        }
+        c.startActivity(new Intent(c, InCallActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
     public static Intent buildDefaultDialerRequestIntent(Context c) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             RoleManager rm = c.getSystemService(RoleManager.class);

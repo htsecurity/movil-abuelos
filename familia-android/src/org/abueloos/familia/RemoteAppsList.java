@@ -112,7 +112,7 @@ final class RemoteAppsList {
         LinearLayout group=Ui.card(a);
         boolean any=false;
         for (RemoteCloud.AppItem it:s.data.apps) {
-            if (!it.itemId.startsWith("button:")) continue;
+            if (!it.itemId.startsWith("button:") || ChurchSetting.ITEM.equals(it.itemId)) continue;
             if (any) group.addView(Ui.divider(a,0));
             any=true;
             group.addView(Ui.body(a,it.title()));
@@ -325,6 +325,7 @@ final class RemoteAppsList {
             case "hide_app": return "Ocultar " + app;
             case "show_app": return "Mostrar " + app;
             case "refresh_apps":
+                if (ChurchSetting.TARGET.equals(o.target)) return "Silencio en iglesias";
                 if ("access:save".equals(o.target)) return "Guardar accesos";
                 if ("access:restore".equals(o.target)) return "Recuperar accesos";
                 if (o.target.startsWith("button:")) return "Cambiar botón de " + app;

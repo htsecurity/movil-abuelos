@@ -4,11 +4,17 @@ Dalla versione 3.4.1 l’app Android per la persona anziana è disponibile in it
 
 ## Installare o aggiornare
 
-1. Sul telefono della persona anziana scarica [AbueloOS 3.4.3 per Android](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk). Serve Android 9 o una versione successiva.
-2. Fai una copia dei dati importanti. Apri il file. Se avevi già installato la versione ufficiale 3.4, 3.4.1 o 3.4.2, scegli **Aggiorna**. Non occorre formattare il telefono. Se Android rifiuta l’aggiornamento, conserva l’app e controlla la firma e la versione.
+1. Sul telefono della persona anziana scarica [AbueloOS 3.4.6 per Android](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/AbueloOS-3.4.6.apk). Serve Android 9 o una versione successiva.
+2. Fai una copia dei dati importanti. Apri il file. Se avevi già installato una versione ufficiale dalla 3.4 in poi, scegli **Aggiorna**. Non occorre formattare il telefono. Se Android rifiuta l’aggiornamento, conserva l’app e controlla la firma e la versione.
 3. Apri **AbueloOS**. Se il telefono è impostato in italiano, la schermata iniziale mostra **Chiama**, **Foto**, **Chiedi**, **Radio**, **Fotocamera** e **Altro**. Il contenuto dipende dalle impostazioni della famiglia. Sugli schermi piccoli il pulsante della fotocamera si chiama **Scatta**.
 4. Su Android 13 o successivo puoi scegliere l’italiano o lo spagnolo solo per AbueloOS nelle impostazioni della lingua delle app. Su Android 9–12 l’app segue le lingue di sistema. Se non trova una lingua supportata, usa lo spagnolo.
 5. La posizione resta spenta finché qualcuno non la accetta sul telefono, in **Famiglia → Posizione**. Resta spenta anche dopo l’aggiornamento.
+
+## Silenzioso vicino alle chiese in Spagna
+
+La funzione è disattivata all’inizio. Nel pannello **FAMIGLIA**, vicino alle impostazioni della posizione, scegli **Attiva il silenzioso vicino alle chiese**. Da Familia 2.3, su un telefono collegato, vai in **Estado → Silencio en iglesias**. La persona che usa il telefono deve autorizzare la posizione precisa sul proprio dispositivo.
+
+Entro 300 metri da una chiesa sulla mappa, il telefono silenzia la suoneria, gli avvisi e i video. Può succedere anche a casa. Per riattivare il suono solo per questa visita tocca **Attiva suono**. Dopo l’uscita il volume torna al 100 % se non ci sono altri silenzi attivi. Le sveglie restano attive. Il GPS può perdere il segnale e la mappa, consultata senza internet, può essere incompleta. [Fonti e dettagli in spagnolo](../docs/IGLESIAS.md).
 
 ## Usare la voce
 

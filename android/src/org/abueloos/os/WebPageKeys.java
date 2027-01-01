@@ -47,14 +47,14 @@ final class WebPageKeys {
         down = Ui.key(a, Key.Kind.NEUTRAL, Key.Size.HALF, icons ? R.drawable.ic_arrow_downward : 0,
                 a.getString(R.string.web_down), null, () -> page(false));
         pagingRow = halfRow(up, down);
-        keys.addView(pagingRow, rowParams(Key.Size.HALF.heightPx(a), 0));
+        keys.addView(pagingRow, rowParams(Ui.navKeyPx(a), 0));
         navRow = halfRow(
                 Ui.key(a, Key.Kind.NEUTRAL, Key.Size.HALF, icons ? R.drawable.ic_arrow_back : 0,
                         a.getString(R.string.web_back), null, back),
                 Ui.key(a, Key.Kind.OPEN, Key.Size.HALF, icons ? R.drawable.ic_search : 0,
                         a.getString(R.string.web_search), null, search));
-        keys.addView(navRow, rowParams(Key.Size.HALF.heightPx(a), Ui.gapPx(a)));
-        keys.addView(Ui.buildHomeButton(a), rowParams(Ui.dp(a, 80, 72), Ui.gapPx(a)));
+        keys.addView(navRow, rowParams(Ui.navKeyPx(a), Ui.gapPx(a)));
+        keys.addView(Ui.buildHomeButton(a), rowParams(Ui.navKeyPx(a), Ui.gapPx(a)));
         apply();
     }
 

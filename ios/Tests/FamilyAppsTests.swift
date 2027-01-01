@@ -2,6 +2,27 @@ import XCTest
 @testable import AbueloOSFamilia
 
 final class FamilyAppsTests: XCTestCase {
+    func testChurchChoiceUsesOnlyFixedSettingAndNoLocation() {
+        for raw in ["on", "off", "paused"] {
+            guard let setting = ChurchSetting(rawValue: raw) else { XCTFail(); return }
+            let row = RemoteStore.signedRow(code: "ABCDEFGHJKLMNPQR", elderId: "test",
+                                            kind: .refreshApps, target: ChurchSetting.target, label: "", args: setting.nextArgs)
+            XCTAssertEqual(row["target"] as? String, "sound:churches")
+            XCTAssertEqual(row["kind"] as? String, "refresh_apps")
+            XCTAssertEqual(row["label"] as? String, "")
+            XCTAssertEqual(row["args"] as? String, raw == "off" ? #"{"enabled":true}"# : #"{"enabled":false}"#)
+            XCTAssertFalse((row["sig"] as? String ?? "").isEmpty)
+        }
+        XCTAssertEqual(ChurchSetting.item, "button:churches")
+        let receipt = RemoteCommand(row: ["kind": "refresh_apps", "target": "sound:churches"])
+        XCTAssertEqual(receipt.summary, "Silencio en iglesias")
+        XCTAssertNil(ChurchSetting(rawValue: "inside"))
+        XCTAssertNil(ChurchSetting(rawValue: ""))
+        XCTAssertTrue(ChurchSetting.pending("pending", issued: 120, now: 125))
+        XCTAssertFalse(ChurchSetting.pending("rejected", issued: 120, now: 125))
+        XCTAssertFalse(ChurchSetting.pending("pending", issued: 120, now: 190_000_000))
+    }
+
     func testOwnerAndOrderReceiptsCannotChangeTheDestinationOrAction() {
         XCTAssertTrue(FamilyAppsRules.validOwner("test.family-1_phone"))
         XCTAssertTrue(FamilyAppsRules.validOwner(String(repeating: "a", count: 128)))

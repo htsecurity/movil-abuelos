@@ -1,13 +1,17 @@
 package org.abueloos.os;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 /**
  * JVM self-test of PREGUNTAR's pure classes: AskSafetyRules (family alerts), AskIntents
- * (what was asked), AskSayings (spoken time and dates), AskRss (headlines) and AskForecast (sky).
+ * (what was asked), AskMisses (not understood twice), AskSayings (spoken time and dates), AskRss (headlines)
+ * and AskForecast (sky).
+ * Calls apart: who (AskWhoSelfTest), any sentence at all (AskCallsSelfTest) and the keys (AskKeysSelfTest). Dangers too: AskCriesSelfTest,
+ * and AskFloorSelfTest for what no version may take away.
  *
  *   bash tools/ask_selftest.sh   (from the app folder, next to build.sh)
  *
@@ -20,12 +24,23 @@ public final class AskSelfTest {
     private static int checks;
 
     public static void main(String[] args) {
-        safetyRules();
-        intents();
-        fillers();
-        sayings();
-        rss();
-        forecast();
+        if (args.length > 0) {
+            clock(args[0], args[1]);
+            weatherDay(args[2]);
+        } else {
+            safetyRules();
+            intents();
+            misses();
+            count(AskWhoSelfTest.run());
+            count(AskKeysSelfTest.run());
+            count(AskCriesSelfTest.run());
+            count(AskFloorSelfTest.run());
+            phoneZone();
+            fillers();
+            sayings();
+            rss();
+            forecast();
+        }
         System.out.println(checks + " checks, " + failures + " failed");
         if (failures > 0) System.exit(1);
     }
@@ -73,6 +88,22 @@ public final class AskSelfTest {
         check(name + " (no alert)", AskSafetyRules.match(text) == null);
     }
 
+    // ---- AskMisses ----
+
+    private static void misses() {
+        long minute = 60_000L;
+        AskMisses m = new AskMisses();
+        check("the first miss is as always, even just after the phone starts", !m.missed(0));
+        check("the second in a row offers a call", m.missed(minute / 2));
+        check("and so does every one after it", m.missed(minute) && m.missed(3 * minute));
+        check("two minutes are still in a row", m.missed(5 * minute));
+        check("more than two minutes later it is a first one", !m.missed(7 * minute + 1));
+        check("and the next one the second", m.missed(8 * minute));
+        m.understood();
+        check("an answer starts the count again", !m.missed(8 * minute + 1));
+        check("each miss needs another after it", m.missed(8 * minute + 2));
+    }
+
     // ---- AskIntents ----
 
     private static void intents() {
@@ -95,7 +126,8 @@ public final class AskSelfTest {
         AskIntents.Match call = AskIntents.match("llama a mi hija", people);
         check("call the daughter", call.kind == AskIntents.Kind.CALL && call.contactIndex == 0);
         AskIntents.Match typo = AskIntents.match("llama a Luiz", people);
-        check("call with a small speech error", typo.kind == AskIntents.Kind.CALL && typo.contactIndex == 1);
+        check("a small speech error asks, with that one", typo.kind == AskIntents.Kind.CALL_WHO
+                && typo.contactIndex == -1 && typo.choices.equals(Collections.singletonList(1)));
         AskIntents.Match tomorrow = AskIntents.match("¿lloverá mañana?", people);
         check("weather tomorrow", tomorrow.kind == AskIntents.Kind.WEATHER && tomorrow.tomorrow);
         AskIntents.Match morning = AskIntents.match("¿hace frío esta mañana?", people);
@@ -112,7 +144,7 @@ public final class AskSelfTest {
         kind("today stays the summary", "¿qué tengo hoy?", people, AskIntents.Kind.SUMMARY);
         kind("notices stay messages", "¿tengo algún aviso?", people, AskIntents.Kind.MESSAGES);
         kind("pills before agenda", "¿tengo que tomar la pastilla mañana?", people, AskIntents.Kind.MEDS);
-        kind("a call wins", "llama a mi hija por su cumpleaños", people, AskIntents.Kind.CALL);
+        kind("a call wins", "llama a mi hija por su cumpleaños", people, AskIntents.Kind.CALL_WHO);
         kind("weather tomorrow stays weather", "¿lloverá mañana?", people, AskIntents.Kind.WEATHER);
         kind("weather this week stays weather", "¿va a llover esta semana?", people, AskIntents.Kind.WEATHER);
         kind("news this week stays news", "noticias de esta semana", people, AskIntents.Kind.NEWS);
@@ -128,7 +160,7 @@ public final class AskSelfTest {
         // Not her agenda: the battery, a holiday and pain keep what they were before the agenda.
         kind("when to charge stays battery", "¿Cuándo tengo que cargar el móvil?", people, AskIntents.Kind.BATTERY);
         kind("when is the holiday stays the date", "¿Cuándo es la fiesta?", people, AskIntents.Kind.DATE);
-        kind("pain is no appointment", "Doctor, tengo mucho dolor", people, AskIntents.Kind.UNKNOWN);
+        kind("pain is no appointment", "Doctor, tengo mucho dolor", people, AskIntents.Kind.HELP);
         kind("pain with an appointment word is still help", "Tengo médico, me duele el pecho", people, AskIntents.Kind.HELP);
         kind("hairdresser on thursday", "¿Tengo peluquería el jueves?", people, AskIntents.Kind.AGENDA);
         kind("a name like Dolores is no pain", "¿Cuándo es el cumpleaños de Dolores?", people, AskIntents.Kind.AGENDA);
@@ -158,7 +190,7 @@ public final class AskSelfTest {
         kind("today alone stays the summary", "¿Qué tengo hoy?", people, AskIntents.Kind.SUMMARY);
         kind("good afternoon stays the summary", "Buenas tardes", people, AskIntents.Kind.SUMMARY);
         kind("pain this afternoon is help", "Me duele la cabeza esta tarde", people, AskIntents.Kind.HELP);
-        kind("pain tonight is no appointment", "Doctor, esta noche tengo mucho dolor", people, AskIntents.Kind.UNKNOWN);
+        kind("pain tonight is no appointment", "Doctor, esta noche tengo mucho dolor", people, AskIntents.Kind.HELP);
         kind("charging tonight stays battery", "¿Tengo que cargar el móvil esta noche?", people, AskIntents.Kind.BATTERY);
         kind("a holiday tonight stays the date", "¿Esta noche es fiesta?", people, AskIntents.Kind.DATE);
         kind("cold this afternoon stays weather", "¿Hará frío esta tarde?", people, AskIntents.Kind.WEATHER);
@@ -185,11 +217,17 @@ public final class AskSelfTest {
         part("leaving at five is no part", "¿Qué tengo el jueves? Salgo a las cinco de la tarde", people, -1, 4,
                 AskIntents.PART_NONE);
         part("tomorrow at night", "¿Qué tengo mañana a la noche?", people, 1, 0, AskIntents.PART_NIGHT);
+        // The hospital: a question gets its answer; asking to be taken there is help.
+        kind("when at the hospital", "¿Cuándo tengo que ir al hospital?", people, AskIntents.Kind.AGENDA);
+        kind("what time at the hospital", "¿A qué hora tengo que ir al hospital mañana?", people, AskIntents.Kind.AGENDA);
+        kind("what day at the hospital", "¿Qué día tengo que ir al hospital?", people, AskIntents.Kind.DATE);
+        kind("take me to the hospital", "Llevadme al hospital", people, AskIntents.Kind.HELP);
+        kind("dizzy, and when", "Estoy mareada, ¿cuándo tengo que ir al hospital?", people, AskIntents.Kind.HELP);
         kind("late today stays the summary", "Se me hace tarde, ¿qué tengo hoy?", people, AskIntents.Kind.SUMMARY);
-        kind("fever tonight is no agenda", "Tengo fiebre esta noche, ¿qué hago?", people, AskIntents.Kind.UNKNOWN);
+        kind("fever tonight is no agenda", "Tengo fiebre esta noche, ¿qué hago?", people, AskIntents.Kind.HELP);
         kind("alone and afraid is no agenda", "¿Qué tengo esta noche? Estoy sola y tengo miedo", people,
                 AskIntents.Kind.UNKNOWN);
-        kind("feeling bad is no agenda", "¿Qué tengo mañana? Me encuentro fatal", people, AskIntents.Kind.UNKNOWN);
+        kind("feeling bad is no agenda", "¿Qué tengo mañana? Me encuentro fatal", people, AskIntents.Kind.HELP);
         part("«solo» as «only» is still her agenda", "¿Solo tengo el médico mañana?", people, 1, 0, AskIntents.PART_NONE);
         kind("a fall tonight is still help", "Me he caído esta noche", people, AskIntents.Kind.HELP);
         kind("help this afternoon is still help", "Necesito ayuda esta tarde", people, AskIntents.Kind.HELP);
@@ -210,6 +248,40 @@ public final class AskSelfTest {
         check(name + " -> " + expected + " (got " + got + ")", got == expected);
     }
 
+    // ---- PhoneZone ----
+
+    private static void phoneZone() {
+        check("Madrid is a zone", PhoneZone.isSet("Europe/Madrid"));
+        check("the Canary Islands keep theirs", PhoneZone.isSet("Atlantic/Canary"));
+        check("so does Buenos Aires", PhoneZone.isSet("America/Argentina/Buenos_Aires"));
+        for (String id : new String[]{null, "", "GMT", "UTC", "Etc/UTC", "GMT+01:00", "Nowhere/Land"}) {
+            check("no zone: " + id, !PhoneZone.isSet(id));
+        }
+    }
+
+    /** Run with -Duser.timezone: the hour she hears is the phone's. */
+    private static void clock(String zone, String spoken) {
+        eq("the phone is in", zone, java.time.ZoneId.systemDefault().getId());
+        java.time.LocalDateTime t = PhoneZone.at(java.time.Instant.parse("2026-12-29T23:30:00Z").toEpochMilli());
+        eq("the hour in " + zone, spoken, AskSayings.spokenTime(t.getHour(), t.getMinute()) + " " + t.toLocalDate());
+    }
+
+    /** Half past eleven at night in the Canary Islands: «today» is still that day, and one o'clock is morning. */
+    private static void weatherDay(String expected) {
+        long now = java.time.Instant.parse("2026-12-29T23:30:00Z").toEpochMilli();
+        List<AskForecast.Point> hours = new ArrayList<>();
+        for (int h = 0; h < 72; h++) {
+            java.time.Instant t = java.time.Instant.parse("2026-12-29T00:00:00Z").plusSeconds(h * 3600L);
+            // 11 degrees until the Canary midnight, 20 the next day (rain at 13:00 UTC), 7 the one after.
+            double temp = h < 24 ? 11 : h < 47 ? 20 : 7;
+            hours.add(new AskForecast.Point(t.toEpochMilli(), temp, h == 37 ? 1 : 0, "cloudy"));
+        }
+        AskForecast.Day today = AskForecast.day(hours, false, now);
+        AskForecast.Day tomorrow = AskForecast.day(hours, true, now);
+        String rain = today.rains() ? today.rainWhen : tomorrow.rainWhen;
+        eq("the weather day", expected, today.max + " grados hoy, " + tomorrow.max + " mañana, llueve " + rain);
+    }
+
     private static void fillers() {
         check("fillers dropped", "que hora es".equals(AskIntents.normalize("Oye, ¿qué hora es, por favor?")));
         check("unknown word kept", "compi que hora es".equals(AskIntents.normalize("compi qué hora es")));
@@ -222,6 +294,11 @@ public final class AskSelfTest {
     // ---- AskSayings ----
 
     private static void sayings() {
+        String said = AskSayings.notices(Collections.singletonList(
+                new AskSayings.Notice(false, "María", "17:30", 1, "Te ha mandado un enlace.", true)), 2);
+        check("only a link: ours, not her words", said.startsWith("Mensaje de María. Te ha mandado un enlace."));
+        said = AskSayings.notices(Collections.singletonList(new AskSayings.Notice(false, "María", "17:30", 1, "Ya voy")), 2);
+        check("her words", said.startsWith("Mensaje de María. Dice: Ya voy."));
         eq("quarter past five", "Son las cinco y cuarto de la tarde.", AskSayings.spokenTime(17, 15));
         eq("one o'clock", "Es la una en punto de la tarde.", AskSayings.spokenTime(13, 0));
         eq("midnight", "Son las doce de la noche.", AskSayings.spokenTime(0, 0));
@@ -254,6 +331,10 @@ public final class AskSelfTest {
                 && h.get(2).startsWith("Hallan muerto"));
         check("live blog skipped", !String.join("|", h).contains("directo"));
         long now = java.time.ZonedDateTime.parse("2026-12-08T12:00:00Z").toInstant().toEpochMilli();
+        eq("tags go, a lone sign stays", "Baja a < 5 grados en Soria", AskRss.clean("Baja a < 5 <b>grados</b> en <i>Soria</i>"));
+        long start = System.nanoTime();
+        AskRss.clean("<".repeat(60_000));
+        check("a broken headline is read at once", (System.nanoTime() - start) / 1_000_000 < 2_000);
         check("fresh feed", AskRss.isFresh(xml, now, 2 * 24 * 3_600_000L));
         check("stale feed", !AskRss.isFresh(xml, now + 5L * 24 * 3_600_000L, 2 * 24 * 3_600_000L));
         check("no headlines sentence", AskRss.spoken(Collections.emptyList(), "").startsWith("Ahora mismo no puedo"));
@@ -272,6 +353,11 @@ public final class AskSelfTest {
 
     private static void eq(String name, Object expected, Object got) {
         check(name + " (expected «" + expected + "», got «" + got + "»)", expected.equals(got));
+    }
+
+    private static void count(int[] more) {
+        checks += more[0];
+        failures += more[1];
     }
 
     private static void check(String name, boolean ok) {

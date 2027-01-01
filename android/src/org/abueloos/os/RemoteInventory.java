@@ -152,6 +152,7 @@ final class RemoteInventory {
             if (b.isWeb()) rows.put(b.itemId, webRow(elderId, b));
         }
         RemoteLayout.inventory(c, rows, elderId);
+        RemoteChurch.inventory(c, rows, elderId);
         return rows;
     }
 

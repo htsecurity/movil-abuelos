@@ -397,6 +397,8 @@ public class FamilyActivity extends Activity {
         Key delete = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.HALF, 0, getString(R.string.family_pin_delete), null,
                 this::deleteLast);
         delete.setRepeatGuardMs(PIN_KEY_REPEAT_GUARD_MS);
+        delete.setLabelSize(26, 18);
+        delete.setTyped();
         narrowSidePadding(delete);
         addPadKey(last, delete, SIDE_KEY_WEIGHT, 0);
         addPadKey(last, digitKey("0", digitSp), ZERO_KEY_WEIGHT, gap);
@@ -435,6 +437,7 @@ public class FamilyActivity extends Activity {
         int v = Ui.dp(this, DIGIT_PAD_VERTICAL_DP);
         k.setPadding(k.getPaddingLeft(), v, k.getPaddingRight(), v + Ui.dp(this, Ui.LIP_DP));
         k.setRepeatGuardMs(PIN_KEY_REPEAT_GUARD_MS);
+        k.setTyped();
         return k;
     }
 
@@ -586,6 +589,7 @@ public class FamilyActivity extends Activity {
         if(AbueloDeviceAdminReceiver.isDeviceOwner(this))addWakeOption(col);
         addProfiles(col);
         LocationPanel.add(this, col);
+        LocationPanel.addChurches(this, col);
         addFunctions(col);
         RemoteFamilyPanel.add(this, col, this::renderPanel);
         col.addView(FamilyPanelViews.sectionHeader(this, getString(R.string.family_all_apps)));
@@ -743,7 +747,7 @@ public class FamilyActivity extends Activity {
 
     private void confirmProfile(FamilySyncClient.Profile p) {
         if (p.id.equals(AbueloStore.elderId(this))) return;
-        showTracked(new AlertDialog.Builder(this)
+        showTracked(new GuardedDialog(this)
                 .setTitle(getString(R.string.family_profile_confirm_title, p.name))
                 .setMessage(R.string.family_profile_confirm_body)
                 .setPositiveButton(R.string.family_profile_confirm_yes, (d, w) -> {
@@ -803,7 +807,7 @@ public class FamilyActivity extends Activity {
                         getString(R.string.family_internet_no_room)));
             }
         }
-        boolean quietOn = AbueloStore.isTemporaryQuietActive(this);
+        boolean quietOn = AbueloStore.quietTimerActive(this);
         addToggle(col, R.string.family_toggle_quiet, quietOn, () -> {
             AbueloStore.setTemporaryQuietMinutes(this, quietOn ? 0 : 60);
             AbueloCoreService.enforceSafeState(this, "family_toggle");
@@ -886,7 +890,7 @@ public class FamilyActivity extends Activity {
         addToggle(col, R.string.family_toggle_whatsapp, on, () -> {
             AbueloStore.setWhatsAppNotices(this, !on);
             if (on || WhatsAppListener.hasAccess(this)) return;
-            showTracked(new AlertDialog.Builder(this)
+            showTracked(new GuardedDialog(this)
                     .setTitle(R.string.family_whatsapp_access_title)
                     .setMessage(R.string.family_whatsapp_access_body)
                     .setPositiveButton(R.string.family_whatsapp_access_open, (d, w) -> {
@@ -916,7 +920,7 @@ public class FamilyActivity extends Activity {
         word.setSingleLine(true);
         word.setTypeface(Ui.font(this, Ui.WEIGHT_BOLD));
         word.setMinHeight(Ui.dp(this, Ui.MIN_TOUCH_DP));
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new GuardedDialog(this)
                 .setTitle(R.string.family_release_prompt)
                 .setView(word)
                 .setPositiveButton(R.string.family_release_confirm, (d, w) -> {

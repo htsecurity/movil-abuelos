@@ -40,16 +40,17 @@ public final class SystemEventReceiver extends BroadcastReceiver {
                 if (id != null) ReminderScheduler.cancel(context, id);
                 return;
             }
-            ReminderScheduler.onAlarmFired(context, r);
-            if (StatusCenter.callOnItsWay(context)) {
+            String day = ReminderScheduler.onAlarmFired(context, r);
+            if (StatusCenter.callOnItsWay(context) || StatusCenter.helpKeysUp()) {
                 // Never over a call or the countdown before one, not even for a moment: it rings once
-                // the call screen is done, or once she has said NO LLAMAR.
-                ReminderScheduler.deferForCall(context, r, true);
+                // the call screen is done, or once she has said NO LLAMAR. Nor over the key of 112, for a while.
+                ReminderScheduler.deferForCall(context, r, true, day);
                 return;
             }
             Intent ui = new Intent(context, ReminderActivity.class)
                     .putExtra(EXTRA_REMINDER_ID, id)
                     .putExtra(ReminderActivity.EXTRA_LOUD_ALARM, true)
+                    .putExtra(ReminderActivity.EXTRA_DOSE_DAY, day)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             context.startActivity(ui);
         }

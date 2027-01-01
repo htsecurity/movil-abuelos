@@ -1,7 +1,6 @@
 package org.abueloos.os;
 
 import android.Manifest;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
@@ -37,10 +36,37 @@ final class LocationPanel {
         button(a, col, cloud ? R.string.location_stop : R.string.location_stop_use, () -> stop(a));
     }
 
+    /** This preference and the permission above it are independent. Never accept on a tap here. */
+    static void addChurches(FamilyActivity a, LinearLayout col) {
+        if (!ChurchQuiet.eligible(a)) return;
+        String scope = LocationConsent.currentScope(a);
+        boolean on = ChurchQuiet.configured(a);
+        col.addView(FamilyPanelViews.sectionHeader(a, a.getString(R.string.church_title)));
+        col.addView(FamilyPanelViews.paragraph(a, a.getString(R.string.church_detail)));
+        if (!RemoteChurch.ready(a)) {
+            col.addView(FamilyPanelViews.paragraph(a,
+                    a.getString(on ? R.string.church_paused : R.string.church_needs)));
+            if (LocationConsent.allowed(a) && !LocationConsent.precise(a)) {
+                button(a, col, R.string.church_settings, () -> a.openSettings(
+                        new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", a.getPackageName(), null))));
+            }
+        }
+        button(a, col, on ? R.string.church_disable : R.string.church_enable, () -> {
+            boolean saved = ChurchQuiet.enable(a, !on, scope);
+            toast(a, !saved ? R.string.location_save_failed : on ? R.string.church_off
+                    : RemoteChurch.ready(a) ? R.string.church_on : R.string.church_paused);
+            a.refreshPanel();
+        });
+        button(a, col, R.string.church_sources, () -> a.showTracked(new GuardedDialog(a)
+                .setTitle(R.string.church_sources).setMessage(R.string.church_map)
+                .setPositiveButton(android.R.string.ok, null).create()));
+    }
+
     private static void ask(FamilyActivity a) {
         boolean cloud = LocationConsent.cloudReady(a);
         String asked = LocationConsent.currentScope(a);
-        a.showTracked(new AlertDialog.Builder(a)
+        a.showTracked(new GuardedDialog(a)
                 .setTitle(cloud ? R.string.location_ask_title : R.string.location_ask_title_no_cloud)
                 .setMessage(cloud ? R.string.location_ask_body : R.string.location_ask_body_no_cloud)
                 .setPositiveButton(R.string.location_ask_yes, (d, w) -> {

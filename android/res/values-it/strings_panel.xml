@@ -78,6 +78,7 @@
     <string name="group_family">Famiglia</string>
     <string name="help_line">Sono qui con te. Tocca il pulsante per chiamare il 112.</string>
     <string name="help_with_name">Sono qui con te. Tocca un pulsante per chiamare %1$s o il 112.</string>
+    <string name="help_with_two">Sono qui con te. Tocca un pulsante per chiamare %1$s, %2$s o il 112.</string>
     <string name="here">. Sono qui se hai bisogno.</string>
     <string name="hide_action">Nascondi</string>
     <string name="incoming_call">Hai una chiamata.</string>
@@ -207,7 +208,6 @@
     <string name="weather_credit">Dati meteo di MET Norway (api.met.no), licenza CC BY 4.0</string>
     <string name="weather_needs_location">Non riesco a sapere dove sei per controllare il meteo. Chiedi alla tua famiglia di attivare la posizione.</string>
     <string name="welcome">Prego</string>
-    <string name="who_call">Chi vuoi chiamare? Tocca il nome.</string>
     <string name="write_name">Scrivi un nome</string>
     <string name="you_are">Ti trovi</string>
     <string name="you_are_at">"Ti trovi a "</string>

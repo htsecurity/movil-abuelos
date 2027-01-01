@@ -253,6 +253,7 @@ final class RemoteOrders {
             case "remove_button":
                 return RemoteApps.removeButton(c, cmd);
             case "refresh_apps":
+                if (ChurchSwitch.TARGET.equals(cmd.target)) return RemoteChurch.set(c, cmd);
                 if (!cmd.target.isEmpty()) return RemoteLayout.change(c,cmd);
                 return RemoteInventory.uploadIfChanged(c, true)
                         ? RemoteOrder.Outcome.done("Lista de apps actualizada")

@@ -22,11 +22,19 @@ public final class VideoActivity extends Activity {
     LinearLayout root;
     TextView stop;
     @Override public boolean onKeyDown(int code,android.view.KeyEvent e){
-        if(code==android.view.KeyEvent.KEYCODE_ENDCALL&&stop!=null&&!ended){stop.performClick();return true;}
+        if(code==android.view.KeyEvent.KEYCODE_ENDCALL&&stop!=null&&!ended){endCall();return true;}
         return super.onKeyDown(code,e);
+    }
+    /** Also from the phone's own end key, which no lock of the screen may lose. */
+    private void endCall(){
+        if(web==null||ended||!stop.isEnabled())return;
+        stop.setEnabled(false);
+        web.evaluateJavascript("end(finishedText)",null);
+        stop.postDelayed(()->finished(AppText.get(R.string.call_ended)),950);
     }
     void finished(String text){
         if(ended||isFinishing())return;
+        GuardedRoot.lock(this,Ui.LOCK_AFTER_CALL_STATE_MS);
         ended=true;stopRing(false);
         if(web!=null)web.setVisibility(android.view.View.GONE);
         stop.setVisibility(android.view.View.GONE);
@@ -59,7 +67,8 @@ public final class VideoActivity extends Activity {
                     i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
             return i;
         });
-        setContentView(root);
+        GuardedRoot guarded=new GuardedRoot(this);guarded.addView(root);setContentView(guarded);
+        guarded.lockFor(Ui.LOCK_AFTER_REBUILD_MS);
         String id=getIntent().getStringExtra("line");
         Lines.Line line=Lines.find(this,id);
         if(line==null||CallBell.busy()){finish();return;}
@@ -83,12 +92,7 @@ public final class VideoActivity extends Activity {
             root.setBackgroundColor(0xff101b32);
             web.setContentDescription(AppText.get(R.string.video_with)+cfg.optString("name",AppText.get(R.string.family_lower)));
             root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-            stop=Lines.button(this,AppText.get(R.string.end_call),0xffb71632,()->{
-                if(web==null||ended)return;
-                stop.setEnabled(false);
-                web.evaluateJavascript("end(finishedText)",null);
-                stop.postDelayed(()->finished(AppText.get(R.string.call_ended)),950);
-            });
+            stop=Lines.button(this,AppText.get(R.string.end_call),0xffb71632,this::endCall);
             root.addView(stop);cfg.put("nativeButtons",true);
             WebSettings settings=web.getSettings();
             settings.setJavaScriptEnabled(true);

@@ -13,6 +13,8 @@
     <string name="notice_whatsapp_group_no_name">sin nombre</string>
     <string name="notice_kicker_unknown">NO LO CONOCES</string>
     <string name="notice_hidden_number">NÚMERO OCULTO</string>
+    <string name="notice_sms_warning">Si dice que es de tu familia, no contestes y llama tú a %1$s.</string>
+    <string name="notice_sms_warning_family">Si dice que es de tu familia, no contestes y llama tú a tu familia.</string>
     <string name="notice_unknown_warning">Si dice que es de tu familia, cuélgale y llama tú a %1$s.</string>
     <string name="notice_unknown_warning_family">Si dice que es de tu familia, cuélgale y llama tú a tu familia.</string>
     <string name="notice_page">Página %1$d de %2$d</string>
@@ -37,6 +39,9 @@
     <string name="notice_read_call">%1$s te ha llamado %2$s.</string>
     <string name="notice_read_call_times">%1$s te ha llamado %2$d veces. La última, %3$s.</string>
     <string name="notice_read_sms">Mensaje de %1$s, %2$s. Dice: %3$s</string>
+    <!-- A message of hers that was only a link: shown and read in its place -->
+    <string name="notice_only_link">Te ha mandado un enlace.</string>
+    <string name="notice_read_only_link">Mensaje de %1$s, %2$s. %3$s</string>
     <string name="notice_read_unknown_call">Cuidado, es un número que no conoces. Te ha llamado el %1$s, %2$s.</string>
     <string name="notice_read_hidden_call">Cuidado, es un número que no conoces. Te ha llamado un número oculto, %1$s.</string>
     <string name="notice_read_unknown_sms">Cuidado, es un número que no conoces. Dice: %1$s</string>

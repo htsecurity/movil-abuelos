@@ -1,29 +1,42 @@
 package org.abueloos.os;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.abueloos.os.AskIntents.*;
 
-/** Local interpretation of Italian questions. No changes to the actions or their confirmations. */
+/** Local interpretation of Italian questions. Who to call follows the same rules as in Spanish (AskCalls). */
 final class ItalianIntents {
+    private static final String[] HELP_SOFT = {"aiuto", "aiutami", "aiutatemi", "mi aiuti", "mi aiutate", "mi aiutino", "aiutateci"};
+    /** «Aiutami a chiamare Anna» asks for a call, not for help. Not «aiuto, torna a chiamare Anna», nor «aiuto, mi passi Anna per chiamare»; and «aiutami a parlare» is help. */
+    private static final Pattern HELP_TO_CALL = Pattern.compile("\\baiut\\w+ (?:lei |tu |voi |per favore |per piacere )?(?:a (?:tornare a )?(?:chiamare|telefonare|parlare con)|per chiamare)\\b");
+
+    /** Never an agenda question, and with a call, help. */
+    private static final String[] WORRIES = {"dolore", "febbre", "paura", "mi sento solo", "mi sento sola"};
+
     private ItalianIntents() {}
 
     private static Match answer(Kind kind) { return new Match(kind, -1, false); }
 
-    static Match match(List<String> w, List<Person> people) {
+    static Match match(List<String> w, String utterance, List<Person> people) {
+        AskPeople who = new AskPeople(people);
+        List<String> said = who.said(utterance);
+        if (AskDangers.said(w, said, who)) return AskCalls.help(said, who);
         if (hasAny(w, "dove sono", "dove mi trovo", "mi sono perso", "mi sono persa", "che via e questa",
-                "in che via sono", "sono smarrito", "sono smarrita")) return answer(Kind.WHERE);
-        if (hasAny(w, "sono cadut*", "non mi alzo", "non posso alzarmi", "non riesco ad alzarmi",
-                "sto male", "mi sento male", "mi sento malissimo", "ho un dolore", "mi fa male",
-                "non respiro", "non riesco a respirare", "ho le vertigini", "mi gira la testa",
-                "soccorso", "emergenza", "ambulanza", "112", "centododici")) return answer(Kind.HELP);
-        if (hasAny(w, "chiamami", "chiama", "chiamare", "telefona", "telefonare", "parlare con", "chiameresti",
-                "metti in contatto con", "fai una chiamata")) {
-            if (hasAny(w, "non", "annulla", "nessuno", "lascia stare")) return answer(Kind.UNKNOWN);
-            int who = uniqueContact(w, people);
-            return who < 0 ? answer(Kind.CALL_WHO) : new Match(Kind.CALL, who, false);
+                "in che via sono", "sono smarrito", "sono smarrita")) return hasAny(w, HELP_SOFT) ? AskCalls.help(said, who) : AskCalls.lost(said, who);
+        if (AskCalls.asked(said, who)) {
+            boolean asksHelp = hasAny(w, HELP_SOFT) && !HELP_TO_CALL.matcher(String.join(" ", w)).find();
+            boolean worried = hasAny(w, WORRIES) || AskSafetyRules.match(String.join(" ", w)) != null;
+            Match call = AskCalls.answer(said, who, asksHelp, worried);
+            Match other = call.kind == Kind.CALL_WHO && AskCalls.isTold(said, who) ? rest(AskCalls.besides(w)) : call;
+            return other.kind == Kind.UNKNOWN ? call : other;
         }
-        if (hasAny(w, "aiuto", "aiutami", "ho bisogno di aiuto")) return answer(Kind.HELP);
+        if (hasAny(w, HELP_SOFT)) return AskCalls.help(said, who);
+        return rest(w);
+    }
+
+    /** Everything that is not help nor a call. */
+    private static Match rest(List<String> w) {
         if (hasAny(w, "torcia", "luce", "pila")) {
             if (hasAny(w, "spegni*", "spegnere", "togli", "disattiva")) return answer(Kind.TORCH_OFF);
             if (hasAny(w, "torcia", "accendi*", "accendere", "attiva", "fammi luce")) return answer(Kind.TORCH_ON);
@@ -32,7 +45,7 @@ final class ItalianIntents {
                 "non ho sentito", "cosa hai detto", "che hai detto")) return answer(Kind.REPEAT);
         if (hasAny(w, "farmac*", "medicin*", "medicament*", "compress*", "pillol*", "pastigli*",
                 "cosa devo prendere", "ho gia preso", "sciroppo")) return answer(Kind.MEDS);
-        if (hasAny(w, "messagg*", "chiamate perse", "chiamata persa", "chi mi ha chiamato",
+        if (hasAny(w, "messagg*", "chiamate perse", "chiamata persa", "chi mi ha chiamato", "chi ha chiamato",
                 "sms", "avvis*", "whatsapp")) return answer(Kind.MESSAGES);
         if (hasAny(w, "meteo", "che tempo", "il tempo", "previsioni", "piov*", "pioggia", "nevica*", "neve",
                 "temporale", "sole", "vento", "freddo", "caldo", "ombrello", "temperatura", "gradi"))
@@ -48,7 +61,7 @@ final class ItalianIntents {
         String[] days = {"lunedi","martedi","mercoledi","giovedi","venerdi","sabato","domenica"};
         int weekday = 0;
         for (int i = 0; i < days.length; i++) if (hasPhrase(w, days[i])) weekday = i + 1;
-        if (!hasAny(w, "dolore", "febbre", "paura", "mi sento solo", "mi sento sola") &&
+        if (!hasAny(w, WORRIES) &&
                 (hasAny(w, "agenda", "calendario", "appuntament*", "impegn*", "visita", "dentista", "compleanno",
                         "quando devo", "quando ho", "a che ora ho", "ho il medico", "ho il dottore")
                  || ((ahead >= 0 || weekday != 0 || hasPhrase(w, "settimana"))
@@ -67,20 +80,5 @@ final class ItalianIntents {
         if (hasAny(w, "grazie", "ti ringrazio")) return answer(Kind.THANKS);
         if (hasAny(w, "ciao", "salve", "buonasera", "buona sera", "buonanotte")) return answer(Kind.GREETING);
         return answer(Kind.UNKNOWN);
-    }
-
-    /** Never guess between two people with the same name or relationship. */
-    private static int uniqueContact(List<String> words, List<Person> people) {
-        int found = -1;
-        for (Person p : people) {
-            String name = normalize(p.name);
-            String role = normalize(p.relation);
-            boolean named = !name.isEmpty() && hasPhrase(words, name);
-            boolean related = !role.isEmpty() && !"famiglia".equals(role) && hasPhrase(words, role);
-            if (!named && !related) continue;
-            if (found >= 0) return -1;
-            found = p.index;
-        }
-        return found;
     }
 }

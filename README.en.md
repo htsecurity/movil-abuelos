@@ -11,7 +11,7 @@
 
 With **AbueloOS Familia**, you can manage contacts and reminders from your iPhone or Android phone. Remote features require pairing and a compatible family cloud. The apps are in Spanish.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Install via USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk">APK 3.4.3 · Spanish and Italian</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guide in Italian</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Install via USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/AbueloOS-3.4.6.apk">APK 3.4.6 · Spanish and Italian</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guide in Italian</a></p>
 
 <sub>Android 9+ · Family app on Android 8+ or iOS 17+ · Open source · <a href="LICENSE">MIT</a></sub>
 
@@ -23,11 +23,13 @@ With **AbueloOS Familia**, you can manage contacts and reminders from your iPhon
 
 ## Get started
 
-**[AbueloOS 3.4.3 · Install or update via USB](https://htsecurity.github.io/abueloos-instalador/)**
+**[AbueloOS 3.4.6 · Install or update via USB](https://htsecurity.github.io/abueloos-instalador/)**
 
-Choose **Keep your data** to install or update without a factory reset. The USB installer offers 3.4.3, in Spanish and Italian. Familia is a separate app.
+Choose **Keep your data** to install or update without a factory reset. The USB installer offers 3.4.6, in Spanish and Italian. Familia is a separate app.
 
-[AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.6 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/AbueloOS-3.4.6.apk) · [Familia 2.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/Familia-2.3.apk) · [3.4.6](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.6)
+
+**New in 3.4.6 · Quiet near churches in Spain.** The phone can mute its ringer, notifications and speaker within 300 m of a mapped church and restore sound on exit. This is off by default. Choose **Familia → Estado → Silencio en iglesias** or use the phone’s FAMILIA panel. Precise location needs approval on that phone. [Guide in Spanish](docs/IGLESIAS.md)
 
 **Don't know how to program?** Ask an AI to install it for free: [watch the video tutorial (5:39)](https://youtu.be/6awlkdtrnnU)
 or [follow the step-by-step guide](#install-abueloos-for-free-by-asking-an-ai). This method erases everything on the phone.

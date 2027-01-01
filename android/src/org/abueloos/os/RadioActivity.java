@@ -299,7 +299,7 @@ public final class RadioActivity extends Activity {
         LinearLayout content = Ui.screen(this, R.string.radio_title, false);
         Ui.onBack(this, this::finish); // D24: the same back on every Android version
         boolean mini=Ui.usableSizeDp(this)[1]<600;
-        int gap = mini?Ui.dp(this,5):Ui.gapPx(this);
+        int gap = Ui.isTiny(this) ? Ui.dp(this, 5) : Ui.gapPx(this);
 
         statusLine = new StatusLine(this);
         content.addView(statusLine, new LinearLayout.LayoutParams(
@@ -331,7 +331,10 @@ public final class RadioActivity extends Activity {
         if(mini){
             hlp.height=Ui.dp(this,56);
             content.addView(Lines.button(this,AppText.get(R.string.start_name),0xff143c5c,()->startActivity(new Intent(this,HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP))),hlp);
-        }else content.addView(Ui.buildHomeButton(this), hlp);
+        } else {
+            hlp.height = Ui.navKeyPx(this);
+            content.addView(Ui.buildHomeButton(this), hlp);
+        }
 
         // Nothing playing or on its way: start from the invitation, not an old failure.
         if (!isOn()) {

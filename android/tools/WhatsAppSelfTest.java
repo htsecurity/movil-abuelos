@@ -55,6 +55,16 @@ public final class WhatsAppSelfTest {
         eq("a hidden id has no number", "", WhatsAppRules.phoneInId("123456789012345@lid"));
         eq("no id", "", WhatsAppRules.phoneInId(null));
 
+        String huge = "123456" + "-".repeat(100_000);
+        eq("valid title at the input limit", true, WhatsAppRules.usableTitle("a".repeat(4_096)));
+        eq("one more character", false, WhatsAppRules.usableTitle("a".repeat(4_097)));
+        eq("no title to announce", false, WhatsAppRules.usableTitle(null));
+        eq("an oversized title cannot identify a caller", "", WhatsAppRules.phoneOf(huge, ""));
+        eq("do not extract the start of an oversized number", "", WhatsAppRules.phoneIn(huge));
+        eq("no invented sender from a long title", true, WhatsAppRules.displayName(huge).isEmpty());
+        eq("an unreadable title is untrusted", true, WhatsAppRules.isStranger(huge, "Ana"));
+        eq("an independent chat id still wins", "+123456", WhatsAppRules.phoneOf(huge, "123456@s.whatsapp.net"));
+
         eq("the first message is said", true, WhatsAppRules.speaksAgain(0L, 5_000L, false));
         eq("the next one in a row is only counted", false, WhatsAppRules.speaksAgain(5_000L, 65_000L, false));
         eq("later it is said again", true, WhatsAppRules.speaksAgain(5_000L, 5_000L + WhatsAppRules.REPEAT_QUIET_MS, false));

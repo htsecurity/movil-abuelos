@@ -28,7 +28,9 @@ public final class LinesActivity extends Activity {
         box=new LinearLayout(this);box.setOrientation(1);int p=dp(this,16);
         box.setPadding(p,p,p,p);
         scroll.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
-        scroll.addView(box);setContentView(scroll);
+        scroll.addView(box);
+        GuardedRoot root=new GuardedRoot(this);root.addView(scroll);setContentView(root);
+        root.lockFor(Ui.LOCK_AFTER_REBUILD_MS);
         TextView title=text(this,AppText.get(R.string.video_calls),28,INK);title.setTypeface(Typeface.DEFAULT_BOLD);box.addView(title);
         boolean ready=!scope(this,owner).isEmpty();
         if(!ready)note(ELDER?AppText.get(R.string.video_need_cloud):AppText.get(R.string.video_need_pair));
@@ -43,7 +45,7 @@ public final class LinesActivity extends Activity {
             TextView target=face(this,l);
             if(settings){
                 target.setText(AppText.get(R.string.edit_title)+l.name);target.setContentDescription(AppText.get(R.string.edit_action)+l.name);
-                target.setOnClickListener(v->manage(l));
+                Ui.onRakuTap(target,()->manage(l));
             }else target.setText(AppText.get(R.string.video_to)+l.name);
             box.addView(target);
             if(!ELDER)HelpDesk.inbox(this,box,l);
@@ -100,7 +102,7 @@ public final class LinesActivity extends Activity {
                 boolean off=prefs(this).getBoolean("paused",false);
                 box.addView(button(this,off?AppText.get(R.string.receive_calls):AppText.get(R.string.pause_calls),BLUE,()->{
                     Runnable change=()->{prefs(this).edit().putBoolean("paused",!off).apply();CallBell.ensure(this);render();};
-                    if(off)change.run();else new AlertDialog.Builder(this).setMessage(AppText.get(R.string.pause_confirm))
+                    if(off)change.run();else new GuardedDialog(this).setMessage(AppText.get(R.string.pause_confirm))
                         .setNegativeButton(AppText.get(R.string.cancel_action),null).setPositiveButton(AppText.get(R.string.pause_action),(d,i)->change.run()).show();
                 }));
             }
@@ -147,15 +149,15 @@ public final class LinesActivity extends Activity {
         if(items.isEmpty()){note(AppText.get(R.string.video_need_contact));return;}
         String[] labels=new String[items.size()];
         for(int k=0;k<items.size();k++)labels[k]=items.get(k).name+" · "+items.get(k).phone;
-        new AlertDialog.Builder(this).setTitle(AppText.get(R.string.line_owner)+l.name+"?").setItems(labels,(d,i)->{
+        new GuardedDialog(this).setTitle(AppText.get(R.string.line_owner)+l.name+"?").setItems(labels,(d,i)->{
             AbueloStore.ContactItem c=items.get(i);
-            new AlertDialog.Builder(this).setTitle(AppText.get(R.string.check_phones)).setMessage(AppText.get(R.string.check_association)+labels[i]+AppText.get(R.string.use_video)+l.name+AppText.get(R.string.video_home_hint)).setPositiveButton(AppText.get(R.string.link_yes),(x,j)->link(l,c)).setNegativeButton(AppText.get(R.string.cancel_action),null).show();
+            new GuardedDialog(this).setTitle(AppText.get(R.string.check_phones)).setMessage(AppText.get(R.string.check_association)+labels[i]+AppText.get(R.string.use_video)+l.name+AppText.get(R.string.video_home_hint)).setPositiveButton(AppText.get(R.string.link_yes),(x,j)->link(l,c)).setNegativeButton(AppText.get(R.string.cancel_action),null).show();
         }).setNegativeButton(AppText.get(R.string.cancel_action),null).show();
     }
     void rename(Line l){
         EditText name=new EditText(this);name.setSingleLine();name.setText(l.name);
         name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(AppText.get(R.string.rename_here)).setView(name).setPositiveButton(AppText.get(R.string.save_action),null).setNegativeButton(AppText.get(R.string.cancel_action),null).create();
+        AlertDialog dialog=new GuardedDialog(this).setTitle(AppText.get(R.string.rename_here)).setView(name).setPositiveButton(AppText.get(R.string.save_action),null).setNegativeButton(AppText.get(R.string.cancel_action),null).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setOnShowListener(x->dialog.getButton(-1).setOnClickListener(v->{
             String alias=name.getText().toString().trim();
@@ -171,13 +173,13 @@ public final class LinesActivity extends Activity {
         }));dialog.show();
     }
     void manage(Line l){
-        new AlertDialog.Builder(this).setTitle(l.name).setItems(new String[]{AppText.get(R.string.pick_photo),AppText.get(R.string.rename_action),AppText.get(R.string.link_contact),AppText.get(R.string.unlink_contact),AppText.get(R.string.pick_symbol),AppText.get(R.string.unlink_action)},(d,i)->{
+        new GuardedDialog(this).setTitle(l.name).setItems(new String[]{AppText.get(R.string.pick_photo),AppText.get(R.string.rename_action),AppText.get(R.string.link_contact),AppText.get(R.string.unlink_contact),AppText.get(R.string.pick_symbol),AppText.get(R.string.unlink_action)},(d,i)->{
             if(i==1){rename(l);return;}
             if(i==2){associate(l);return;}
             if(i==3){link(l,null);return;}
             if(i==4){
                 String[] choices={AppText.get(R.string.symbol_children),AppText.get(R.string.symbol_grandchildren),AppText.get(R.string.symbol_home),AppText.get(R.string.use_initial)};
-                new AlertDialog.Builder(this).setTitle(AppText.get(R.string.symbol_for)+l.name).setItems(choices,(x,k)->{
+                new GuardedDialog(this).setTitle(AppText.get(R.string.symbol_for)+l.name).setItems(choices,(x,k)->{
                     prefs(this).edit().putString("symbol."+l.id,k==3?"":choices[k]).apply();render();
                 }).show();return;
             }
@@ -185,7 +187,7 @@ public final class LinesActivity extends Activity {
                 editing=l.id;
                 try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),9);}
                 catch(Exception e){note(AppText.get(R.string.photo_picker_missing));}
-            }else new AlertDialog.Builder(this).setMessage(AppText.get(R.string.unlink_who)+l.name+AppText.get(R.string.unlink_video)).setNegativeButton(AppText.get(R.string.cancel_action),null)
+            }else new GuardedDialog(this).setMessage(AppText.get(R.string.unlink_who)+l.name+AppText.get(R.string.unlink_video)).setNegativeButton(AppText.get(R.string.cancel_action),null)
                 .setPositiveButton(AppText.get(R.string.unlink_confirm),(v,j)->{
                     prefs(this).edit().remove("line."+l.id).remove("symbol."+l.id).apply();deleteFile(l.id+".jpg");
                     HelpDesk.clear(this,l.id); CallBell.ensure(this);render();
@@ -214,7 +216,7 @@ public final class LinesActivity extends Activity {
         EditText token=new EditText(this);token.setHint(AppText.get(R.string.key_length));token.setInputType(0x81091);token.setTransformationMethod(null);token.setImportantForAutofill(8);
         form.addView(name);form.addView(token);
         if(!ELDER){name.setText("");token.setText(token().replaceAll("(.{4})(?!$)","$1 "));token.setEnabled(false);token.setTransformationMethod(null);token.setTextColor(INK);token.setTextSize(23);}
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(ELDER?AppText.get(R.string.link_photo):AppText.get(R.string.note_key)).setView(form).setNegativeButton(AppText.get(R.string.cancel_action),null).setPositiveButton(AppText.get(R.string.save_action),null).create();
+        AlertDialog dialog=new GuardedDialog(this).setTitle(ELDER?AppText.get(R.string.link_photo):AppText.get(R.string.note_key)).setView(form).setNegativeButton(AppText.get(R.string.cancel_action),null).setPositiveButton(AppText.get(R.string.save_action),null).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setOnShowListener(x->dialog.getButton(-1).setOnClickListener(v->{
             String value=token.getText().toString().toUpperCase(java.util.Locale.ROOT).replaceAll("[ -]","");

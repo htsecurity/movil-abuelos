@@ -18,6 +18,9 @@ final class WhatsAppRules {
     /** A family group can go on all day: it is announced at most this often. */
     static final long GROUP_QUIET_MS = 30 * 60_000L;
     private static final int MIN_PHONE_DIGITS = 6;
+    // Allow room for emoji, formatting and unread counts. Reject pathological titles
+    // before normalisation. Truncating one could turn its prefix into a phone number.
+    private static final int MAX_TITLE_UNITS = 4_096;
     /** WhatsApp's own id of a chat with one person: the number, without «+». */
     private static final Pattern PERSON_ID = Pattern.compile("(\\d{6,15})@s\\.whatsapp\\.net");
 
@@ -31,6 +34,10 @@ final class WhatsAppRules {
     private static final Pattern PHONE = Pattern.compile("\\+?[\\d\\s().-]+");
 
     private WhatsAppRules() {}
+
+    static boolean usableTitle(CharSequence title) {
+        return title != null && title.length() > 0 && title.length() <= MAX_TITLE_UNITS;
+    }
 
     static boolean isWhatsApp(String pkg) {
         return PERSONAL.equals(pkg) || BUSINESS.equals(pkg);
@@ -54,7 +61,7 @@ final class WhatsAppRules {
     }
 
     private static String clean(String title) {
-        if (title == null) return "";
+        if (!usableTitle(title)) return "";
         return ANY_SPACE.matcher(NOT_SPOKEN.matcher(title).replaceAll("")).replaceAll(" ").trim();
     }
 
@@ -70,7 +77,7 @@ final class WhatsAppRules {
 
     /** The number when WhatsApp shows one instead of a name (someone not in the phone's contacts), else "". */
     static String phoneIn(String name) {
-        if (name == null || !PHONE.matcher(ANY_HYPHEN.matcher(name).replaceAll("-")).matches()) return "";
+        if (!usableTitle(name) || !PHONE.matcher(ANY_HYPHEN.matcher(name).replaceAll("-")).matches()) return "";
         String digits = name.replaceAll("\\D", "");
         return digits.length() < MIN_PHONE_DIGITS ? "" : (name.trim().startsWith("+") ? "+" : "") + digits;
     }
@@ -88,7 +95,7 @@ final class WhatsAppRules {
 
     /** WhatsApp writes «~Nombre» for the name a stranger chose, and a bare number when there is none. */
     static boolean isStranger(String title, String name) {
-        return name.isEmpty() || clean(title).startsWith("~") || !phoneIn(name).isEmpty();
+        return !usableTitle(title) || !usableTitle(name) || clean(title).startsWith("~") || !phoneIn(name).isEmpty();
     }
 
     /** lastSpokenMs 0 = this chat was not announced yet. */

@@ -10,6 +10,8 @@ final class CountdownRules {
     static final long PLACED_MAX_MS = 10_000L;
     /** A system dialog or a heads-up that takes the focus for less than this never ends the count. */
     static final long FOCUS_GRACE_MS = 1_000L;
+    /** With the key of 112 in front of her in PREGUNTAR, a medicine waits for this long at most. */
+    static final long HELP_KEYS_MS = 120_000L;
     /** The note «not called» is of no use after this. */
     static final long NOT_CALLED_MS = 120_000L;
     /** The home key that brings Home may reach it a moment after its sheet: within this she has not seen it. */
@@ -34,8 +36,11 @@ final class CountdownRules {
     /** What Sheet does after each step of the count. */
     enum Step { NOTHING, SAY_NUMBER, CALL, CUT }
 
-    /** Where the countdown that was cut had been asked for: it says the sentence and the key of the note. */
-    enum From { URGENT, ASK }
+    /**
+     * Where the countdown that was cut had been asked for: it says the sentence and the key of the note. ASK_112 is the
+     * 112 of PREGUNTAR after two misses: she did not ask for it by voice, so PREGUNTAR opens with its key again.
+     */
+    enum From { URGENT, ASK, ASK_112 }
 
     /** What Home does with the sheet of the note. */
     enum Do { NOTHING, SHOW, HIDE }

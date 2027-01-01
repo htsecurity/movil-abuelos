@@ -74,7 +74,7 @@ final class RemoteFamilyPanel {
 
     private static void confirmNewCode(Activity a, TextView code) {
         FamilyActivity panel = a instanceof FamilyActivity ? (FamilyActivity) a : null;
-        AlertDialog dialog = new AlertDialog.Builder(a)
+        AlertDialog dialog = new GuardedDialog(a)
                 .setTitle(AppText.get(R.string.confirm_new_code))
                 .setMessage(AppText.get(R.string.remote_stops)
                         + AppText.get(R.string.remote_until))

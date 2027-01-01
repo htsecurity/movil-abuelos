@@ -100,7 +100,7 @@ final class HelpDesk {
     }
     static AlertDialog dialog(Activity a,LinearLayout body){
         ScrollView scroll=new ScrollView(a);scroll.addView(body);
-        AlertDialog dialog=new AlertDialog.Builder(a).setView(scroll).create();
+        AlertDialog dialog=new GuardedDialog(a).setView(scroll).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);return dialog;
     }
     static boolean safe(View v){

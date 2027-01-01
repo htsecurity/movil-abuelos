@@ -54,7 +54,7 @@ final class AskDevice {
     static synchronized void speakSlowly(Context c, String text) {
         if (text == null || text.trim().isEmpty()) return;
         VoiceSpeaker.stop();
-        String spoken = VoiceSpeaker.humanizePhoneNumbersForSpeech(text);
+        String spoken = PhoneFormat.humanized(text);
         if (slowTts == null) {
             slowPending = spoken;
             slowTts = new TextToSpeech(c.getApplicationContext(), status -> {

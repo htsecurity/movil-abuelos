@@ -2,6 +2,54 @@
 
 Las notas completas de cada versión están en [Releases](https://github.com/htsecurity/movil-abuelos/releases).
 
+## v3.4.6 · Silencio en iglesias y correcciones
+
+- **Opcional y desactivado de inicio.** El teléfono consulta dos mapas de España guardados en el móvil. A 300 m de una iglesia registrada silencia el timbre, los avisos y el altavoz multimedia. Al salir recupera el 100 % salvo que haya otro silencio, una orden de volumen pendiente o una salida de audio externa. Respeta las alarmas y «No molestar».
+- **Familia 2.3 → Estado** permite cambiar el ajuste en un móvil vinculado. La ubicación precisa se acepta en el propio teléfono. También funciona sin vincular desde **FAMILIA**. [Guía, permisos y fuentes](docs/IGLESIAS.md).
+- **Inicio → Activar sonido** permite volver a oírlo durante esa visita. El aviso de ubicación y el botón para dejar de compartir siguen visibles.
+- Esta entrega incluye juntos los arreglos preparados tras la 3.4.3. No hace falta instalar ninguna versión intermedia.
+- En Android 9 a 13, al leer una cita en voz alta se podía cerrar la aplicación. Ahora se leen tanto las fechas como el resto del texto.
+- AbueloOS descarta los avisos de WhatsApp con títulos desmesurados que podían dejar el teléfono ocupado o confundirse con un número. Los mensajes siguen en WhatsApp.
+
+### PREGUNTAR vuelve a escuchar
+
+- **PREGUNTAR se rendía al momento en algunos móviles con Android 10 u 11** ([#20](https://github.com/htsecurity/movil-abuelos/issues/20)).
+  Si falta el paquete de voz en español, hay versiones de la aplicación de Google que lo dicen con un código que AbueloOS no
+  conocía, y no probaba por internet. Ahora prueba una vez por internet siempre que el primer intento acabe sin haber escuchado.
+  Lo mismo en la búsqueda por voz de INTERNET. No hace falta una cuenta de Google.
+- Ese segundo intento espera un momento a que el micrófono quede libre. En el emulador, sin la espera, a veces no oía nada.
+- Si no hay internet ni paquete de voz, dice «Ahora no puedo oírte» en vez de «No te he oído bien»: repetirlo más alto no servía.
+  La segunda vez seguida ofrece llamar a la primera persona de la lista o al 112.
+- Como antes, primero escucha sin internet. Si el móvil tiene el paquete de voz, el audio no sale de él por este cambio.
+
+### Llamar a quien ha dicho
+
+- **PREGUNTAR podía llamar a otra persona** ([#21](https://github.com/htsecurity/movil-abuelos/issues/21), gracias a
+  [@RBalles](https://github.com/RBalles), que encontró la causa). Con «Antonio» y «José Antonio» en la lista, «llama a José Antonio»
+  llamaba a Antonio. Ahora cuenta todas las palabras del nombre y, si queda alguna duda, enseña una tecla con cada nombre y espera.
+- «No llames a mi hija» no llama. Si en la misma frase dice «no» y nombra a otra persona, enseña la tecla en vez de llamar.
+- **Entiende muchas más maneras de pedir ayuda**, en español y en italiano, y enseña el 112 y a la familia. PREGUNTAR no llama solo al 112.
+- **Si no la entiende dos veces seguidas**, ofrece llamar a la primera persona de la lista o al 112. El 112 lleva cuenta atrás y **NO LLAMAR**.
+- **Medicinas de noche.** Una toma de las 23:30 contestada después de medianoche se apuntaba en el día siguiente, y esa noche ya no se
+  pedía. Ahora cada toma es del día de su hora.
+- **En un móvil lento ya no se pierden toques.** Cuenta lo que ha durado el dedo, no lo que tarda el móvil en enterarse.
+- **En Videollamadas un roce ya no llama, no contesta ni cuelga.** Sus teclas piden ahora la misma pulsación que las demás.
+- **«VOLVER A LA LLAMADA»** abre la llamada aunque la tenga otra aplicación, como WhatsApp o la del propio móvil al llamar al 112.
+  Si hay más de una aplicación de llamadas instalada, no puede saber cuál es: dice que toque el botón de la suya.
+- Al marcar durante una llamada, cada número suena entero.
+- **Móviles pequeños y letra grande.** Los nombres de la lista y los números de MARCAR ya no salen cortados, y los del teclado durante
+  una llamada se leen bien. Un nombre muy largo acaba en puntos suspensivos. **En algunos móviles pequeños la lista de LLAMAR pasa de
+  cuatro a tres personas por página**, así que alguien puede haber cambiado de sitio: miradlo con ella la primera vez.
+- **Mensajes con enlaces.** El enlace se quita entero de lo que se ve y de lo que se oye. Si alguien de la familia solo manda un
+  enlace, dice quién ha escrito: «Te ha mandado un enlace.»
+- La hora, el día y el tiempo son los del móvil: en Canarias decía los de la península. Con la protección completa, la 3.4.3 podía
+  dejar el móvil en la hora de la península: si sigue así después de actualizar, poned su zona una vez en Ajustes.
+- Un nombre con un espacio raro al principio, pegado de una web o de un chat, cerraba la pantalla de inicio. Ya no, y ningún
+  nombre, mensaje o titular puede cerrarla ni dejarla parada.
+- La orden de abrir una aplicación desde Familia responde «Ahora está atendiendo un aviso» también mientras tiene delante la tecla
+  del 112.
+- Contestar una llamada con un dedo apoyado en otra tecla cerraba la aplicación. Ya no.
+
 ## v3.4.3 · La ubicación, solo si se acepta
 
 - **La ubicación ya no se activa sola.** Con la protección completa, AbueloOS se daba el permiso de ubicación y encendía

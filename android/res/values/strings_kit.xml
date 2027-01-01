@@ -34,5 +34,7 @@
     <string name="kit_countdown_hint">Si no quieres, toca el botón rojo.</string>
     <string name="kit_countdown_cancel">NO LLAMAR</string>
     <string name="kit_countdown_spoken">Voy a llamar a %1$s. Si no quieres, toca el botón rojo.</string>
+    <string name="kit_countdown_112_lead">VOY A LLAMAR AL</string>
+    <string name="kit_countdown_112_spoken">Voy a llamar al 112. Si no quieres, toca el botón rojo.</string>
     <string name="kit_countdown_cancel_spoken">Vale, no llamo.</string>
 </resources>

@@ -358,6 +358,10 @@ public final class WebRulesSelfTest {
         eq("typed full address", WebRules.addressFor("https://www.marca.com/futbol"), "https://www.marca.com/futbol");
         eq("http typed upgraded", WebRules.addressFor("http://www.marca.com/futbol"), "https://www.marca.com/futbol");
         eq("abre el mundo", WebRules.addressFor("abre el mundo"), "https://www.elmundo.es/");
+        eq("wide gaps", WebRules.addressFor("abre  el   país   punto  com"), "https://elpais.com/");
+        long start = System.nanoTime();
+        eq("a long gap", WebRules.addressFor("a" + " ".repeat(60_000) + "b"), null);
+        eq("a long gap is read at once", (System.nanoTime() - start) / 1_000_000 < 2_000, true);
         eq("veinte minutos", WebRules.addressFor("veinte minutos"), "https://www.20minutos.es/");
         eq("wikipedia", WebRules.addressFor("Wikipedia"), "https://es.wikipedia.org/");
         eq("hacienda", WebRules.addressFor("hacienda"), "https://sede.agenciatributaria.gob.es/");

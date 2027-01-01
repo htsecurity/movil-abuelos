@@ -206,7 +206,7 @@ public final class VoiceSpeaker {
                 if (alarm) params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM);
                 speaking = true;
                 MAIN.postDelayed(timeout, Math.max(15000L, 5000L + 250L * text.length()));
-                if (tts.speak(humanizePhoneNumbersForSpeech(text), TextToSpeech.QUEUE_FLUSH, params, id)
+                if (tts.speak(PhoneFormat.humanized(text), TextToSpeech.QUEUE_FLUSH, params, id)
                         != TextToSpeech.SUCCESS) end(false);
             } catch (RuntimeException failed) { discardEngine(); end(false); }
         }
@@ -297,42 +297,6 @@ public final class VoiceSpeaker {
                 }
             });
         }
-    }
-
-    private static final String[] SPANISH_DIGITS = {
-            "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"
-    };
-
-    private static final java.util.regex.Pattern PHONE_IN_SPEECH = java.util.regex.Pattern.compile(
-            "(?<![0-9:])(?:\\+34[\\s-]*)?([0-9][0-9\\s-]{5,16}[0-9])(?![0-9:])");
-
-    /**
-     * Converts any 6..13 digit phone number (e.g. "600 000 001") into natural Spanish blocks of three
-     * ("seis cero cero, cero cero cero, cero cero uno") so TTS never says "seiscientos millones...".
-     */
-    public static String humanizePhoneNumbersForSpeech(String text) {
-        if (text == null || text.isEmpty()) return "";
-        java.util.regex.Matcher m = PHONE_IN_SPEECH.matcher(text);
-        StringBuffer out = new StringBuffer();
-        while (m.find()) {
-            String digits = (Language.italian() ? m.group() : m.group(1)).replaceAll("[^0-9]", "");
-            if (!Language.italian() && digits.length() == 11 && digits.startsWith("34")) {
-                digits = digits.substring(2);
-            }
-            if (digits.length() >= 6 && digits.length() <= 13) {
-                StringBuilder words = new StringBuilder();
-                for (int i = 0; i < digits.length(); i++) {
-                    int d = digits.charAt(i) - '0';
-                    words.append(Language.italian() ? ItalianTime.number(d) : SPANISH_DIGITS[d]);
-                    if (i < digits.length() - 1) {
-                        words.append(((i + 1) % 3 == 0) ? ", " : " ");
-                    }
-                }
-                m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(words.toString()));
-            }
-        }
-        m.appendTail(out);
-        return out.toString();
     }
 
     // --- Audio focus, speech that waits for the end of a call, and "speak, then" ----------------

@@ -3,11 +3,13 @@ package org.abueloos.os;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.regex.Pattern;
 
 /**
  * PREGUNTAR: what did the person ask for? Pure Java (no Android), so it is unit-tested on the
@@ -18,7 +20,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 final class AskIntents {
 
     enum Kind {
-        HELP, WHERE, CALL, CALL_WHO, TORCH_ON, TORCH_OFF, REPEAT, MEDS, MESSAGES, AGENDA, WEATHER, NEWS,
+        HELP, WHERE, CALL, CALL_WHO, CALL_OFF, TORCH_ON, TORCH_OFF, REPEAT, MEDS, MESSAGES, AGENDA, WEATHER, NEWS,
         SUMMARY, TIME_AND_DATE, TIME, DATE, BATTERY, RADIO, CAPABILITIES, THANKS, GREETING, UNKNOWN
     }
 
@@ -54,38 +56,72 @@ final class AskIntents {
         final int dayAhead;
         final int weekday;
         final int part;
+        /** CALL, CALL_WHO and HELP: everyone who fits what was said, in the family's order; with three or more to ask about, whoever she asked for goes first. Never null. */
+        final List<Integer> choices;
+        /** Those she has just said not to call, or who cannot answer: help offers somebody else, if there is anybody. */
+        final List<Integer> refused;
+        /** HELP: the first of choices may be the one who is hurt, so somebody else goes next to them. */
+        final boolean two;
 
         Match(Kind kind, int contactIndex, boolean tomorrow) {
             this(kind, contactIndex, tomorrow, tomorrow ? 1 : -1, 0, PART_NONE);
         }
 
         Match(Kind kind, int contactIndex, boolean tomorrow, int dayAhead, int weekday, int part) {
+            this(kind, contactIndex, tomorrow, dayAhead, weekday, part, Collections.emptyList(), Collections.emptyList(), false);
+        }
+
+        /** CALL, CALL_WHO, CALL_OFF or HELP about these people; contactIndex is theirs only when it is one. */
+        Match(Kind kind, List<Integer> choices) {
+            this(kind, choices, Collections.emptyList());
+        }
+
+        Match(Kind kind, List<Integer> choices, Collection<Integer> refused) {
+            this(kind, kind != Kind.CALL_WHO && choices.size() == 1 ? choices.get(0) : -1, false, -1, 0, PART_NONE,
+                    choices, refused, false);
+        }
+
+        /** Help, when it is not clear who is hurt. */
+        static Match helpWithTwo(List<Integer> choices, Collection<Integer> refused) {
+            return new Match(Kind.HELP, choices.size() == 1 ? choices.get(0) : -1, false, -1, 0, PART_NONE, choices, refused, true);
+        }
+
+        private Match(Kind kind, int contactIndex, boolean tomorrow, int dayAhead, int weekday, int part,
+                      List<Integer> choices, Collection<Integer> refused, boolean two) {
             this.kind = kind;
             this.contactIndex = contactIndex;
             this.tomorrow = tomorrow;
             this.dayAhead = dayAhead;
             this.weekday = weekday;
             this.part = part;
+            this.choices = Collections.unmodifiableList(new ArrayList<>(choices));
+            this.refused = Collections.unmodifiableList(new ArrayList<>(refused));
+            this.two = two;
         }
     }
+
+    /** «Sí», with its accent, in {@link #spoken}. */
+    static final String YES = "si1";
+    private static final Pattern ACCENTED_YES = Pattern.compile("(?iu)(?<!\\p{L})s[\u00ed\u00ec](?!\\p{L})");
+    /** What {@link #spoken} puts after «llamé», «marcó»: without the accent, the first one asks for a call. */
+    static final String PAST = "1";
+    private static final Pattern ACCENTED_PAST = Pattern.compile("(?iu)(?<!\\p{L})(?<past>(?:llam|marqu|marc|telefone|habl)[\u00e9\u00f3]|(?:chiam|telefon|parl)\u00f2)(?!\\p{L})");
+
+    private static final Pattern MARIA = Pattern.compile("\\bm\\.? ?[\u00aa\u00ba]\\.?"); // «Mª Carmen»
+    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
+    private static final Pattern NOT_WORDS = Pattern.compile("[^a-z0-9 ]+");
+    private static final Pattern PLEASE = Pattern.compile("\\bpor favor\\b");
+    private static final Pattern SPACES = Pattern.compile("\\s+");
 
     /** Words people add that never change the meaning ("oye", "por favor"...). */
     private static final Set<String> FILLERS = new CopyOnWriteArraySet<>(Arrays.asList(
             "oye", "oiga", "porfa", "porfavor", "eh", "ehh", "pues", "venga", "anda", "bueno", "mira"));
 
-    private static final String[] CALL_VERBS = {
-            "llama", "llamar", "llamame", "llamale", "llamala", "llamalo", "llamas", "llames", "llamarle",
-            "llamarla", "telefonea", "telefonear", "marca", "marcar", "habla con", "hablar con", "pon con",
-            "ponme con", "comunica con", "conecta con"};
-
-    private static final String[] HELP = {
-            "me he caido", "me caido", "me cai", "me he caio", "caido", "me encuentro mal", "me siento mal",
-            "estoy mal", "estoy malo", "estoy mala", "me duele*", "me ahogo", "no puedo respirar", "socorro",
-            "auxilio", "emergencia*", "ambulancia", "no puedo levantarme", "mareo",
-            "mareado", "mareada", "me mareo", "llama al 112", "112", "urgencias"};
-
     /** Asking for help in general: a named contact to call wins over it ("ayúdame a llamar a mi hija"). */
-    private static final String[] HELP_SOFT = {"ayuda", "ayudame", "necesito ayuda"};
+    private static final String[] HELP_SOFT = {"ayuda", "ayudame", "ayudeme", "ayudenme", "ayudadme", "ayudanos", "que me ayuden"};
+
+    /** «Ayúdame a llamar a mi hija» asks for a call, not for help. Not «ayuda, vuelve a llamar a mi hija», nor «ayuda, llame a mi hija para hablar»; and «ayúdame a hablar» is help. */
+    private static final Pattern HELP_TO_CALL = Pattern.compile("\\bayud\\w+ (?:usted |ustedes |tu )?(?:a (?:volver a )?|para )(?:llamar|marcar|hablar con)\\b");
 
     private static final String[] WHERE = {
             "donde estoy", "me he perdido", "estoy perdido", "estoy perdida", "no se donde estoy",
@@ -102,17 +138,33 @@ final class AskIntents {
 
     /** Lower case, accents and ñ folded ("año" -> "ano"), punctuation dropped, fillers removed. */
     static String normalize(String raw) {
-        if (raw == null) return "";
-        String s = Normalizer.normalize(raw.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .replaceAll("[^a-z0-9 ]+", " ")
-                .replaceAll("\\bpor favor\\b", " ")
-                .trim();
         List<String> kept = new ArrayList<>();
-        for (String w : s.split("\\s+")) {
-            if (!w.isEmpty() && !FILLERS.contains(w)) kept.add(w);
-        }
+        for (String w : words(raw)) if (!FILLERS.contains(w)) kept.add(w);
         return String.join(" ", kept);
+    }
+
+    /** The same, with every word: «Luis Bueno» is a whole name. */
+    static List<String> words(String raw) {
+        if (raw == null) return Collections.emptyList();
+        String s = Normalizer.normalize(raw.toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+        s = MARIA.matcher(s).replaceAll("maria ");
+        s = NOT_WORDS.matcher(MARKS.matcher(s).replaceAll("")).replaceAll(" ");
+        s = PLEASE.matcher(s).replaceAll(" ").trim();
+        return s.isEmpty() ? Collections.emptyList() : Arrays.asList(SPACES.split(s));
+    }
+
+    /**
+     * {@link #words} of what she says about a call: «sí» is courtesy there, «si» and the Italian «si chiama» are not; and
+     * «llamé» tells of a call, «llame» asks for one.
+     */
+    static List<String> spoken(String raw) {
+        if (raw == null) return Collections.emptyList();
+        String s = ACCENTED_YES.matcher(Normalizer.normalize(OutsideText.heard(raw), Normalizer.Form.NFC)).replaceAll(" " + YES + " ");
+        return words(ACCENTED_PAST.matcher(s).replaceAll("${past}" + PAST));
+    }
+
+    static boolean isFiller(String word) {
+        return FILLERS.contains(word);
     }
 
     static List<String> tokens(String normalized) {
@@ -146,17 +198,52 @@ final class AskIntents {
 
     // ---- Matching ----
 
-    static Match match(String utterance, List<Person> people) {
+    /**
+     * The first of several recognizer guesses that means something, else the first one. When it is only a question about a call
+     * or a «no» to it («me que llame a mi hija», «me que no llames a nadie»), a later one that is help («me caí, llame a mi hija») goes
+     * before it: help dials nobody.
+     */
+    static String bestGuess(List<String> guesses, List<Person> people) {
+        for (int i = 0; i < guesses.size(); i++) {
+            String g = guesses.get(i);
+            if (match(g, people).kind == Kind.UNKNOWN) continue;
+            Kind kind = match(g, guesses, people).kind;
+            if (kind != Kind.CALL_WHO && kind != Kind.CALL_OFF) return g;
+            return guesses.stream().skip(i + 1).filter(later -> match(later, people).kind == Kind.HELP).findFirst().orElse(g);
+        }
+        return guesses.isEmpty() ? "" : guesses.get(0);
+    }
+
+    /** What the best guess asks for. «Llama a mi hija» is only a question when another guess was «llamé a mi hija». */
+    static Match match(String best, List<String> guesses, List<Person> people) {
+        Match m = match(best, people);
+        boolean told = m.kind == Kind.CALL && guesses.stream().anyMatch(g -> AskWords.now().isToldIn(spoken(g), spoken(best)));
+        return told ? new Match(Kind.CALL_WHO, m.choices) : m;
+    }
+
+    static Match match(String raw, List<Person> people) {
+        String utterance = OutsideText.heard(raw);
         List<String> w = tokens(normalize(utterance));
         if (w.isEmpty()) return simple(Kind.UNKNOWN);
-        if (Language.italian()) return ItalianIntents.match(w, people);
-        if (hasAny(w, WHERE)) return simple(Kind.WHERE);
-        boolean callVerb = hasAny(w, CALL_VERBS);
-        int who = findPerson(w, people);
+        if (Language.italian()) return ItalianIntents.match(w, utterance, people);
+        AskPeople who = new AskPeople(people);
+        List<String> said = who.said(utterance);
         // Help shows two giant buttons (a named contact, or the first one, and 112); nothing is automatic.
-        if (hasAny(w, HELP)) return new Match(Kind.HELP, who, false);
-        if (callVerb) return who >= 0 ? new Match(Kind.CALL, who, false) : simple(Kind.CALL_WHO);
-        if (hasAny(w, HELP_SOFT)) return new Match(Kind.HELP, who, false);
+        if (AskDangers.said(w, said, who)) return AskCalls.help(said, who);
+        if (hasAny(w, WHERE)) return hasAny(w, HELP_SOFT) ? AskCalls.help(said, who) : AskCalls.lost(said, who);
+        if (AskCalls.asked(said, who)) {
+            boolean asksHelp = hasAny(w, HELP_SOFT) && !HELP_TO_CALL.matcher(String.join(" ", w)).find();
+            boolean worried = hasAny(w, WORRIES) || hasPhrase(w, "dolor");
+            Match call = AskCalls.answer(said, who, asksHelp, worried || AskSafetyRules.match(String.join(" ", w)) != null);
+            Match other = call.kind == Kind.CALL_WHO && AskCalls.isTold(said, who) ? rest(AskCalls.besides(w)) : call;
+            return other.kind == Kind.UNKNOWN ? call : other;
+        }
+        if (hasAny(w, HELP_SOFT)) return AskCalls.help(said, who);
+        return rest(w);
+    }
+
+    /** Everything that is not help nor a call. */
+    private static Match rest(List<String> w) {
         Kind torch = torchKind(w);
         if (torch != null) return simple(torch);
         if (isRepeat(w)) return simple(Kind.REPEAT);
@@ -165,7 +252,7 @@ final class AskIntents {
             return simple(Kind.MEDS);
         }
         if (hasAny(w, "mensaje*", "sms", "llamada perdida", "llamadas perdidas", "quien me ha llamado",
-                "me ha llamado", "aviso*", "whatsapp")) {
+                "me ha llamado", "aviso*", "whatsapp") || (hasAny(w, "quien llamo", "quien me llamo", "quien ha llamado") && !hasAny(w, "puerta", "timbre"))) {
             return simple(Kind.MESSAGES);
         }
         if (isWeather(w)) return new Match(Kind.WEATHER, -1, isTomorrow(w));
@@ -240,10 +327,10 @@ final class AskIntents {
 
     /**
      * Feeling ill, afraid or alone: never an agenda question, even with «¿qué tengo esta noche?» in it
-     * (PREGUNTAR's fallback answers instead). Not «solo» alone: «¿solo tengo el médico mañana?».
+     * (PREGUNTAR's fallback answers instead), and with a call, help. Not «solo» alone: «¿solo tengo el médico mañana?».
      */
     private static final String[] WORRIES = {
-            "fiebre", "miedo", "fatal", "estoy sola", "estoy solo", "estoy mal", "me encuentro mal",
+            "fiebre", "miedo", "estoy sola", "estoy solo", "estoy mal", "me encuentro mal",
             "me siento mal", "me siento sola", "me siento solo"};
 
     /**
@@ -257,7 +344,7 @@ final class AskIntents {
      */
     private static boolean isAgenda(List<String> w) {
         if (hasAny(w, "bateria", "carga", "cargar", "cargado", "pila", "fiesta", "festivo", "dolor", "duele*")
-                || hasAny(w, WORRIES)) {
+                || hasPhrase(w, "fatal") || hasAny(w, WORRIES)) {
             return false;
         }
         if (hasAny(w, "calendario", "cita", "citas", "apuntado", "apuntada", "apuntados", "apuntadas",
@@ -329,43 +416,6 @@ final class AskIntents {
     /** "mañana" as the day after, not "esta mañana" / "por la mañana" (see dayAhead). */
     private static boolean isTomorrow(List<String> w) {
         return dayAhead(w) == 1;
-    }
-
-    // ---- Who to call ----
-
-    /** Index of the contact the words name (by name or relation, forgiving small speech errors), or -1. */
-    static int findPerson(List<String> words, List<Person> people) {
-        int best = -1;
-        int bestScore = 0;
-        for (Person p : people) {
-            int score = Math.max(scoreWords(words, p.name), scoreWords(words, p.relation));
-            if (score > bestScore) {
-                bestScore = score;
-                best = p.index;
-            }
-        }
-        return best;
-    }
-
-    /** 2 = a word of the label heard exactly, 1 = heard with a small error, 0 = not heard. */
-    private static int scoreWords(List<String> words, String label) {
-        int score = 0;
-        for (String part : tokens(normalize(label))) {
-            if (part.length() < 3 || "con".equals(part) || "los".equals(part) || "las".equals(part)) continue;
-            String stem = singular(part);
-            for (String w : words) {
-                String ws = singular(w);
-                if (ws.equals(stem)) return 2;
-                if (stem.length() >= 4 && Math.abs(ws.length() - stem.length()) <= 1
-                        && distance(ws, stem) <= (stem.length() >= 7 ? 2 : 1)) score = 1;
-            }
-        }
-        return score;
-    }
-
-    /** "hijos" -> "hijo", "nietas" -> "nieta": the family often writes the relation in plural. */
-    private static String singular(String w) {
-        return w.length() > 4 && w.endsWith("s") ? w.substring(0, w.length() - 1) : w;
     }
 
     /** Levenshtein distance (short words only). */

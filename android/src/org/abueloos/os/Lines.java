@@ -93,11 +93,11 @@ final class Lines {
         TextView t=new Button(c,null,android.R.attr.borderlessButtonStyle);
         ((Button)t).setAllCaps(false);t.setText(label);t.setTextSize(21);t.setTextColor(Color.WHITE);
         t.setGravity(Gravity.CENTER);t.setPadding(dp(c,10),dp(c,8),dp(c,10),dp(c,8));t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setMinHeight(dp(c,62)); t.setFocusable(true);
+        t.setMinHeight(Ui.navKeyPx(c)); t.setFocusable(true);
         android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
         bg.setColor(color);bg.setCornerRadius(dp(c,18));
         t.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x66ffffff),bg,null));
-        t.setOnClickListener(v->tap.run());t.setOnFocusChangeListener((v,f)->bg.setStroke(dp(c,f?5:0),0xffffc947));
+        Ui.onRakuTap(t,tap);t.setOnFocusChangeListener((v,f)->bg.setStroke(dp(c,f?5:0),0xffffc947));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(c,9);t.setLayoutParams(lp);
         return t;
     }

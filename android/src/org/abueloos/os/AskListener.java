@@ -4,6 +4,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -39,6 +42,10 @@ final class AskListener {
 
     /** Older people pause mid-sentence: allow a longer silence before ending (hint; some engines ignore it). */
     private static final long END_SILENCE_MS = 2_000L;
+    /** An attempt that ends without words before this has not listened to her: a silence takes about 5 s. */
+    private static final long LISTENED_MS = 1_500L;
+    /** The Google app is still closing the microphone of the offline attempt: an online one at once may hear nothing. */
+    private static final long ONLINE_PAUSE_MS = 300L;
     private static final int ERROR_LANGUAGE_NOT_SUPPORTED = 12;
     private static final int ERROR_LANGUAGE_UNAVAILABLE = 13;
     /** lastError(): no speech recognition service on the phone. */
@@ -48,7 +55,11 @@ final class AskListener {
 
     private final Context context;
     private final Callback callback;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable goOnline = this::beginOnline;
     private SpeechRecognizer recognizer;
+    /** The attempt in course; what an older one still says does not count. */
+    private Turn turn;
     private boolean onDevice;
     private boolean triedDefault;
     /** EXTRA_PREFER_OFFLINE for this turn; dropped once when the offline Spanish pack is missing. */
@@ -116,7 +127,8 @@ final class AskListener {
                 return false;
             }
             onDevice = device;
-            recognizer.setRecognitionListener(new Turn());
+            turn = new Turn();
+            recognizer.setRecognitionListener(turn);
             recognizer.startListening(intent(preferOffline));
             listening = true;
             MicBusy.on(this);
@@ -129,6 +141,13 @@ final class AskListener {
             destroy();
             return !triedDefault && device && begin(false);
         }
+    }
+
+    /** The second and last attempt of a turn, after the pause. */
+    private void beginOnline() {
+        if (begin(false)) return;
+        destroy();
+        callback.onUnavailable();
     }
 
     private static Intent intent(boolean preferOffline) {
@@ -146,13 +165,17 @@ final class AskListener {
     /** Ends the turn now and keeps what was heard (the «YA TERMINÉ» button). */
     void finish() {
         if(local!=null)local.finish();
-        if (recognizer != null && listening) recognizer.stopListening();
+        if (recognizer == null || turn == null) return;
+        turn.hers = true;
+        recognizer.stopListening();
     }
 
     /** Stops without an answer and frees the recognizer. */
     void destroy() {
         if(local!=null){local.cancel();local=null;}
         listening = false;
+        turn = null;
+        handler.removeCallbacks(goOnline);
         MicBusy.off(this);
         if (recognizer == null) return;
         try {
@@ -172,22 +195,32 @@ final class AskListener {
     }
 
     private final class Turn implements RecognitionListener {
-        @Override public void onReadyForSpeech(Bundle params) {if(listening)callback.ready();}
-        @Override public void onBeginningOfSpeech() {}
+        /** When the microphone opened; 0 = not yet. */
+        private long readyAt;
+        /** She has spoken, or has ended the turn herself. */
+        private boolean hers;
+
+        /** False when it ends by itself before she has had time to say anything. */
+        private boolean listened() {
+            return hers || readyAt != 0 && SystemClock.elapsedRealtime() - readyAt >= LISTENED_MS;
+        }
+
+        @Override public void onReadyForSpeech(Bundle params) {readyAt=SystemClock.elapsedRealtime();if(turn==this)callback.ready();}
+        @Override public void onBeginningOfSpeech() {hers = true;}
         @Override public void onRmsChanged(float rmsdB) {}
         @Override public void onBufferReceived(byte[] buffer) {}
-        @Override public void onEndOfSpeech() {if(listening)callback.processing();}
+        @Override public void onEndOfSpeech() {if(turn==this)callback.processing();}
         @Override public void onEvent(int eventType, Bundle params) {}
 
         @Override
         public void onPartialResults(Bundle partial) {
             List<String> t = texts(partial);
-            if (!t.isEmpty() && listening) callback.onPartial(t.get(0));
+            if (!t.isEmpty() && turn == this) callback.onPartial(t.get(0));
         }
 
         @Override
         public void onResults(Bundle results) {
-            if (!listening) return;
+            if (turn != this) return;
             List<String> t = texts(results);
             destroy();
             if (t.isEmpty()) callback.onNotHeard();
@@ -196,14 +229,19 @@ final class AskListener {
 
         @Override
         public void onError(int error) {
-            if (!listening) return;
+            if (turn != this) return;
             Log.i(AskWeb.TAG, "recognizer error " + error + (onDevice ? " (on-device)" : ""));
             boolean silence = error == SpeechRecognizer.ERROR_NO_MATCH
                     || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
+            boolean network = error == SpeechRecognizer.ERROR_NETWORK
+                    || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT;
+            // Until Android 12 each version of the Google app says with a code of its own (4, 5, 12, 13) that the
+            // offline pack is missing, always before listening. The on-device recognizer's codes can be trusted.
+            boolean atOnce = !onDevice && !listened();
             lastError = error;
             if (error == ERROR_LANGUAGE_NOT_SUPPORTED || error == ERROR_LANGUAGE_UNAVAILABLE) languageMissing = true;
             destroy();
-            if (silence) {
+            if (silence && !atOnce) {
                 callback.onNotHeard();
             } else if (onDevice && !triedDefault && (error == ERROR_LANGUAGE_NOT_SUPPORTED
                     || error == ERROR_LANGUAGE_UNAVAILABLE || error == SpeechRecognizer.ERROR_CLIENT
@@ -216,12 +254,14 @@ final class AskListener {
                     callback.onUnavailable();
                 }
             } else if (!onDevice && preferOffline && (error == ERROR_LANGUAGE_NOT_SUPPORTED
-                    || error == ERROR_LANGUAGE_UNAVAILABLE)) {
+                    || error == ERROR_LANGUAGE_UNAVAILABLE || atOnce && (silence || network
+                    || error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_SERVER))) {
                 // No offline Spanish pack: the phone's own online recognizer may still understand her.
                 preferOffline = false;
-                if (!begin(false)) callback.onUnavailable();
-            } else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
-                    || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                listening = true; // her turn goes on during the pause
+                MicBusy.on(AskListener.this);
+                handler.postDelayed(goOnline, ONLINE_PAUSE_MS);
+            } else if (network && !atOnce || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
                 callback.onNotHeard();
             } else {
                 callback.onUnavailable();

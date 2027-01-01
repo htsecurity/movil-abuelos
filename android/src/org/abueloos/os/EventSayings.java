@@ -214,7 +214,8 @@ final class EventSayings {
     }
 
     private static String dateWords(java.util.regex.Matcher m, int year, int month, int day) {
-        StringBuilder out = new StringBuilder();
+        // The Matcher overloads that take StringBuilder require Android 14 (API 34).
+        StringBuffer out = new StringBuffer();
         while (m.find()) {
             String words;
             try {

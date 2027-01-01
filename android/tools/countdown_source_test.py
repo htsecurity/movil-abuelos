@@ -35,8 +35,8 @@ TOUCHED = {
     "TelecomHelper.java", "TitleBar.java", "Ui.java", "VideoActivity.java", "WebOwnTask.java", "AskScreen.java",
 }
 TOUCHED_METHODS = {
-    ("HomeActivity.java", "launchTile"), ("HomeActivity.java", "openCall"), ("HomeActivity.java", "openNotice"),
-    ("HomeActivity.java", "openAsk"),
+    ("HomeActivity.java", "launchTile"), ("HomeActivity.java", "openNotice"),
+    ("HomeActivity.java", "openAsk"), ("AskActivity.java", "offerChoices"),
     ("SystemEventReceiver.java", "backHome"), ("RemoteConfigReceiver.java", "askText"),
 }
 
@@ -88,10 +88,13 @@ for path in sorted(SRC.glob("*.java")):
         errors.append(f"{path.name} opens a screen outside the methods this test can read")
 
 refusals = (bodies("RemoteApps.java", "busy") or [""])[0]
-for asked in ("isInCall(", "callStarting(", "ReminderActivity.isOnScreen(", "EventVoice.isTelling(",
+for asked in ("isInCall(", "callStarting(", "StatusCenter.helpKeysUp(", "ReminderActivity.isOnScreen(", "EventVoice.isTelling(",
               "NoticeActivity.isTellingEvent("):
     if asked not in refusals:
         errors.append(f"RemoteApps.busy does not ask {asked[:-1]}")
+# A video ring of the family may be the help: it does not wait for the key of 112.
+if "helpKeysUp" in code("CallBell.java"):
+    errors.append("a video call of the family waits for the key of 112")
 if "Ahora está atendiendo un aviso. Prueba en un minuto." not in code("ItalianReceipt.java"):
     errors.append("the new answer to an order has no Italian text for her phone")
 
@@ -125,33 +128,42 @@ DOES = {
     ("AbueloInCallService.java", "onCallRemoved"): ["super.onCallRemoved(call); StatusCenter.callArrived();"],
     ("TelecomHelper.java", "placeDirectCall"): ["StatusCenter.callPlaced();", "tm.placeCall("],
     ("SystemEventReceiver.java", "onReceive"): [
-        "if (StatusCenter.callOnItsWay(context)) { ReminderScheduler.deferForCall(context, r, true); return; }",
+        "if (StatusCenter.callOnItsWay(context) || StatusCenter.helpKeysUp()) {"
+        " ReminderScheduler.deferForCall(context, r, true, day); return; }",
         "context.startActivity(ui);"],
     ("ReminderActivity.java", "present"): [
         "if (StatusCenter.callOnItsWay(this)) {"
-        " if (!isDemo(found)) ReminderScheduler.deferForCall(this, found, loud);"
+        " if (!isDemo(found)) ReminderScheduler.deferForCall(this, found, loud, day);"
         " if (item == null || item.id.equals(found.id)) finishQuietly(); return; }", "build();"],
     ("ReminderScheduler.java", "deferForCall"): [
         "{ if (alarmRound) { SharedPreferences p = prefs(c); if (p.getLong(keyRepeatAt(r.id), 0L) > 0L) {"
         " int done = p.getInt(keyRepeats(r.id), 0);"
         " SharedPreferences.Editor e = p.edit().remove(keyRepeatAt(r.id));"
         " if (done > 0) e.putInt(keyRepeats(r.id), done - 1); e.apply(); }"
-        " long backup = System.currentTimeMillis() + CALL_BACKUP_MS;"
-        " AbueloStore.setSnoozedUntil(c, r.id, backup); scheduleAtMillis(c, r.id, backup); }"
-        " waitForCallEnd(c, r.id, alarmRound); }"],
+        " askAgainAt(c, r.id, System.currentTimeMillis() + CALL_BACKUP_MS, day); }"
+        " waitForCallEnd(c, r.id, alarmRound, day); }"],
+    ("ReminderScheduler.java", "askAgainAt"): [
+        "AbueloStore.setSnoozedUntil(c, reminderId, at); scheduleAtMillis(c, reminderId, at); }"],
     ("ReminderScheduler.java", "waitForCallEnd"): [
         "{ Context app = c.getApplicationContext(); synchronized (WAITING_FOR_CALL) {",
         "WAITING_FOR_CALL.put(reminderId, alarmRound || Boolean.TRUE.equals(before)); startCallPoll(app, CALL_POLL_MS);"],
     ("ReminderScheduler.java", "checkCallEnded"): [
         "{ if (StatusCenter.isInCall(app)) {", "MAIN.postDelayed(() -> checkCallEnded(app), CALL_POLL_MS); return; }",
-        "if (StatusCenter.callScreenBusy(app) || VoiceSpeaker.hasWaitingAmbient()) {"
+        "if (StatusCenter.callScreenBusy(app) || VoiceSpeaker.hasWaitingAmbient() || StatusCenter.helpKeysUp()) {"
         " MAIN.postDelayed(() -> checkCallEnded(app), CALL_SCREEN_POLL_MS); return; } showAfterCall(app); }"],
+    # The key of 112 in PREGUNTAR: a medicine waits for it, two minutes at most. What it does is in night_doses_selftest.sh.
+    ("StatusCenter.java", "helpKeysShown"): [
+        "HELP_KEYS.countdownStarted(screen, SystemClock.elapsedRealtime(), CountdownRules.HELP_KEYS_MS);"],
+    ("StatusCenter.java", "helpKeysGone"): ["HELP_KEYS.countdownEnded(screen);"],
+    ("StatusCenter.java", "helpKeysUp"): ["{ return HELP_KEYS.on(SystemClock.elapsedRealtime()); }"],
+    ("ReminderScheduler.java", "onScreenOn"): [
+        "if (StatusCenter.callOnItsWay(app) || StatusCenter.helpKeysUp() || StatusCenter.isFamilyMaintenance(app)) return;"],
     ("ReminderActivity.java", "onStart"): ["onScreen++;"],
     ("ReminderActivity.java", "onStop"): ["onScreen = Math.max(0, onScreen - 1);"],
     ("ReminderActivity.java", "isOnScreen"): ["return onScreen > 0;"],
     ("RemoteApps.java", "busy"): [
         "{ if (isInCall(c)) { return RemoteOrder.Outcome.failed(",
-        "if (StatusCenter.callStarting() || ReminderActivity.isOnScreen()", "{ return RemoteOrder.Outcome.failed(",
+        "if (StatusCenter.callStarting() || StatusCenter.helpKeysUp() || ReminderActivity.isOnScreen()", "{ return RemoteOrder.Outcome.failed(",
         "return null;"],
     ("CallBell.java", "handle"): [
         'if(!kind.equals("invite")||busy()||StatusCenter.callStarting()||!ring.isEmpty())return;', "startActivity(open)"],
@@ -184,11 +196,12 @@ DOES = {
         "StatusCenter.NOT_CALLED.next(notCalledIsUp(), StatusCenter.callOnItsWay(this),"
         " ReminderActivity.isOnScreen(), now);",
         "if (next == CountdownRules.Do.HIDE) notCalledSheet.dismiss();", "if (next == CountdownRules.Do.SHOW) {",
-        "ask = from == CountdownRules.From.ASK;", "notCalledSheet = Sheet.error(this,", "ask ? R.string.ask_not_called : R.string.home_urgent_not_called",
+        "ask = from != CountdownRules.From.URGENT;", "notCalledSheet = Sheet.error(this,", "ask ? R.string.ask_not_called : R.string.home_urgent_not_called",
         "ask ? R.string.tile_ask : R.string.btn_sos",
-        "StatusCenter.NOT_CALLED.answered(); if (ask) openAsk(); else startUrgent();",
+        "StatusCenter.NOT_CALLED.answered(); if (ask) openAsk(from == CountdownRules.From.ASK_112); else startUrgent();",
         "if (from != null) handler.postDelayed(watchNotCalled, CountdownRules.NOT_CALLED_WATCH_MS);", "return notCalledIsUp();"],
-    ("HomeActivity.java", "openAsk"): ["startActivity(new Intent(this, AskActivity.class));"],
+    ("HomeActivity.java", "openAsk"): [
+        "startActivity(new Intent(this, AskActivity.class).putExtra(AskActivity.EXTRA_OFFER_112, offer112));"],
     ("Ui.java", "goHome"): ["if (((HomeActivity) activity).closeSheet()) return;"],
     ("Sheet.java", "countdown"): [
         "new Countdown(a, s, digit, seconds, onGo, onCancel, onCut);",
@@ -196,9 +209,13 @@ DOES = {
         "s.backAction = count::cancelByHer;", "count.start(warning);"],
     ("AskActivity.java", "onCreate"): [
         "notCalled = savedInstanceState != null && savedInstanceState.getBoolean(STATE_NOT_CALLED);",
-        "screen.showMessage(notCalled ? getString(R.string.ask_not_called) : greeting());"],
-    ("AskActivity.java", "onSaveInstanceState"): ["out.putBoolean(STATE_NOT_CALLED, notCalled);"],
-    ("AskActivity.java", "ask"): ["notCalled = false; StatusCenter.NOT_CALLED.answered();"],
+        "offers112 = savedInstanceState != null ? savedInstanceState.getBoolean(STATE_OFFERS_112)"
+        " : getIntent().getBooleanExtra(EXTRA_OFFER_112, false);",
+        "screen.showMessage(notCalled ? getString(R.string.ask_not_called) : greeting());",
+        "if (offers112) offerSomebodyAnd112(getString(R.string.ask_112_not_called)); screen.read();"],
+    ("AskActivity.java", "onSaveInstanceState"): [
+        "out.putBoolean(STATE_NOT_CALLED, notCalled);", "out.putBoolean(STATE_OFFERS_112, offers112);"],
+    ("AskActivity.java", "ask"): ["notCalled = false; offers112 = false; StatusCenter.NOT_CALLED.answered();"],
     ("AskActivity.java", "startCountdown"): [
         "() -> { if (StatusCenter.isInCall(this)) return;", "TelecomHelper.placeDirectCall(this, who.phone);",
         "}, () -> tellNotCalled(people));"],
@@ -207,6 +224,16 @@ DOES = {
         "StatusCenter.NOT_CALLED.write(CountdownRules.From.ASK, SystemClock.elapsedRealtime());",
         "lastReply = getString(R.string.ask_not_called);", "screen.showAnswer(lastReply, null, false);",
         "offerCalls(people, false);", "VoiceSpeaker.speak(this, lastReply);"],
+    # The 112 of the screen after two misses. The 112 of the help screen calls at once: it has no count to cut.
+    ("AskActivity.java", "countDownTo112"): [
+        "offers112 = false; Sheet.countdownTo112(this,", "if (StatusCenter.isInCall(this)) return;",
+        'TelecomHelper.placeDirectCall(this, "112");', "}, this::tell112NotCalled);"],
+    ("AskActivity.java", "tell112NotCalled"): [
+        "notCalled = true; offers112 = true;",
+        "StatusCenter.NOT_CALLED.write(CountdownRules.From.ASK_112, SystemClock.elapsedRealtime());",
+        "offerSomebodyAnd112(getString(R.string.ask_112_not_called));", "VoiceSpeaker.speak(this, lastReply);"],
+    ("AskScreen.java", "emergencyKey"): ['TelecomHelper.placeDirectCall(a, "112")'],
+    ("Sheet.java", "countdownTo112"): ["seconds, onGo, null, onCut);"],
 }
 COUNTDOWN_DOES = {
     "start": ["StatusCenter.countdownStarted(this, rules.markMs(Ui.COUNTDOWN_SPEECH_MAX_MS, Ui.COUNTDOWN_STEP_MS));",
@@ -253,6 +280,10 @@ for method, pieces in COUNTDOWN_DOES.items():
     check(f"Sheet.Countdown.{method}", inner("Sheet.java", "class Countdown", method), pieces)
 check("Sheet.countdown without a title", (bodies("Sheet.java", "countdown") or [""])[0],
       ["{ return countdown(a, a.getString(R.string.tile_phone), name, avatar, seconds, onGo, onCancel, onCut); }"])
+# Between the first and the one that counts there is only the one with a title, for URGENCIA.
+check("Sheet.countdown with a title", "".join(bodies("Sheet.java", "countdown")[1:-1]),
+      ["{ return countdown(a, screenTitle, a.getString(R.string.kit_countdown_lead), name, avatar,"
+       " a.getString(R.string.kit_countdown_spoken, name), seconds, onGo, onCancel, onCut); }"])
 check("Sheet.Countdown", code("Sheet.java").partition("class Countdown")[2],
       ["this.onGo = onGo; this.onCancel = onCancel; this.onCut = onCut;"])
 answers = sorted((p.name, n) for p in SRC.glob("*.java") for n, b in methods(code(p.name)) if "NOT_CALLED.answered()" in b)
@@ -277,7 +308,7 @@ if missing:
     errors.append(f"Home is recreated, and URGENCIA lost, when {sorted(missing)} change")
 for folder in ("values", "values-it"):
     texts = "".join(p.read_text(encoding="utf-8") for p in (ANDROID / "res" / folder).glob("strings*.xml"))
-    for key in ("home_urgent_not_called", "ask_not_called"):
+    for key in ("home_urgent_not_called", "ask_not_called", "ask_112_not_called"):
         if f'name="{key}"' not in texts:
             errors.append(f"res/{folder} has no {key}")
 if errors:

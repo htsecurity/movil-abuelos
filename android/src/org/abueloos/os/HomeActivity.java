@@ -63,6 +63,7 @@ public class HomeActivity extends Activity {
     private static final int PAGE_SIDE_COMPACT_DP = 12;
     /** Slot card: 12 dp padding each side, icon 40 + 10, chevron 28 + 8, count margin 8. */
     private static final int SLOT_PAD_DP = 12;
+    private static final int SLOT_VERT_DP = 8;
     private static final int SLOT_ICON_DP = 40;
     private static final int SLOT_ICON_GAP_DP = 10;
     private static final int SLOT_CHEVRON_DP = 28;
@@ -70,6 +71,8 @@ public class HomeActivity extends Activity {
     private static final int SLOT_COUNT_GAP_DP = 8;
     private static final float SLOT_LINE_SP = 22f;
     private static final float SLOT_NAME_SP = 30f;
+    /** Down to here before a name is broken inside a word, like the names on the faces. */
+    private static final float SLOT_NAME_FLOOR_SP = 16f;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable openFamily = this::openFamily;
@@ -305,12 +308,12 @@ public class HomeActivity extends Activity {
         grid.setOrientation(LinearLayout.VERTICAL);
         if (page == PAGE_FIRST) {
             header = new Header(this, this::onFamilyHoldStart, () -> handler.removeCallbacks(openFamily),
-                    this::askStopSharing);
+                    this::askStopSharing, this::askRingHere);
             col.addView(header.view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     Header.heightPx(this)));
             slotBox = new FrameLayout(this);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    Ui.dp(this, SLOT_DP, featured&&Ui.usableSizeDp(this)[1]<620?102:SLOT_COMPACT_DP));
+                    Ui.dp(this, slotDp()));
             slp.topMargin = gap;
             col.addView(slotBox, slp);
             col.addView(grid, weighted(gap));
@@ -323,7 +326,7 @@ public class HomeActivity extends Activity {
             col.addView(grid, weighted(gap));
             fillGrid(grid, pages.get(page), tiles, false);
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    Ui.dp(this, 80, 72));
+                    Ui.navKeyPx(this));
             hlp.topMargin = gap;
             col.addView(Ui.buildHomeButton(this), hlp);
         }
@@ -419,6 +422,7 @@ public class HomeActivity extends Activity {
         }
         k.append(RadioActivity.isOn() ? "radio-on" : "radio-off");
         k.append(LocationConsent.allowed(this)).append(LocationConsent.reachesFamily(this));
+        k.append(ChurchQuiet.active(this));
         return k.toString();
     }
 
@@ -511,7 +515,7 @@ public class HomeActivity extends Activity {
         switch (state) {
             case CALL: {
                 String[] lines = callLines();
-                return lines[0] + "|" + lines[1];
+                return lines[0] + "|" + lines[1] + (TelecomHelper.wayBack(this) == CallReturn.Way.SAY ? "|flat" : "");
             }
             case NOTICE: {
                 if (pending.isEmpty()) return "";
@@ -567,15 +571,15 @@ public class HomeActivity extends Activity {
     }
 
     /**
-     * A call of ours is a key back to the call screen. A call in another app (WhatsApp: the
-     * system counts it, but it never reaches AbueloInCallService) has no screen of ours to open,
-     * so it is flat information that speaks when touched, never a key that does nothing.
+     * A key back to whoever shows the call: our screen, the phone's own app (112) or WhatsApp. When
+     * nobody can tell which app has it, it is flat information that speaks when touched, never a key
+     * that does nothing.
      */
     private View callCard() {
         String[] lines = callLines();
-        boolean ours = !callIsInOtherApp();
+        boolean wayBack = TelecomHelper.wayBack(this) != CallReturn.Way.SAY;
         return slotCard(R.color.action_go, R.color.action_go_lip, R.drawable.ic_call, R.color.on_action,
-                lines[0], Ui.WEIGHT_BOLD, R.color.on_action, lines[1], R.color.on_action, null, this::openCall, ours);
+                lines[0], Ui.WEIGHT_BOLD, R.color.on_action, lines[1], R.color.on_action, true, null, () -> TelecomHelper.backToCall(this), wayBack);
     }
 
     private View noticeCard(List<NoticeCenter.NoticeItem> pending) {
@@ -605,22 +609,23 @@ public class HomeActivity extends Activity {
         if (who.isEmpty()) who = getString(R.string.home_hidden_number);
         String count = pending.size() > 1 ? getString(R.string.kit_count_of, 1, pending.size()) : null;
         return slotCard(R.color.attention_bg, R.color.attention_edge, icon, R.color.attention_ink,
-                kind, Ui.WEIGHT_HEAVY, R.color.attention_ink, who, R.color.ink, count, this::openNotice, true);
+                kind, Ui.WEIGHT_HEAVY, R.color.attention_ink, who, R.color.ink, !top.isEvent(), count, this::openNotice, true);
     }
 
     /**
      * A slot key: icon (40 dp), two lines (22 sp over 30 sp, autosize 22, with an optional
      * «1 DE 3» on line 2) and a chevron (28 dp). The face, edge and lip colours come from one pair.
+     * A name on line 2 is broken as on the faces; the title of an appointment keeps the autosize.
      * With asKey false it is flat information (no lip, no chevron) whose touch only speaks.
      */
     private View slotCard(int faceRes, int edgeRes, int iconRes, int iconColorRes, String line1, int line1Weight,
-                          int line1ColorRes, String line2, int line2ColorRes, String count, Runnable onTap,
-                          boolean asKey) {
+                          int line1ColorRes, String line2, int line2ColorRes, boolean line2IsName, String count,
+                          Runnable onTap, boolean asKey) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         int side = Ui.dp(this, SLOT_PAD_DP);
-        int vert = Ui.dp(this, 8);
+        int vert = Ui.dp(this, SLOT_VERT_DP);
         card.setPadding(side, vert, side, vert + (asKey ? Ui.dp(this, Ui.LIP_DP) : 0));
 
         ImageView icon = new ImageView(this);
@@ -639,6 +644,8 @@ public class HomeActivity extends Activity {
         second.setOrientation(LinearLayout.HORIZONTAL);
         second.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = fixedText(line2, SLOT_NAME_SP, Ui.WEIGHT_HEAVY, line2ColorRes);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         shrinkTo(name, SLOT_LINE_SP, SLOT_NAME_SP);
         second.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView countView = count == null ? null : fixedText(count, SLOT_LINE_SP, Ui.WEIGHT_BOLD, line2ColorRes);
@@ -651,6 +658,7 @@ public class HomeActivity extends Activity {
             nlp.setMarginStart(Ui.dp(this, SLOT_COUNT_GAP_DP));
             second.addView(countView, nlp);
         }
+        if (line2IsName) fitName(name, line2, columnPx(asKey) - (showCount ? countPx(countView) : 0));
         texts.addView(second, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -670,12 +678,57 @@ public class HomeActivity extends Activity {
     private boolean nameFitsBesideCount(TextView name, String line2, TextView countView, boolean asKey) {
         android.text.TextPaint p = new android.text.TextPaint(name.getPaint());
         p.setTextSize(Ui.textPx(this, SLOT_LINE_SP, false));
-        float need = p.measureText(line2) + Ui.dp(this, SLOT_COUNT_GAP_DP) + countView.getPaint().measureText(countView.getText().toString());
+        return p.measureText(line2) + countPx(countView) <= columnPx(asKey);
+    }
+
+    /** «1 DE 3» and the gap before it. */
+    private float countPx(TextView countView) {
+        return Ui.dp(this, SLOT_COUNT_GAP_DP) + countView.getPaint().measureText(countView.getText().toString());
+    }
+
+    /** The card's text column. */
+    private int columnPx(boolean asKey) {
         boolean compact = Ui.isCompact(this);
-        int columnDp = Ui.usableSizeDp(this)[0] - 2 * (compact ? PAGE_SIDE_COMPACT_DP : PAGE_SIDE_DP)
+        return Ui.dp(this, Ui.usableSizeDp(this)[0] - 2 * (compact ? PAGE_SIDE_COMPACT_DP : PAGE_SIDE_DP)
                 - 2 * SLOT_PAD_DP - SLOT_ICON_DP - SLOT_ICON_GAP_DP
-                - (asKey ? SLOT_CHEVRON_DP + SLOT_CHEVRON_GAP_DP : 0);
-        return need <= Ui.dp(this, columnDp);
+                - (asKey ? SLOT_CHEVRON_DP + SLOT_CHEVRON_GAP_DP : 0));
+    }
+
+    private int slotDp() {
+        if (!Ui.isCompact(this)) return SLOT_DP;
+        return featured && Ui.usableSizeDp(this)[1] < 620 ? 102 : SLOT_COMPACT_DP;
+    }
+
+    /** The name in the room that line 1 leaves on the card (ScreenRules.cardName). */
+    private void fitName(TextView name, String who, float widthPx) {
+        float heightDp = slotDp() - 2 * SLOT_VERT_DP - Ui.LIP_DP - SLOT_LINE_SP * ScreenRules.LINE - 1;
+        android.text.TextPaint p = new android.text.TextPaint(name.getPaint());
+        try {
+            ScreenRules.Name fit = ScreenRules.cardName(who, widthPx, Ui.dp(this, heightDp), Ui.textPx(this, SLOT_NAME_SP, false),
+                    Ui.textPx(this, SLOT_LINE_SP, false), Ui.textPx(this, SLOT_NAME_FLOOR_SP, false), (text, px) -> {
+                        p.setTextSize(px);
+                        return p.measureText(text);
+                    });
+            name.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
+            name.setText(fit.text);
+            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, fit.px);
+            name.setMaxLines(fit.lines);
+        } catch (RuntimeException e) {
+            drawPlain(name, who, Ui.textPx(this, SLOT_LINE_SP, false), e);
+        }
+    }
+
+    /**
+     * A stranger chooses the name his message brings, and Home must open with any: what nobody foresaw is drawn
+     * plain, with an ellipsis. A net, not a way to fit names (StrangerTextSelfTest looks for what throws).
+     */
+    private static void drawPlain(TextView view, String name, float px, RuntimeException e) {
+        Log.w(TAG, "a name was not fitted: " + e.getClass().getName()); // never her data
+        view.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
+        view.setText(name);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
+        view.setMaxLines(2);
+        view.setEllipsize(android.text.TextUtils.TruncateAt.END);
     }
 
     /** «TU FAMILIA ESTÁ CON» / «EL MÓVIL» / «TOCA AQUÍ AL ACABAR»; the tap ends maintenance. */
@@ -754,8 +807,8 @@ public class HomeActivity extends Activity {
         LinearLayout inner = new LinearLayout(this);
         inner.setOrientation(LinearLayout.VERTICAL);
         inner.setGravity(Gravity.CENTER);
-        int side = Ui.dp(this, 6);
-        inner.setPadding(side, Ui.dp(this, 8, 6), side, Ui.dp(this, Ui.LIP_DP) + Ui.dp(this, 10, 6));
+        int side = Ui.dp(this, 4);
+        inner.setPadding(side, Ui.dp(this, 4), side, Ui.dp(this, Ui.LIP_DP + 4));
 
         FrameLayout photo = new FrameLayout(this);
         ImageView avatar = new ImageView(this);
@@ -768,10 +821,34 @@ public class HomeActivity extends Activity {
 
         TextView label = fixedText(name, compact ? 22f : 24f, Ui.WEIGHT_HEAVY, R.color.ink);
         label.setGravity(Gravity.CENTER);
+        label.setMaxLines(2);
+        label.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        shrinkTo(label, 20f, compact ? 22f : 24f);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+        // Autosize alone can fit two lines by breaking a first name in the middle.
+        int maxPx = Ui.dp(this, compact ? 22 : 24);
+        android.text.TextPaint paint = new android.text.TextPaint(label.getPaint());
+        float widest = 0;
+        for (String word : name.split(" ")) widest = Math.max(widest, paint.measureText(word));
+        float wordWidth = Math.max(1f, widest);
+        label.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l == or - ol) return;
+            int floor = Math.round(Ui.textPx(this, 16f, false));
+            int cap = Math.min(maxPx, (int) (maxPx * (r - l - 2) / wordWidth));
+            // A single word that cannot fit at 16 sp takes both lines, with a hyphen.
+            try {
+                if (cap < floor) cap = hyphenate(label, name, r - l - 2, floor, maxPx);
+            } catch (RuntimeException e) {
+                drawPlain(label, name, floor, e);
+                return;
+            }
+            if (cap > floor) {
+                label.setAutoSizeTextTypeUniformWithConfiguration(floor, cap, 1, TypedValue.COMPLEX_UNIT_PX);
+            } else {
+                label.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
+                label.setTextSize(TypedValue.COMPLEX_UNIT_PX, floor);
+            }
+        });
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         tlp.topMargin = Ui.dp(this, 4);
         inner.addView(label, tlp);
         key.addView(inner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -792,6 +869,19 @@ public class HomeActivity extends Activity {
         Ui.setDescription(key, getString(R.string.home_face_call, name));
         bindKey(key, R.color.surface, R.color.ink, R.color.ink, () -> callFace(c));
         return key;
+    }
+
+    /** Splits the longest word («Bienaven- / turada») and returns the largest size at which its parts fit. */
+    private static int hyphenate(TextView label, String name, int width, int floor, int maxPx) {
+        String longest = ScreenRules.longestWord(name);
+        String halves = ScreenRules.hyphenated(longest);
+        if (halves.equals(longest)) return maxPx;
+        android.text.TextPaint paint = new android.text.TextPaint(label.getPaint());
+        paint.setTextSize(maxPx);
+        float widest = 0;
+        for (String half : halves.split("\n")) widest = Math.max(widest, paint.measureText(half));
+        label.setText(ScreenRules.hyphenated(name));
+        return Math.max(floor, Math.min(maxPx, (int) (maxPx * width / widest)));
     }
 
     private View handsetBadge(int sizeDp, int iconDp) {
@@ -823,7 +913,7 @@ public class HomeActivity extends Activity {
         if (!takeLaunchSlot()) return;
         // The slot shows the call during a call, but a tap may race the swap: never a second call.
         if (StatusCenter.isInCall(this)) {
-            openCall();
+            TelecomHelper.backToCall(this);
             return;
         }
         TelecomHelper.placeDirectCall(this, c.phone);
@@ -920,7 +1010,7 @@ public class HomeActivity extends Activity {
                 return;
             }
             VoiceSpeaker.speak(this, getString(R.string.home_urgent_in_call));
-            openCall();
+            TelecomHelper.backToCall(this);
             return;
         }
         AbueloStore.ContactItem who = AbueloStore.urgentContact(this);
@@ -967,12 +1057,12 @@ public class HomeActivity extends Activity {
         if (next == CountdownRules.Do.HIDE) notCalledSheet.dismiss();
         if (next == CountdownRules.Do.SHOW) {
             // The sheet covers her tiles, so the key it speaks of is on the sheet itself.
-            boolean ask = from == CountdownRules.From.ASK;
+            boolean ask = from != CountdownRules.From.URGENT;
             notCalledSheet = Sheet.error(this, R.drawable.ic_warning, null,
                     getString(ask ? R.string.ask_not_called : R.string.home_urgent_not_called),
                     getString(ask ? R.string.tile_ask : R.string.btn_sos), ask ? R.drawable.ic_mic : R.drawable.ic_call, () -> {
                         StatusCenter.NOT_CALLED.answered();
-                        if (ask) openAsk();
+                        if (ask) openAsk(from == CountdownRules.From.ASK_112);
                         else startUrgent();
                     });
         }
@@ -980,8 +1070,8 @@ public class HomeActivity extends Activity {
         return notCalledIsUp();
     }
 
-    private void openAsk() {
-        startActivity(new Intent(this, AskActivity.class));
+    private void openAsk(boolean offer112) {
+        startActivity(new Intent(this, AskActivity.class).putExtra(AskActivity.EXTRA_OFFER_112, offer112));
     }
 
     // =============================================================================================
@@ -1001,16 +1091,6 @@ public class HomeActivity extends Activity {
         } catch (RuntimeException e) {
             return false;
         }
-    }
-
-    /** Brings our call screen back; a call in another app gets a sentence instead. */
-    private void openCall() {
-        if (callIsInOtherApp()) {
-            VoiceSpeaker.speak(this, getString(R.string.home_call_elsewhere_spoken));
-            return;
-        }
-        startActivity(new Intent(this, InCallActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
     private void openNotice() {
@@ -1074,6 +1154,21 @@ public class HomeActivity extends Activity {
     }
 
     /** «Dejar de compartir» on the band: her own way out, so it never asks for the family's number. */
+    private void askRingHere() {
+        long visit = ChurchQuiet.visit(this);
+        if (visit == 0 || !hasWindowFocus() || StatusCenter.privateLock(this) || CallBell.busy()) return;
+        if (AbueloStore.otherQuietActive(this) || ChurchSound.interrupted(this)) {
+            Sheet.message(this, R.drawable.ic_info, null, getString(R.string.church_other));
+            return;
+        }
+        Sheet.ask(this, R.drawable.ic_info, getString(R.string.church_near),
+                getString(R.string.church_explain), getString(R.string.church_yes), () -> {
+                    if (!isFinishing() && !isDestroyed() && !StatusCenter.privateLock(this)
+                            && !CallBell.busy() && !AbueloStore.otherQuietActive(this)
+                            && !ChurchSound.interrupted(this)) ChurchQuiet.ringHere(this, visit);
+                }, getString(R.string.church_no));
+    }
+
     private void askStopSharing() {
         boolean shared = LocationConsent.sharing(this); // without a cloud it is only used on this phone
         Sheet.ask(this, R.drawable.ic_info,

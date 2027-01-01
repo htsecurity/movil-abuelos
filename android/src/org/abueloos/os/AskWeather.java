@@ -6,7 +6,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,8 +32,7 @@ final class AskWeather {
     static AskForecast.Day day(double lat, double lon, boolean tomorrow) {
         List<AskForecast.Point> pts = points(lat, lon);
         if (pts == null) return null;
-        LocalDate today = LocalDate.now(AskForecast.MADRID);
-        return AskForecast.summarize(pts, tomorrow ? today.plusDays(1) : today, System.currentTimeMillis());
+        return AskForecast.day(pts, tomorrow, System.currentTimeMillis());
     }
 
     private static synchronized List<AskForecast.Point> points(double lat, double lon) {

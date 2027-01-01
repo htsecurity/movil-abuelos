@@ -122,12 +122,17 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
                 DevicePolicyManager dpm = (DevicePolicyManager) context.getSystemService(Context.DEVICE_POLICY_SERVICE);
                 if (dpm != null) {
                     try {
-                        dpm.setTimeZone(component(context), "Europe/Madrid");
+                        setZoneIfMissing(dpm, component(context));
                         dpm.setTime(component(context), epoch);
                     } catch (RuntimeException ignored) {}
                 }
             }
         }
+    }
+
+    /** The phone keeps its own zone (Canary Islands, abroad): Madrid is only for one that has none. */
+    private static void setZoneIfMissing(DevicePolicyManager dpm, ComponentName admin) {
+        if (!PhoneZone.isSet(java.util.TimeZone.getDefault().getID())) dpm.setTimeZone(admin, PhoneZone.FALLBACK);
     }
 
     @Override
@@ -194,7 +199,7 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
                 } catch (RuntimeException ignored) {}
             }
             try {
-                dpm.setTimeZone(admin, "Europe/Madrid");
+                setZoneIfMissing(dpm, admin);
             } catch (RuntimeException ignored) {}
 
             // 5. Hide carrier SIM Toolkit popups & commercial OEM adware (HIDDEN_APPS).

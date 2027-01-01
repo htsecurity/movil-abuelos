@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="church_title">Silenzioso vicino alle chiese</string>
+    <string name="church_detail">Entro 300 m da una chiesa sulla mappa della Spagna si silenziano la suoneria, gli avvisi e i video. Può succedere anche a casa. Le sveglie suonano. Quando esci, la suoneria e lo speaker tornano al 100 % se non ci sono altri silenzi attivi.</string>
+    <string name="church_needs">Serve la posizione precisa. La persona che usa il telefono può autorizzarla qui sopra.</string>
+    <string name="church_paused">In pausa. Controlla la posizione e il permesso per la posizione precisa su questo telefono.</string>
+    <string name="church_settings">Controlla il permesso in Android</string>
+    <string name="church_enable">Attiva il silenzioso vicino alle chiese</string>
+    <string name="church_disable">Disattiva il silenzioso vicino alle chiese</string>
+    <string name="church_off">Silenzioso vicino alle chiese disattivato.</string>
+    <string name="church_on">Silenzioso vicino alle chiese attivato.</string>
+    <string name="church_sources">Informazioni sulla mappa delle chiese</string>
+    <string name="church_map">Il telefono confronta la posizione con la mappa senza internet. Possono mancare chiese o esserci edifici che hanno cambiato uso. Il segnale può mancare al chiuso.\n\n© Collaboratori di OpenStreetMap. Spagna e Canarie tramite Geofabrik. ODbL 1.0\nopenstreetmap.org/copyright\nopendatacommons.org/licenses/odbl/1-0/\n\nObra derivada de NGBE CC-BY 4.0 ign.es. Instituto Geográfico Nacional.\ncreativecommons.org/licenses/by/4.0/</string>
+    <string name="church_here">Silenzioso\nAttiva suono</string>
+    <string name="church_here_description">Chiesa vicina. Telefono silenzioso. Tocca per attivare il suono durante questa visita.</string>
+    <string name="church_near">Chiesa vicina</string>
+    <string name="church_explain">Vuoi riattivare il suono al massimo durante questa visita?</string>
+    <string name="church_other">È attivo un altro silenzioso. Puoi controllarlo in Famiglia.</string>
+    <string name="church_yes">Attiva suono</string>
+    <string name="church_no">Resta in silenzio</string>
+</resources>

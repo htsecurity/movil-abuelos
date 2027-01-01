@@ -74,7 +74,7 @@ final class AskSafetyRules {
     /** The first matching rule for what she said, or null. */
     static Hit match(String text) {
         if (text == null || text.trim().isEmpty()) return null;
-        String t = normalize(text);
+        String t = normalize(OutsideText.heard(text));
         if (Language.italian()) t = t.replace('’', ' ').replace('\'', ' ');
         for (Rule r : Language.italian() ? ITALIAN_RULES : RULES) {
             if (r.pattern.matcher(t).find()) return new Hit(r.kind, r.serious);

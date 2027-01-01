@@ -47,7 +47,6 @@ public final class InternetActivity extends Activity implements WebShield.Host {
     private static final String STATE_PAGE = "web_page";
     private static final String STATE_FROM_APP = "web_from_app";
     private static final String STATE_CALL_CARD = "web_call_card_shown";
-    private static final int FIELD_DP = 96;
     private static final int FRAME_EDGE_DP = 2;
     private static final int PARTIAL_MAX_CHARS = 60;
 
@@ -259,7 +258,7 @@ public final class InternetActivity extends Activity implements WebShield.Host {
             keys.addView(back, WebSearchViews.keyParams(this, Key.Size.SECONDARY, Ui.gapPx(this)));
         } else {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    Ui.dp(this, 80, 72));
+                    Ui.dp(this, Ui.rules(this).search().key));
             lp.topMargin = Ui.gapPx(this);
             keys.addView(Ui.buildHomeButton(this), lp);
         }
@@ -276,19 +275,18 @@ public final class InternetActivity extends Activity implements WebShield.Host {
             FrameLayout guard = new WebToolbarGuard(this);
             guard.addView(field, WebSearchViews.matchParent());
             LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    Ui.dp(this, FIELD_DP));
+                    Ui.dp(this, Ui.rules(this).search().field));
             content.addView(guard, 0, flp);
         }
         field.setVisibility(View.VISIBLE);
         ((View) field.getParent()).setVisibility(View.VISIBLE);
         keys.removeAllViews();
         keys.addView(new Space(this), new LinearLayout.LayoutParams(1, 0, 1f));
-        keys.addView(Ui.key(this, Key.Kind.GO, Key.Size.PRIMARY, R.drawable.ic_search,
-                getString(R.string.web_search_this), null, this::submitTyped),
-                WebSearchViews.keyParams(this, Key.Size.PRIMARY, 0));
-        keys.addView(Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY, R.drawable.ic_arrow_back,
-                getString(R.string.web_leave_typing), null, this::showSearch),
-                WebSearchViews.keyParams(this, Key.Size.SECONDARY, Ui.gapPx(this)));
+        WebSearchViews.addTypingKeys(keys,
+                Ui.key(this, Key.Kind.GO, Key.Size.PRIMARY, R.drawable.ic_search,
+                        getString(R.string.web_search_this), null, this::submitTyped),
+                Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY, R.drawable.ic_arrow_back,
+                        getString(R.string.web_leave_typing), null, this::showSearch));
         // The keys take the room the page had: they sit right above the keyboard.
         keys.setLayoutParams(WebSearchViews.weighted(this));
         field.requestFocus();
@@ -332,7 +330,7 @@ public final class InternetActivity extends Activity implements WebShield.Host {
                 });
         box.addView(card, WebSearchViews.matchParent());
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                Ui.dp(this, 80, 72));
+                Ui.navKeyPx(this));
         keys.addView(Ui.buildHomeButton(this), hlp);
     }
 

@@ -159,7 +159,7 @@ public final class WhatsAppListener extends NotificationListenerService {
                 extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false), titled);
         CharSequence title = titled ? chat : extras.getCharSequence(Notification.EXTRA_TITLE);
 
-        if (title == null || title.toString().trim().isEmpty()) return; // unreadable: no false «no lo conoces»
+        if (!WhatsAppRules.usableTitle(title) || title.toString().trim().isEmpty()) return; // unreadable: no false «no lo conoces»
 
         long now = SystemClock.elapsedRealtime();
         Long said = spoken.get(key);

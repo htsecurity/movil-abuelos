@@ -33,8 +33,8 @@ public final class AbueloStore {
         public ContactItem(Context c, String id, String name, String relation, String phone,
                            String photoPath, int avatarIndex, boolean speedDial, boolean autoAnswer) {
             this.id = id;
-            this.name = name;
-            this.relation = relation;
+            this.name = OutsideText.name(name);
+            this.relation = OutsideText.name(relation);
             this.phone = phone;
             this.photoPath = photoPath;
             this.avatarIndex = Math.floorMod(avatarIndex, FamilyRules.AVATAR_COUNT);
@@ -44,13 +44,7 @@ public final class AbueloStore {
         }
 
         public String initials() {
-            String trimmed = name == null ? "?" : name.trim();
-            if (trimmed.isEmpty()) return "?";
-            String[] parts = trimmed.split("\\s+");
-            if (parts.length >= 2) {
-                return ("" + parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
-            }
-            return trimmed.substring(0, Math.min(2, trimmed.length())).toUpperCase();
+            return OutsideText.initials(name);
         }
     }
 
@@ -75,7 +69,7 @@ public final class AbueloStore {
                             String dateIso) {
             this.id = id;
             this.timeHm = timeHm;
-            this.title = title;
+            this.title = OutsideText.body(title);
             this.boxPhotoPath = boxPhotoPath;
             this.voicePath = voicePath;
             this.fastingAlert = fastingAlert;
@@ -177,8 +171,16 @@ public final class AbueloStore {
     }
 
     public static boolean isTemporaryQuietActive(Context c) {
-        return System.currentTimeMillis() < prefs(c).getLong("quiet_until_ms", 0L)
-                || prefs(c).getBoolean("in_church_geofence", false);
+        return otherQuietActive(c) || ChurchQuiet.active(c);
+    }
+
+    /** Existing timer and family places only. No local church visit in remote telemetry. */
+    static boolean otherQuietActive(Context c) {
+        return quietTimerActive(c) || prefs(c).getBoolean("in_church_geofence", false);
+    }
+
+    static boolean quietTimerActive(Context c) {
+        return System.currentTimeMillis() < prefs(c).getLong("quiet_until_ms", 0L);
     }
 
     public static void setTemporaryQuietMinutes(Context c, int minutes) {

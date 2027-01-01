@@ -21,6 +21,6 @@ final class RemoteVolume {
         AbueloCoreService.enforceSafeState(c, "remote_volume");
         // The flag is still set when quiet mode is on (or the phone has no audio service right now).
         return RemoteOrder.Outcome.done(VolumeLevels.resultSentence(parsed.levels,
-                RemoteStore.volumeApplyPending(c), AbueloStore.isTemporaryQuietActive(c)));
+                RemoteStore.volumeApplyPending(c), AbueloStore.otherQuietActive(c)));
     }
 }

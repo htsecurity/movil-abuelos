@@ -12,8 +12,16 @@
     <string name="ask_q_help_spoken">Qué puedo pedirte</string>
     <string name="ask_light_off">APAGAR LA LUZ</string>
     <string name="ask_call_to">LLAMAR A %1$s</string>
-    <string name="ask_call_verb">LLAMAR</string>
     <string name="ask_call_112">LLAMAR AL 112</string>
+
+    <string name="ask_see_all">VER TODOS</string>
+
+    <!-- Who to call (%1$s, %2$s: names of contacts) -->
+    <string name="ask_who_one">¿Llamo a %1$s? Toca su nombre. Si no, toca «Ver todos».</string>
+    <string name="ask_who_two">¿Llamo a %1$s o a %2$s? Toca su nombre.</string>
+    <string name="ask_who_many">¿A quién llamo? Toca su nombre. Si no está, toca «Ver todos».</string>
+    <string name="ask_who_list">¿A quién llamo? Toca «Ver todos» y elige.</string>
+    <string name="ask_call_off">De acuerdo. No llamo a nadie.</string>
 
     <!-- The answer card -->
     <string name="ask_kicker">TE RESPONDO</string>
@@ -25,11 +33,14 @@
     <string name="ask_thinking">Pensando…</string>
     <string name="ask_thinking_spoken">Estoy pensando. Espera un momento.</string>
     <string name="ask_not_heard">No te he oído bien. Toca el botón verde y dímelo otra vez.</string>
+    <string name="ask_missed_twice">No te he entendido. Prueba otra vez o toca un botón para llamar.</string>
     <string name="ask_no_mic">Ahora no puedo oírte. Toca uno de los botones de abajo y te lo cuento.</string>
+    <string name="ask_no_mic_twice">Ahora no puedo oírte. Toca un botón para llamar.</string>
     <string name="ask_offline">Ahora no hay internet. Prueba dentro de un rato.</string>
     <string name="ask_confused">Perdona, me he liado. Pídemelo otra vez.</string>
     <string name="ask_call_tap">Si quieres llamar, toca el botón verde.</string>
     <string name="ask_not_called">No he llamado. Vuelve a pedírmelo.</string>
+    <string name="ask_112_not_called">No he llamado. Toca otra vez LLAMAR AL 112.</string>
     <string name="ask_in_call">Ahora no. Estás en una llamada.</string>
     <string name="ask_light_is_off">Linterna apagada.</string>
 

@@ -10,13 +10,16 @@ import android.widget.FrameLayout;
 
 /**
  * Root of every elder screen. While locked it drops touches, so a tremor's second tap never lands
- * on what was just drawn (after a rebuild, a slot swap, CONTESTAR, a call state change, a dismiss).
+ * on what was just drawn (after a rebuild, a slot swap, CONTESTAR, a call state change, a dismiss),
+ * not even when a busy phone hands it over after the lock has ended.
  * A gesture that is already under way when the lock starts is cancelled, never half delivered.
  */
 public class GuardedRoot extends FrameLayout {
     private long lockUntil = 0L;
     private boolean gestureOpen = false;
     private boolean night = false;
+    /** One for the app: Android hands out one touch at a time, and a key need not look for its root. */
+    private static final AfterTouch AFTER_TOUCH = new AfterTouch();
 
     public GuardedRoot(Context c) {
         super(c);
@@ -41,10 +44,19 @@ public class GuardedRoot extends FrameLayout {
         this.night = night;
     }
 
+    /** Runs a key's action once the touch under way has reached every view; at once if there is none. */
+    static void afterTouch(Runnable action) {
+        AFTER_TOUCH.run(action);
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        return AFTER_TOUCH.handOut(() -> deliver(ev));
+    }
+
+    private boolean deliver(MotionEvent ev) {
         int action = ev.getActionMasked();
-        if (isLockedNow()) {
+        if (TouchTimes.isLocked(ev.getEventTime(), SystemClock.uptimeMillis(), lockUntil)) {
             if (gestureOpen && action != MotionEvent.ACTION_DOWN) {
                 MotionEvent cancel = MotionEvent.obtain(ev);
                 cancel.setAction(MotionEvent.ACTION_CANCEL);

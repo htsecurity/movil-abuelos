@@ -1,9 +1,7 @@
 package org.abueloos.os;
 
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -13,10 +11,9 @@ import java.util.Map;
  * PREGUNTAR: turns the MET Norway hourly forecast into plain Spanish with practical advice
  * (umbrella when it rains, coat below 12 degrees). Pure Java: the Android side parses the JSON
  * into {@link Point}s, everything here is unit-tested on the JVM. Times are UTC in the data and
- * the day is the Madrid day.
+ * the day is the phone's.
  */
 final class AskForecast {
-    static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     /** Below this the advice is to put a coat on (brief: coat if < 12 C). */
     static final int COAT_BELOW_C = 12;
     static final int VERY_COLD_BELOW_C = 5;
@@ -99,19 +96,25 @@ final class AskForecast {
 
     // ---- Summarising a day ----
 
-    /** The day of {@code date} (Madrid), from {@code nowMs} on when it is today; null without data. */
+    /** Today or tomorrow on the phone's calendar; null without data. */
+    static Day day(List<Point> points, boolean tomorrow, long nowMs) {
+        LocalDate today = PhoneZone.at(nowMs).toLocalDate();
+        return summarize(points, tomorrow ? today.plusDays(1) : today, nowMs);
+    }
+
+    /** The day of {@code date} (the phone's), from {@code nowMs} on when it is today; null without data. */
     static Day summarize(List<Point> points, LocalDate date, long nowMs) {
         List<Point> hours = new ArrayList<>();
         Point current = null;
         for (Point p : points) {
-            ZonedDateTime t = Instant.ofEpochMilli(p.epochMs).atZone(MADRID);
+            LocalDateTime t = PhoneZone.at(p.epochMs);
             if (!t.toLocalDate().equals(date)) continue;
             if (p.epochMs + 3_600_000L <= nowMs) continue; // that hour is over
             hours.add(p);
             if (current == null) current = p;
         }
         if (hours.isEmpty()) return null;
-        boolean isToday = Instant.ofEpochMilli(nowMs).atZone(MADRID).toLocalDate().equals(date);
+        boolean isToday = PhoneZone.at(nowMs).toLocalDate().equals(date);
         double min = Double.MAX_VALUE;
         double max = -Double.MAX_VALUE;
         Map<String, Integer> skyCount = new HashMap<>();
@@ -121,7 +124,7 @@ final class AskForecast {
         boolean snow = false;
         boolean storm = false;
         for (Point p : hours) {
-            int h = Instant.ofEpochMilli(p.epochMs).atZone(MADRID).getHour();
+            int h = PhoneZone.at(p.epochMs).getHour();
             min = Math.min(min, p.tempC);
             max = Math.max(max, p.tempC);
             boolean daytime = h >= DAY_FROM_HOUR && h < DAY_UNTIL_HOUR;

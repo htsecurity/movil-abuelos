@@ -12,7 +12,7 @@
 
 Con **AbueloOS Familia**, desde un iPhone o un Android puedes organizar contactos y recordatorios. Las funciones a distancia necesitan vinculación y una nube familiar compatible.
 
-<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk">APK 3.4.3 · Español e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guía en italiano</a></p>
+<p><strong><a href="https://htsecurity.github.io/abueloos-instalador/">Instalar por USB</a></strong> &nbsp;·&nbsp; <a href="https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/AbueloOS-3.4.6.apk">APK 3.4.6 · Español e italiano</a> &nbsp;·&nbsp; <a href="android/ITALIANO.md">Guía en italiano</a></p>
 
 <sub>Android 9 o posterior · Familia en Android 8 o iOS 17 · Código abierto · <a href="LICENSE">MIT</a></sub>
 
@@ -24,11 +24,13 @@ Con **AbueloOS Familia**, desde un iPhone o un Android puedes organizar contacto
 
 ## Empezar
 
-**[AbueloOS 3.4.3 · Instalar o actualizar por cable](https://htsecurity.github.io/abueloos-instalador/)**
+**[AbueloOS 3.4.6 · Instalar o actualizar por cable](https://htsecurity.github.io/abueloos-instalador/)**
 
-La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador por cable ofrece la 3.4.3, en español e italiano. Familia se instala por separado.
+La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador por cable ofrece la 3.4.6, en español e italiano. Familia se instala por separado.
 
-[AbueloOS 3.4.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.3/AbueloOS-3.4.3.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [3.4.3](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.3) · [3.4](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+[AbueloOS 3.4.6 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/AbueloOS-3.4.6.apk) · [Familia 2.3 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/Familia-2.3.apk) · [3.4.6](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.6)
+
+**Nuevo en 3.4.6 · Silencio en iglesias.** En España, el móvil puede silenciarse a 300 m de una iglesia del mapa y recuperar el sonido al salir. Es opcional. Se activa desde **Familia → Estado** o en el propio teléfono y requiere permiso de ubicación precisa. [Cómo usarlo](docs/IGLESIAS.md) · [Ver el vídeo de 40 s con subtítulos](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.6/AbueloOS-Silencio-en-iglesias.mp4)
 
 **¿No sabes programar?** Instálalo gratis pidiéndoselo a una IA: [mira el tutorial en vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
 o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia). Este método borra todo lo que haya en el móvil.
@@ -60,6 +62,21 @@ son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia
 </details>
 
 ![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
+
+## Otros arreglos incluidos en 3.4.6
+
+- **PREGUNTAR escucha también sin el paquete de voz en español.** Con Android 10 u 11, si faltaba, podía decir «Ahora no puedo
+  oírte» al momento, aunque hubiera internet. Ahora prueba con el reconocimiento por internet del móvil.
+
+### Llamadas, medicinas y pantallas pequeñas
+
+- **PREGUNTAR llama a quien ha dicho.** Con «Antonio» y «José Antonio» en la lista podía llamar al que no era. Si hay duda, enseña
+  una tecla con cada nombre y espera. «No llames a…» no llama.
+- **Entiende muchas más maneras de pedir ayuda** y enseña el 112 y a la familia. Llama quien toca la tecla.
+- **Medicinas de noche.** Una toma contestada después de medianoche ya no se apunta en el día siguiente.
+- **Las teclas** responden también con el móvil lento, y en Videollamadas un roce ya no llama a nadie.
+- **Móviles pequeños.** Los nombres de la lista y los números de los teclados ya no salen cortados. En algunos, la lista de LLAMAR
+  pasa a tres personas por página: alguien puede haber cambiado de sitio.
 
 ## Novedades de la 3.4.3
 
@@ -122,7 +139,7 @@ son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia
 - Avisos de medicinas a pantalla completa, con SÍ («ya me la he tomado») y AVÍSAME LUEGO, y aviso suave después de una llamada.
 - Cámara de 2 botones y LUPA para leer letra pequeña, de 2× a 6× con luz.
 - Radio de 4 emisoras con un solo toque.
-- Modo silencio automático en lugares marcados (misa, médico) y vuelta al sonido al salir, si se acepta usar su ubicación.
+- Silencio en lugares marcados por la familia y, si se activa, cerca de las iglesias del mapa de España. [Permisos y límites](docs/IGLESIAS.md).
 - Como «propietario del dispositivo» impide cambiar el idioma, poner modo avión, desinstalar apps o resetearlo.
 
 **En el móvil de la familia (AbueloOS Familia, iPhone o Android)**

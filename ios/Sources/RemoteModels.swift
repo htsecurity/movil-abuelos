@@ -84,6 +84,9 @@ struct RemoteCommand: Identifiable, Equatable {
     var isPending: Bool { status == "pending" }
 
     var summary: String {
+        if kind == RemoteKind.refreshApps.rawValue && target == ChurchSetting.target {
+            return "Silencio en iglesias"
+        }
         let what = RemoteKind(rawValue: kind).title
         let name = RemoteRules.quickPickName(target) ?? (label.isEmpty ? target : label)
         return name.isEmpty ? what : "\(what) · \(name)"

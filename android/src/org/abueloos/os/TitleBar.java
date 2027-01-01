@@ -123,7 +123,7 @@ public final class TitleBar extends LinearLayout {
 
     /** Height of the bar: 80 | 72 dp. */
     public static int heightPx(Context c) {
-        return Ui.dp(c, 80, 72);
+        return Ui.dp(c, Ui.rules(c).title);
     }
 
     /** The bar of an activity built with Ui.screen, or null. */
@@ -225,7 +225,7 @@ public final class TitleBar extends LinearLayout {
         switch (t) {
             case CALL:
                 showKey(Key.Kind.GO, R.drawable.ic_call, R.string.kit_takeover_call_1, R.string.kit_takeover_call_2,
-                        this::openCall);
+                        () -> TelecomHelper.backToCall(activity));
                 break;
             case NOTICE:
                 showKey(Key.Kind.ATTENTION, R.drawable.ic_warning, R.string.kit_takeover_notice_1,
@@ -267,11 +267,6 @@ public final class TitleBar extends LinearLayout {
                 FrameLayout.LayoutParams.MATCH_PARENT));
         takeoverKey = fresh;
         titleColumn.setVisibility(INVISIBLE);
-    }
-
-    private void openCall() {
-        activity.startActivity(new Intent(activity, InCallActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
     private void openNotice() {

@@ -33,4 +33,15 @@ italian = catalogue(RES / "values-it")
 mismatch = [key for key in default.keys() | italian.keys() if default.get(key) != italian.get(key)]
 if mismatch:
     raise SystemExit(f"es/it resource or placeholder mismatch: {sorted(mismatch)}")
+
+
+def text(folder, name):
+    """One text of the notices, as it is written."""
+    return next(node.text for node in ET.parse(RES / folder / "strings_notice.xml").getroot() if node.attrib["name"] == name)
+
+
+# Said in place of her daughter's link: in Italian it must not be the Spanish one.
+for name in ("notice_only_link", "notice_read_only_link"):
+    if text("values", name) == text("values-it", name):
+        raise SystemExit(f"FAIL: {name} is the same in Spanish and in Italian")
 print(f"{len(default)} matching resources and {sum(map(len, default.values()))} text entries")

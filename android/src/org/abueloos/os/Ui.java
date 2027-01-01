@@ -24,6 +24,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.SparseArray;
 import android.util.TypedValue;
@@ -80,8 +81,8 @@ public final class Ui {
     public static final float SELECTED_EDGE_DP = 5f;
     public static final float RADIUS_KEY_DP = 20f;
     public static final float RADIUS_PILL_DP = 16f;
-    /** Nothing tappable on an elder screen may be smaller than this. */
-    public static final int MIN_TOUCH_DP = 64;
+    /** Nothing tappable on an elder screen may be smaller than this (ScreenRules gives the heights). */
+    public static final int MIN_TOUCH_DP = ScreenRules.KEY_MIN;
     /** Movement allowed outside a key before the release no longer counts as a tap. */
     public static final int RELEASE_SLOP_DP = 16;
 
@@ -136,8 +137,7 @@ public final class Ui {
                 Insets in = wm.getWindowInsets().getInsetsIgnoringVisibility(
                         WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 Rect b = wm.getBounds();
-                return new int[]{Math.round((b.width() - in.left - in.right) / density),
-                        Math.round((b.height() - in.top - in.bottom) / density)};
+                return ScreenRules.usableDp(b.width(), b.height(), in.left, in.top, in.right, in.bottom, density);
             } catch (RuntimeException e) {
                 Log.w(TAG, "window metrics unavailable", e);
             }
@@ -149,16 +149,25 @@ public final class Ui {
         return Language.italian() && (usableSizeDp(c)[0] < 385 || fontScale(c) > 1f || isTiny(c));
     }
 
-    /** The 360x760 class: usable height under 820 dp or width under 400 dp. */
-    public static boolean isCompact(Context c) {
+    /** The sizes of a screen for the room there is now (ScreenRules decides them, in dp). */
+    static ScreenRules rules(Context c) {
         int[] s = usableSizeDp(c);
-        return s[1] < 820 || s[0] < 400;
+        return new ScreenRules(s[0], s[1]);
     }
 
-    /** Display size "Large" on a small phone (unsupported): width under 340 dp or height under 740 dp. */
+    /** The 360x760 class: usable height under 820 dp or width under 400 dp. */
+    public static boolean isCompact(Context c) {
+        return rules(c).compact;
+    }
+
+    /** A small phone, or Display size "Large" on one: width under 340 dp or height under 740 dp. */
     public static boolean isTiny(Context c) {
-        int[] s = usableSizeDp(c);
-        return s[0] < 340 || s[1] < 740;
+        return rules(c).tiny;
+    }
+
+    /** VOLVER AL INICIO and the other keys of the lower rows. */
+    static int navKeyPx(Context c) {
+        return dp(c, rules(c).navKey());
     }
 
     /** Android's font size, honoured up to 1.15x on regular screens only (never on compact ones). */
@@ -258,6 +267,33 @@ public final class Ui {
                     TypedValue.COMPLEX_UNIT_PX);
         }
         return t;
+    }
+
+    /** A person's name for a row of this size in dp (ScreenRules.name): whole, or with an ellipsis at its end. */
+    static TextView nameText(Context c, String name, Type role, int rowWidthDp, float rowHeightDp) {
+        TextView t = text(c, name, role, R.color.ink);
+        ScreenRules.Name fit = nameFit(c, name, role, rowWidthDp, rowHeightDp);
+        t.setText(fit.text);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, fit.px);
+        t.setMaxLines(fit.lines);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setContentDescription(name);
+        return t;
+    }
+
+    /** On one line it would be cut, and it has a space to go on two. */
+    static boolean nameNeedsTwoLines(Context c, String name, Type role, int rowWidthDp, float rowHeightDp) {
+        return name.indexOf(' ') > 0 && !nameFit(c, name, role, rowWidthDp, rowHeightDp).whole;
+    }
+
+    private static ScreenRules.Name nameFit(Context c, String name, Type role, int rowWidthDp, float rowHeightDp) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(font(c, role.weight));
+        return ScreenRules.name(name, dp(c, rowWidthDp), dp(c, rowHeightDp), textPx(c, role.sp(c), role.scales),
+                textPx(c, ScreenRules.NAME_LEAST_SP, false), (text, px) -> {
+                    paint.setTextSize(px);
+                    return paint.measureText(text);
+                });
     }
 
     /** A tinted VectorDrawable with its bounds set to sizeDp. */
@@ -364,6 +400,11 @@ public final class Ui {
     /** Lowers (or raises) one key's repeat guard; keypad digits and BORRAR use a shorter one. */
     public static void setRepeatGuardMs(View v, long ms) {
         Press.setRepeatGuardMs(v, ms);
+    }
+
+    /** Digits and BORRAR: a busy phone hands over several presses together, and each one counts. */
+    public static void setTyped(View v) {
+        Press.setTyped(v);
     }
 
     /** An inert key ignores touches and TalkBack clicks with no click, vibration or pressed look. */
@@ -502,8 +543,8 @@ public final class Ui {
 
         LinearLayout column = new LinearLayout(a);
         column.setOrientation(LinearLayout.VERTICAL);
-        boolean compact = isCompact(a);
-        applySafeInsets(column, compact ? 12 : 16, compact ? 6 : 10, compact ? 8 : 10);
+        ScreenRules size = rules(a);
+        applySafeInsets(column, size.side, size.top, size.bottom);
 
         TitleBar bar = new TitleBar(a, title, dark);
         column.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, TitleBar.heightPx(a)));
@@ -511,7 +552,7 @@ public final class Ui {
         LinearLayout content = new LinearLayout(a);
         content.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        clp.topMargin = gapPx(a);
+        clp.topMargin = dp(a, size.titleGap);
         column.addView(content, clp);
 
         View body=column;
@@ -530,7 +571,7 @@ public final class Ui {
 
     /** The gap between rows or keys: 10 | 8 dp. */
     public static int gapPx(Context c) {
-        return dp(c, 10, 8);
+        return dp(c, rules(c).gap);
     }
 
     /** The gap between opposite actions: 32 | 24 on the call screen, 16 | 12 elsewhere. */

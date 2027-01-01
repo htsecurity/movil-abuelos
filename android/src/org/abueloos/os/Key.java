@@ -15,7 +15,8 @@ import android.widget.TextView;
  * The kit key (built by Ui.key). One meaning per colour: GO green, STOP red, OPEN blue,
  * NEUTRAL white, ATTENTION amber, ENERGY orange. Heights include the 6 dp lip.
  * The label is sized by measuring (largest size from the role size down to its floor that fits
- * with 5 % slack); if even the floor does not fit, the icon is dropped, then the fallback label is used.
+ * with 5 % slack); if even the floor does not fit, the icon is dropped, then the label goes on two lines
+ * where it may (allowTwoLines), then the fallback label is used, then the two fallback lines.
  * States: pressed (only after 55 ms), selected (sunk, 5 dp green edge, stateDescription),
  * unavailable (dashed, no lip, speaks why), hidden (INVISIBLE, never GONE).
  */
@@ -65,6 +66,8 @@ public final class Key extends LinearLayout {
     private static final float SUBLABEL_FLOOR_SP = 20f;
     private static final int ICON_DP = 32;
     private static final int ICON_GAP_DP = 10;
+    private static final int TWO_LINES_PAD_DP = 4;
+    private static final float TWO_LINES_FLOOR_SP = 16f;
 
     private final Kind kind;
     private final Size size;
@@ -75,6 +78,11 @@ public final class Key extends LinearLayout {
     private int iconRes;
     private CharSequence labelText;
     private CharSequence fallbackLabel;
+    private CharSequence sublabelText = "";
+    private CharSequence[] fallbackLines;
+    /** Over 0: both lines shrink down to this, in width and in height, before anything is cut. */
+    private float linesFloorSp;
+    private boolean twoLinesAllowed;
     private CharSequence unavailableWhy;
     private Runnable onPress;
     private Boolean nightOverride;
@@ -110,13 +118,22 @@ public final class Key extends LinearLayout {
         setSublabel(sublabel);
         arrangeChildren();
 
-        int side = Ui.dp(a, size.isHalf() ? 10 : 16, size.isHalf() ? 10 : 14);
+        int side = sidePx(a, size);
         int vert = size.twoLine ? Ui.dp(a, 8, 6) : Ui.dp(a, 12, 10);
         if (size == Size.CARD || size.iconAbove) vert = Ui.dp(a, 4);
         setPadding(side, vert, side, vert + Ui.dp(a, Ui.LIP_DP));
         refreshIcon();
         refreshDescription();
         Ui.bindPress(this, drawable(false), drawable(true), 0f, this::fire);
+    }
+
+    private static int sidePx(Context c, Size size) {
+        return Ui.dp(c, size.isHalf() ? 10 : 16, size.isHalf() ? 10 : 14);
+    }
+
+    /** The widest line a key this wide takes without its icon, as fitLabels counts it. */
+    static float textWidthPx(Context c, Size size, int widthPx) {
+        return (widthPx - 2 * sidePx(c, size)) * SLACK;
     }
 
     private TextView makeText(Context c, int weight) {
@@ -172,18 +189,51 @@ public final class Key extends LinearLayout {
         return labelText;
     }
 
-    /** Used instead of the label when the label does not fit at its floor («LLAMAR A PACO» → «LLAMAR»). */
+    /**
+     * A label that does not fit on one line takes two («LLAMAR A MARÍA / DEL CARMEN») before any
+     * fallback: what the key does is never left out.
+     */
+    void allowTwoLines() {
+        twoLinesAllowed = true;
+        int vert = Ui.dp(getContext(), TWO_LINES_PAD_DP);
+        setPadding(getPaddingLeft(), vert, getPaddingRight(), vert + Ui.dp(getContext(), Ui.LIP_DP));
+        requestLayout();
+    }
+
+    /** Moves the label up on a key lower than its line of text. */
+    void liftLabel(int px) {
+        label.setTranslationY(-px);
+    }
+
+    /** Used instead of the label when the label does not fit at its floor («ABRIR WHATSAPP» → «ABRIR»). */
     public void setFallbackLabel(CharSequence verbAlone) {
         fallbackLabel = verbAlone;
         requestLayout();
     }
 
+    /** Used when not even the fallback label fits: two lines instead of the label and the sublabel. */
+    public void setFallbackLines(CharSequence first, CharSequence second) {
+        fallbackLines = new CharSequence[]{first, second};
+        requestLayout();
+    }
+
+    /** For keys she tells apart only by their words: both lines may be this small (sp) rather than cut. */
+    public void setLinesFloor(float sp) {
+        linesFloorSp = sp;
+        requestLayout();
+    }
+
     public void setSublabel(CharSequence text) {
-        boolean has = text != null && text.length() > 0;
-        sublabel.setText(has ? text : "");
-        sublabel.setVisibility(has ? VISIBLE : GONE);
+        sublabelText = text == null ? "" : text;
+        showSublabel(sublabelText);
         refreshDescription();
         requestLayout();
+    }
+
+    private void showSublabel(CharSequence text) {
+        if (!text.toString().contentEquals(sublabel.getText())) sublabel.setText(text);
+        int visible = text.length() > 0 ? VISIBLE : GONE;
+        if (sublabel.getVisibility() != visible) sublabel.setVisibility(visible);
     }
 
     public void setIcon(int drawableRes) {
@@ -213,6 +263,11 @@ public final class Key extends LinearLayout {
     /** A shorter repeat guard for keys pressed many times in a row (keypad digits, BORRAR). */
     public void setRepeatGuardMs(long ms) {
         Ui.setRepeatGuardMs(this, ms);
+    }
+
+    /** A key typed in a row (keypad digits, BORRAR): none is lost while the phone is stuck. */
+    public void setTyped() {
+        Ui.setTyped(this);
     }
 
     /** Selected toggle: stays sunk with a 5 dp green edge; the label never changes. */
@@ -289,8 +344,7 @@ public final class Key extends LinearLayout {
     }
 
     private void refreshDescription() {
-        CharSequence sub = sublabel == null ? null : sublabel.getText();
-        String d = labelText.toString() + (sub != null && sub.length() > 0 ? ", " + sub : "");
+        String d = labelText.toString() + (sublabelText != null && sublabelText.length() > 0 ? ", " + sublabelText : "");
         Ui.setDescription(this, d);
     }
 
@@ -358,27 +412,46 @@ public final class Key extends LinearLayout {
             heightMeasureSpec = MeasureSpec.makeMeasureSpec(size.heightPx(getContext()), MeasureSpec.EXACTLY);
         }
         if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-            fitLabels(MeasureSpec.getSize(widthMeasureSpec));
+            fitLabels(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
-    /** Picks the label size, drops the icon, or falls back to the verb alone, in that order. */
-    private void fitLabels(int widthPx) {
+    /** Picks the label size, drops the icon, or falls back to two lines of its own, the verb alone and the fallback lines, in that order. */
+    private void fitLabels(int widthPx, int heightPx) {
         Context c = getContext();
         int inner = widthPx - getPaddingLeft() - getPaddingRight();
         boolean scaled = !size.twoLine;
-        float maxPx = Ui.textPx(c, labelMaxSp, scaled);
-        float floorPx = Ui.textPx(c, labelFloorSp, false);
+        float shrink = linesFloorSp > 0 ? twoLinesShare(heightPx) : 1f;
+        float maxPx = Ui.textPx(c, labelMaxSp, scaled) * (sublabelText.length() > 0 ? shrink : 1f);
+        float floorPx = Math.min(maxPx, Ui.textPx(c, labelFloorSp, false));
         boolean wantIcon = iconRes != 0;
         int iconSpace = (wantIcon && !size.iconAbove)
                 ? Ui.dp(c, ICON_DP) + Ui.dp(c, ICON_GAP_DP) : 0;
 
         CharSequence text = labelText;
+        CharSequence under = sublabelText;
         float chosen = largestFitting(text, maxPx, floorPx, inner - iconSpace);
         if (chosen < 0 && iconSpace > 0) {
             iconSpace = 0;
             chosen = largestFitting(text, maxPx, floorPx, inner);
+        }
+        boolean twoLines = chosen < 0 && twoLinesAllowed;
+        if (twoLines) {
+            text = ScreenRules.inTwoLines(text.toString(), label.getPaint()::measureText);
+            int room = heightPx - getPaddingTop() - getPaddingBottom();
+            // The handset beside it only while the letters stay as large as on one line.
+            iconSpace = wantIcon && !size.iconAbove ? Ui.dp(c, ICON_DP) + Ui.dp(c, ICON_GAP_DP) : 0;
+            chosen = largestTwoLines(text.toString(), maxPx, floorPx, inner - iconSpace, room);
+            if (chosen < 0) {
+                iconSpace = 0;
+                chosen = largestTwoLines(text.toString(), maxPx, Ui.textPx(c, TWO_LINES_FLOOR_SP, false), inner, room);
+                if (chosen < 0) chosen = Ui.textPx(c, TWO_LINES_FLOOR_SP, false);
+            }
+        }
+        if (label.getMaxLines() != (twoLines ? 2 : 1)) {
+            label.setMaxLines(twoLines ? 2 : 1);
+            label.setEllipsize(twoLines ? android.text.TextUtils.TruncateAt.END : null);
         }
         if (chosen < 0 && fallbackLabel != null) {
             text = fallbackLabel;
@@ -388,6 +461,14 @@ public final class Key extends LinearLayout {
                 chosen = largestFitting(text, maxPx, floorPx, inner);
             }
         }
+        if (chosen < 0 && fallbackLines != null) {
+            text = fallbackLines[0];
+            under = fallbackLines[1];
+            iconSpace = 0;
+            maxPx = Ui.textPx(c, labelMaxSp, scaled) * (under.length() > 0 ? shrink : 1f);
+            floorPx = Math.min(maxPx, Ui.textPx(c, linesFloorSp > 0 ? linesFloorSp : labelFloorSp, false));
+            chosen = largestFitting(text, maxPx, floorPx, inner);
+        }
         if (chosen < 0) chosen = floorPx; // still too long: the fit checker reports it
         boolean showIcon = wantIcon && (size.iconAbove || iconSpace > 0);
         icon.setVisibility(showIcon ? VISIBLE : GONE);
@@ -395,9 +476,10 @@ public final class Key extends LinearLayout {
         if (label.getTextSize() != chosen) label.setTextSize(TypedValue.COMPLEX_UNIT_PX, chosen);
         setMaxWidthIfChanged(label, Math.max(0, inner - iconSpace));
 
+        showSublabel(under);
         if (sublabel.getVisibility() == VISIBLE) {
-            float subMax = Ui.textPx(c, SUBLABEL_SP, false);
-            float subFloor = Ui.textPx(c, SUBLABEL_FLOOR_SP, false);
+            float subMax = Ui.textPx(c, SUBLABEL_SP, false) * shrink;
+            float subFloor = Math.min(subMax, Ui.textPx(c, linesFloorSp > 0 ? linesFloorSp : SUBLABEL_FLOOR_SP, false));
             float sub = largestFitting(sublabel.getText(), subMax, subFloor, inner - iconSpace);
             float subPx = sub < 0 ? subFloor : sub;
             if (sublabel.getTextSize() != subPx) sublabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, subPx);
@@ -405,8 +487,29 @@ public final class Key extends LinearLayout {
         }
     }
 
+    /** How much both lines must shrink (1 = nothing) to fit one over the other in this height. */
+    private float twoLinesShare(int heightPx) {
+        Paint.FontMetrics m = label.getPaint().getFontMetrics();
+        float perPx = (m.descent - m.ascent) / label.getTextSize();
+        float needed = Ui.textPx(getContext(), labelMaxSp + SUBLABEL_SP, false) * perPx;
+        return Math.min(1f, (heightPx - getPaddingTop() - getPaddingBottom()) / needed);
+    }
+
     private static void setMaxWidthIfChanged(TextView t, int px) {
         if (t.getMaxWidth() != px) t.setMaxWidth(px);
+    }
+
+    /** largestFitting for the two lines of ScreenRules.inTwoLines, that must also fit the height. */
+    private float largestTwoLines(String text, float maxPx, float floorPx, int avail, int room) {
+        float px = maxPx;
+        for (String line : text.split("\n")) px = Math.min(px, largestFitting(line, px, floorPx, avail));
+        Paint p = new Paint(label.getPaint());
+        while (px >= floorPx - 0.01f) {
+            p.setTextSize(px);
+            if (2 * p.getFontMetricsInt(null) <= room) return px;
+            px -= 1f;
+        }
+        return -1f;
     }
 
     /** Largest size in [floor, max] (1 px steps) whose width fits avail with 5 % slack, or -1. */

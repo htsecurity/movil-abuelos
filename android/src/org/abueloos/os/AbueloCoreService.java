@@ -14,6 +14,8 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.location.LocationRequest;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -36,6 +38,8 @@ import java.util.Locale;
  * 1. Keeps ringer, call, media & notification volume at or above the family's level (100% unless the
  *    family set another with a set_volume order) and the alarm always at 100% (unless in Church/Clinic
  *    geofence or 1h quiet mode, where it switches to Vibrate and restores those levels once they leave).
+ *    Do Not Disturb takes precedence. The optional church map also silences speaker media.
+ *    The guard leaves call and media volumes alone while an external route is connected.
  * 2. Enforces minimum screen brightness >= 45% (115/255) so screen never looks "dead/black".
  * 3. Records invisible "Buenos días" morning check-in when elder first touches the phone.
  * 4. Periodically syncs contacts, reminders, geofences & GPS/battery telemetry with Supabase.
@@ -60,6 +64,11 @@ public final class AbueloCoreService extends Service {
                     AudioManager.STREAM_SYSTEM, AudioManager.STREAM_DTMF},
             new int[] {AudioManager.STREAM_VOICE_CALL},
             new int[] {AudioManager.STREAM_MUSIC});
+
+    private static final VolumeLevels.Groups RINGER_AND_ALARM = new VolumeLevels.Groups(
+            new int[] {AudioManager.STREAM_ALARM}, new int[] {AudioManager.STREAM_RING,
+                    AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM, AudioManager.STREAM_DTMF},
+            new int[0], new int[0]);
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     /**
@@ -86,6 +95,11 @@ public final class AbueloCoreService extends Service {
     /** True once requestLocationUpdates succeeded; until then every tick retries (the yes and
      *  the permission may arrive after the service started). */
     private boolean locationStarted;
+    private ChurchMonitor churches;
+    private final AudioDeviceCallback outputChanges = new AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) { requestSafeState(); }
+        @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) { requestSafeState(); }
+    };
 
     /** A full class, not a lambda: before Android 11 the three provider/status callbacks have
      *  no default body, and a lambda listener crashes the whole launcher (AbstractMethodError)
@@ -117,8 +131,9 @@ public final class AbueloCoreService extends Service {
     private final Runnable periodicTick = new Runnable() {
         @Override
         public void run() {
-            requestSafeState();
             ensureLocationUpdates();
+            churches.pulse();
+            requestSafeState();
             checkGeofencesAndSync();
             // Keeps the family gate's lock current while nobody looks at the gate: an expired
             // lock is cleared, so a reboot days later cannot bring it back (FamilyRules.currentLock).
@@ -138,6 +153,10 @@ public final class AbueloCoreService extends Service {
     private final BroadcastReceiver instantGuards = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (LocationManager.PROVIDERS_CHANGED_ACTION.equals(intent.getAction())) {
+                ensureLocationUpdates();
+                churches.pulse();
+            }
             if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())
                     || Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
                 String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -204,6 +223,14 @@ public final class AbueloCoreService extends Service {
         new Thread(() -> AbueloDeviceAdminReceiver.applyPoliciesIfOwner(app), "abuelo-policies").start();
 
         IntentFilter f = new IntentFilter();
+        churches = new ChurchMonitor(this, handler, this::requestSafeState);
+        // ACTION_AUDIO_BECOMING_NOISY can arrive before the speaker is actually selected.
+        // Re-evaluate the route after the change as well as on the ordinary heartbeat.
+        try {
+            getSystemService(AudioManager.class).registerAudioDeviceCallback(outputChanges, handler);
+        } catch (RuntimeException unavailable) { /* the periodic check still runs */ }
+        f.addAction(LocationManager.PROVIDERS_CHANGED_ACTION);
+        f.addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         f.addAction("android.media.VOLUME_CHANGED_ACTION");
         f.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
         f.addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED);
@@ -231,7 +258,7 @@ public final class AbueloCoreService extends Service {
     /** Starts position updates once they are allowed and stops them when no longer; cheap every tick. */
     private void ensureLocationUpdates() {
         LocationConsent.saveEndIfPending(this);
-        if (!mayUseLocation()) {
+        if (!mayUseLocation() || !LocationConsent.androidAllows(this)) {
             if (locationStarted) stopLocationUpdates();
             return;
         }
@@ -289,6 +316,8 @@ public final class AbueloCoreService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (ChurchQuiet.configured(this)) ensureLocationUpdates();
+        churches.pulse();
         requestSafeState();
         if (intent != null && ACTION_SYNC_NOW.equals(intent.getAction())) {
             startInForeground(); // answers this startForegroundService call even if already running
@@ -304,6 +333,10 @@ public final class AbueloCoreService extends Service {
     @Override
     public void onDestroy() {
         handler.removeCallbacks(periodicTick);
+        churches.close();
+        try {
+            getSystemService(AudioManager.class).unregisterAudioDeviceCallback(outputChanges);
+        } catch (RuntimeException ignored) {}
         RemoteOrders.stopPolling();
         WebCalls.stopWatching(this);
         try {
@@ -369,17 +402,7 @@ public final class AbueloCoreService extends Service {
 
     public static void enforceSafeState(Context c, String reason) {
         AudioManager audio = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-
-        // 1. Disable Do Not Disturb
-        if (nm != null && nm.isNotificationPolicyAccessGranted()
-                && nm.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL) {
-            try {
-                nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
-            } catch (RuntimeException ignored) {}
-        }
-
-        // 2. Volume or Automatic Church/Doctor Vibration Mode
+        // A scheduled or manual Do Not Disturb always takes precedence.
         if (audio != null) enforceSound(c, audio);
 
         // 3. Minimum Screen Brightness Floor (>= 45%) so screen never goes dark
@@ -404,7 +427,8 @@ public final class AbueloCoreService extends Service {
      */
     private static void enforceSound(Context c, AudioManager audio) {
         synchronized (RemoteStore.VOLUME_LOCK) {
-            if (AbueloStore.isTemporaryQuietActive(c)) {
+            if (ChurchSound.handle(c, audio)) return;
+            if (AbueloStore.otherQuietActive(c)) {
                 if (audio.getRingerMode() != AudioManager.RINGER_MODE_VIBRATE) {
                     try {
                         audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
@@ -450,9 +474,13 @@ public final class AbueloCoreService extends Service {
         synchronized (RemoteStore.VOLUME_LOCK) {
             VolumeLevels levels = RemoteStore.volumeLevels(c);
             boolean exact = RemoteStore.volumeApplyPending(c);
-            VolumeLevels.enforce(STREAM_LIMITS.over(new AndroidStreams(audio)), VOLUME_GROUPS, levels, exact);
-            // Cleared even if a stream refused: a flag left set would undo her own raise every tick.
-            if (exact) RemoteStore.clearVolumeApplyPending(c);
+            // The guardian must not undo headset safety one tick after the visit ended.
+            boolean headset = ChurchSound.external(audio);
+            VolumeLevels.Groups groups = headset ? RINGER_AND_ALARM : VOLUME_GROUPS;
+            VolumeLevels.enforce(STREAM_LIMITS.over(new AndroidStreams(audio)), groups, levels, exact && !headset);
+            // A headset defers the call and media groups. Apply the complete request
+            // once on the phone itself, never to the connected listener's ears.
+            if (exact && !headset) RemoteStore.clearVolumeApplyPending(c);
         }
     }
 
@@ -526,10 +554,13 @@ public final class AbueloCoreService extends Service {
 
     @SuppressLint("MissingPermission")
     private Location bestLastLocation() {
-        if (!LocationConsent.allowed(this)) return null;
+        if (!LocationConsent.allowed(this) || !LocationConsent.androidAllows(this)) return null;
         try {
             LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
             if (lm == null) return null;
+            // The church monitor can update Android's shared GPS cache every few seconds.
+            // Keep the family's 10-minute listener as the only source for its map in this mode.
+            if (ChurchQuiet.configured(this)) return ownFix;
             Location gps = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             Location net = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
             Location best = null;
@@ -546,7 +577,9 @@ public final class AbueloCoreService extends Service {
     }
 
     private static long fixAgeMs(Location l) {
-        return (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1_000_000L;
+        long at = l.getElapsedRealtimeNanos();
+        long age = SystemClock.elapsedRealtimeNanos() - at;
+        return at <= 0 || age < 0 ? Long.MAX_VALUE : age / 1_000_000L;
     }
 
     public static int currentBatteryPercent(Context c) {

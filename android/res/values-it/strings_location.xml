@@ -8,7 +8,7 @@
     <string name="location_ask_title">Condividere la posizione di questo telefono?</string>
     <string name="location_ask_body">La famiglia vedrà nella sua app dove si trova questo telefono, anche con lo schermo spento. Serve anche per «dove sono?», per il meteo e per il silenzio automatico a messa o dal medico.\n\nFallo solo se la persona che usa questo telefono è d\'accordo. Si può togliere quando vuole, qui o nella schermata iniziale.</string>
     <string name="location_ask_title_no_cloud">Usare la posizione di questo telefono?</string>
-    <string name="location_ask_body_no_cloud">Serve per «dove sono?» e per il meteo. Questo telefono non è collegato all\'app della famiglia, quindi la famiglia non la riceve. Se lo colleghi dopo, bisognerà accettare di nuovo.\n\nFallo solo se la persona che usa questo telefono è d\'accordo. Si può togliere quando vuole, qui o nella schermata iniziale.</string>
+    <string name="location_ask_body_no_cloud">Serve per «dove sono?», per il meteo e, se lo attivi, per il silenzioso vicino alle chiese anche a schermo spento. Questo telefono non è collegato all\'app della famiglia, quindi la famiglia non la riceve. Se lo colleghi dopo, bisognerà accettare di nuovo.\n\nFallo solo se la persona che usa questo telefono è d\'accordo. Si può togliere quando vuole, qui o nella schermata iniziale.</string>
     <string name="location_ask_yes">Sì, è d\'accordo</string>
     <string name="location_on">È condivisa. La famiglia vede nella sua app dove si trova questo telefono.</string>
     <string name="location_on_no_cloud">Questo telefono usa la sua posizione, ma la famiglia non la riceve: non è collegato alla sua app.</string>

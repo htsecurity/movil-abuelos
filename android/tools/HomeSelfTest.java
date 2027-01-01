@@ -14,6 +14,13 @@ public final class HomeSelfTest {
         noWhatsAppMovesCameraUp();
         sixOrFewerHaveNoMore();
         urgentAfterBankOnPage2();
+        Language.select("it");
+        eq(Sheet.countWords(3), "Tre, due, uno.");
+        eq(Sheet.numberWord(3), "Tre.");
+        eq(Sheet.numberWord(2), "Due.");
+        Language.select("es");
+        eq(Sheet.countWords(3), "Tres, dos, uno.");
+        eq(Sheet.numberWord(3), "Tres.");
         familyOrderWins();
         tenAtMost();
         internetAfterLupa();

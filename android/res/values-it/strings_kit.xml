@@ -23,5 +23,7 @@
     <string name="kit_countdown_hint">Per annullare, tocca il pulsante rosso.</string>
     <string name="kit_countdown_cancel">NON CHIAMARE</string>
     <string name="kit_countdown_spoken">Sto per chiamare %1$s. Per annullare, tocca il pulsante rosso.</string>
+    <string name="kit_countdown_112_lead">STO PER CHIAMARE IL</string>
+    <string name="kit_countdown_112_spoken">Sto per chiamare il 112. Per annullare, tocca il pulsante rosso.</string>
     <string name="kit_countdown_cancel_spoken">Va bene, non chiamo.</string>
 </resources>

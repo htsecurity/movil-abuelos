@@ -1,5 +1,8 @@
 package org.abueloos.os;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * The one phone-number formatter for every screen.
  * Spanish numbers show as 3-3-3 («600 000 001»), also while she types («600 0»); a leading +34
@@ -10,6 +13,13 @@ public final class PhoneFormat {
     private static final int SHORT_NUMBER_MAX_DIGITS = 4;
     private static final int SPANISH_DIGITS = 9;
     private static final int GROUP = 3;
+
+    private static final String[] DIGIT_WORDS = {
+            "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"
+    };
+
+    private static final Pattern PHONE_IN_SPEECH = Pattern.compile(
+            "(?<![0-9:])(?:\\+34[\\s-]*)?([0-9][0-9\\s-]{5,16}[0-9])(?![0-9:])");
 
     private PhoneFormat() {}
 
@@ -35,7 +45,36 @@ public final class PhoneFormat {
 
     /** The number as the voice reads it: «seis cero cero, cero cero cero, cero cero uno». */
     public static String forSpeech(String raw) {
-        return VoiceSpeaker.humanizePhoneNumbersForSpeech(display(raw));
+        return humanized(display(raw));
+    }
+
+    /**
+     * Converts any 6..13 digit phone number (e.g. "600 000 001") into natural Spanish blocks of three
+     * ("seis cero cero, cero cero cero, cero cero uno") so TTS never says "seiscientos millones...".
+     */
+    static String humanized(String text) {
+        if (text == null || text.isEmpty()) return "";
+        Matcher m = PHONE_IN_SPEECH.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            String digits = (Language.italian() ? m.group() : m.group(1)).replaceAll("[^0-9]", "");
+            if (!Language.italian() && digits.length() == 11 && digits.startsWith("34")) {
+                digits = digits.substring(2);
+            }
+            if (digits.length() >= 6 && digits.length() <= 13) {
+                StringBuilder words = new StringBuilder();
+                for (int i = 0; i < digits.length(); i++) {
+                    int d = digits.charAt(i) - '0';
+                    words.append(Language.italian() ? ItalianTime.number(d) : DIGIT_WORDS[d]);
+                    if (i < digits.length() - 1) {
+                        words.append(((i + 1) % 3 == 0) ? ", " : " ");
+                    }
+                }
+                m.appendReplacement(out, Matcher.quoteReplacement(words.toString()));
+            }
+        }
+        m.appendTail(out);
+        return out.toString();
     }
 
     private static String groupSpanish(String digits) {

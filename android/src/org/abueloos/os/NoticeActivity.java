@@ -16,7 +16,9 @@ import android.text.Layout;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.StaticLayout;
+import android.text.style.AbsoluteSizeSpan;
 import android.text.style.ForegroundColorSpan;
+import android.text.TextPaint;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -25,7 +27,6 @@ import android.widget.LinearLayout;
 import android.widget.Space;
 import android.widget.TextView;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -44,21 +45,27 @@ import java.util.List;
  * aloud when opened; opening it stops its own voice and ends it within 30 min.
  */
 public final class NoticeActivity extends Activity {
-    private static final int ICON_DP = 48;
+    private static final int ICON_DP = ScreenRules.EVENT_ICON;
     private static final int SPEAKER_DP = 32;
-    private static final int MIN_BODY_LINES = 2;
     /**
      * «el 30 de septiembre de 2025, a las cuatro menos veinticuatro de la madrugada» (a message the
      * network delivered days late) needs three lines at 360 even at the 20 sp floor.
      */
     private static final int WHEN_MAX_LINES = 3;
     private static final int TINY_CARD_SIDE_DP = 4;
+    private static final int CARD_PAD_DP = 16;
+    private static final int CARD_PAD_TIGHT_DP = 12;
+    // The row of the shield on the tight card: icon, warning, page count.
+    private static final int KICKER_GAP_DP = 4;
+    private static final float KICKER_FLOOR_SP = 16f;
+    private static final int PAGE_COUNT_DP = 58;
     /** An agenda title may take this many lines of the hero type. */
     private static final int EVENT_TITLE_LINES = 3;
     private static final int EVENT_PLACE_LINES = 2;
     private static final float NUMBER_SP = 36f;
     private static final float NUMBER_COMPACT_SP = 32f;
     private static final float NUMBER_FLOOR_SP = 24f;
+    private static final float NUMBER_TIGHT_FLOOR_SP = 16f;
     /** The notice's own reading waits this long at most for another sentence («Aviso quitado.») to end. */
     private static final long QUIET_WAIT_MAX_MS = 3_000L;
     private static final long QUIET_POLL_MS = 250L;
@@ -98,16 +105,17 @@ public final class NoticeActivity extends Activity {
         }
     };
 
+    /** The keys and the card of a text message for this screen. */
+    private ScreenRules.Sms size;
+
     // SMS paging
     private TextView body;
     private TextView pageCaption;
     private TextView warning;
     private PagerBar pager;
     private String bodyText = "";
-    /** Where the moved warning starts in bodyText (compact unknown SMS), or -1. */
-    private int warningStart = -1;
-    private final List<CharSequence> pages = new ArrayList<>();
-    private final List<String> spokenPages = new ArrayList<>();
+    /** null until the text is laid out, and when it has no room: then all of it is only read. */
+    private SmsPages pages;
     private int pagedWidth = -1;
     private int pagedHeight = -1;
 
@@ -267,22 +275,24 @@ public final class NoticeActivity extends Activity {
         pageCaption = null;
         warning = null;
         pager = null;
-        warningStart = -1;
-        pages.clear();
-        spokenPages.clear();
+        pages = null;
         pagedWidth = -1;
         pagedHeight = -1;
 
         LinearLayout content = Ui.screen(this, getString(R.string.notice_title), false);
-        int gap = Ui.gapPx(this);
+        ScreenRules rules = Ui.rules(this);
+        size = rules.sms(unknown);
+        boolean sms = item.isSms();
+        int gap = Ui.dp(this, sms ? size.gap : rules.gap);
+        int key = Ui.dp(this, sms ? size.key : rules.navKey());
 
         content.addView(buildCard(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         // An agenda card never offers a call: its card takes the key's place instead of a blank gap.
-        if (!item.isEvent()) content.addView(buildCallKey(), keyParams(Key.Size.SLOT_B.heightPx(this), gap));
+        if (!item.isEvent()) content.addView(buildCallKey(), keyParams(Ui.dp(this, sms ? size.call : rules.hangUpKey()), gap));
         Key seen = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY, R.drawable.ic_check,
                 getString(R.string.notice_seen), null, this::dismissCurrent);
-        content.addView(seen, keyParams(Key.Size.SECONDARY.heightPx(this), gap));
-        content.addView(Ui.buildHomeButton(this), keyParams(Ui.dp(this, 80, 72), gap));
+        content.addView(seen, keyParams(key, gap));
+        content.addView(Ui.buildHomeButton(this), keyParams(key, gap));
 
         if (item.isMissedCall()) readOnce(callSentence());
         if (item.isWhatsApp()) readOnce(whatsAppSentence());
@@ -295,20 +305,54 @@ public final class NoticeActivity extends Activity {
         return lp;
     }
 
+    private boolean compactSms() {
+        return item.isSms() && size.tight;
+    }
+
     private LinearLayout buildCard() {
         if (item.isEvent()) return buildEventCard();
         LinearLayout card = cardShell();
-        int pad = Ui.dp(this, 16, 12);
-        int inner = Ui.dp(this, 8, 6);
+        int pad = Ui.dp(this, CARD_PAD_DP, CARD_PAD_TIGHT_DP);
+        boolean shortCard = compactSms();
+        boolean shortNumber = compactNumber();
+        int inner = shortCard || shortNumber ? Ui.dp(this, ScreenRules.SMS_INNER) : Ui.dp(this, 8, 6);
+        if (shortCard || shortNumber) card.setPadding(pad, Ui.dp(this, ScreenRules.SMS_PAD), pad, Ui.dp(this, ScreenRules.SMS_PAD));
+        // On the tight SMS card every row has the height ScreenRules counts with.
+        boolean kicker = !shortCard || size.kicker;
+        if (kicker) card.addView(buildKickerRow(), shortCard ? row(ScreenRules.SMS_KICKER, 0) : matchWrap(0));
+        if (!shortNumber) {
+            card.addView(buildHero(), shortCard ? row(ScreenRules.SMS_NAME, kicker ? inner : 0) : matchWrap(inner));
+        }
 
-        card.addView(buildKickerRow(), matchWrap(0));
-        card.addView(buildHero(), matchWrap(inner));
-        TextView when = Ui.autoText(this, SpokenTime.whenPhrase(item.timestampMs), Ui.Type.CAPTION,
-                R.color.attention_ink, WHEN_MAX_LINES);
-        card.addView(when, matchWrap(inner));
+        if (shortCard || shortNumber) {
+            // For an unfamiliar number, put the page by the shield and the time by the number.
+            java.util.Calendar date = java.util.Calendar.getInstance();
+            date.setTimeInMillis(item.timestampMs);
+            String day = SpokenTime.relativeDay(date, java.util.Calendar.getInstance());
+            if (day.length() > 6) day = new java.text.SimpleDateFormat("dd/MM/yy", Language.locale()).format(date.getTime());
+            LinearLayout stamp = new LinearLayout(this);
+            stamp.setGravity(Gravity.CENTER_VERTICAL);
+            TextView when = Ui.autoText(this, day + " " + item.timeHm(), Ui.Type.MICRO, R.color.attention_ink, 1, 16);
+            if (shortNumber) {
+                when.setGravity(Gravity.END);
+                stamp.addView(buildHero(), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.45f));
+                stamp.addView(when, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            } else {
+                stamp.addView(when, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                pageCaption = Ui.autoText(this, "", Ui.Type.MICRO, R.color.attention_ink, 1, 16);
+                pageCaption.setGravity(Gravity.END);
+                stamp.addView(pageCaption, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            card.addView(stamp, shortCard
+                    ? row(shortNumber ? ScreenRules.SMS_NAME : ScreenRules.SMS_STAMP, inner) : matchWrap(inner));
+        } else {
+            TextView when = Ui.autoText(this, SpokenTime.whenPhrase(item.timestampMs), Ui.Type.CAPTION,
+                    R.color.attention_ink, WHEN_MAX_LINES);
+            card.addView(when, matchWrap(inner));
+        }
 
         if (item.isSms()) {
-            body = Ui.text(this, "", Ui.Type.BODY, R.color.ink);
+            body = Ui.text(this, "", shortCard ? Ui.Type.CAPTION : Ui.Type.BODY, R.color.ink);
             body.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
             body.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
             body.setGravity(Gravity.TOP | Gravity.START);
@@ -327,14 +371,16 @@ public final class NoticeActivity extends Activity {
         }
 
         if (item.isSms()) {
-            pageCaption = Ui.text(this, "", Ui.Type.CAPTION, R.color.attention_ink);
-            pageCaption.setMaxLines(1);
+            if (!shortCard) {
+                pageCaption = Ui.text(this, "", Ui.Type.CAPTION, R.color.attention_ink);
+                pageCaption.setMaxLines(1);
+                card.addView(pageCaption, matchWrap(inner));
+            }
             pageCaption.setVisibility(View.INVISIBLE);
-            card.addView(pageCaption, matchWrap(inner));
             pager = new PagerBar(this, true, this::showPage);
             pager.setVisibility(View.INVISIBLE);
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    PagerBar.heightPx(this, true));
+                    Ui.dp(this, size.pager));
             plp.topMargin = inner;
             if (Ui.isTiny(this)) {
                 // «ANTERIOR» does not fit a half key inside the card's side padding: the keys reach
@@ -349,7 +395,7 @@ public final class NoticeActivity extends Activity {
 
         Ui.onRakuTap(card, this::repeatAloud);
         Ui.setDescription(card, item.isMissedCall() ? callSentence()
-                : item.isWhatsApp() ? whatsAppSentence() : smsIntro(item.body));
+                : item.isWhatsApp() ? whatsAppSentence() : wholeSmsSpoken());
         card.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         return card;
     }
@@ -363,7 +409,7 @@ public final class NoticeActivity extends Activity {
         bg.setStroke(Ui.dp(this, Ui.EDGE_DP), getColor(R.color.attention_edge));
         bg.setCornerRadius(Ui.dp(this, Ui.RADIUS_KEY_DP));
         card.setBackground(bg);
-        int pad = Ui.dp(this, 16, 12);
+        int pad = Ui.dp(this, CARD_PAD_DP, CARD_PAD_TIGHT_DP);
         card.setPadding(pad, pad, pad, pad);
         return card;
     }
@@ -388,7 +434,14 @@ public final class NoticeActivity extends Activity {
             row.addView(iconView(R.drawable.ic_volume_up, SPEAKER_DP), slp);
         }
         card.addView(row, matchWrap(0));
-        card.addView(Ui.autoText(this, item.senderName, Ui.Type.HERO, R.color.ink, EVENT_TITLE_LINES), matchWrap(inner));
+        TextView what = Ui.text(this, item.senderName, Ui.Type.HERO, R.color.ink);
+        what.setMaxLines(EVENT_TITLE_LINES);
+        int most = Math.round(Ui.textPx(this, Ui.rules(this).eventTitleSp(), false));
+        int least = Math.round(Ui.textPx(this, Ui.Type.HERO.floorSp, false));
+        what.setTextSize(TypedValue.COMPLEX_UNIT_PX, most);
+        if (least < most) what.setAutoSizeTextTypeUniformWithConfiguration(least, most, 1, TypedValue.COMPLEX_UNIT_PX);
+        what.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(what, matchWrap(inner));
         if (!item.body.trim().isEmpty()) {
             card.addView(Ui.autoText(this, getString(R.string.agenda_place, item.body), Ui.Type.BODY, R.color.ink,
                     EVENT_PLACE_LINES), matchWrap(inner));
@@ -405,14 +458,19 @@ public final class NoticeActivity extends Activity {
                 java.time.ZonedDateTime.now());
     }
 
+    private boolean compactNumber() {
+        return unknown && (item.isSms() || item.isMissedCall()) && Ui.isTiny(this);
+    }
+
     private LinearLayout buildKickerRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(Ui.dp(this, ICON_DP));
+        int iconDp = compactSms() || compactNumber() ? 28 : ICON_DP;
+        row.setMinimumHeight(Ui.dp(this, iconDp));
         int iconRes = unknown ? R.drawable.ic_shield
                 : (item.isMissedCall() ? R.drawable.ic_call_missed : R.drawable.ic_sms);
-        row.addView(iconView(iconRes, ICON_DP), new LinearLayout.LayoutParams(Ui.dp(this, ICON_DP), Ui.dp(this, ICON_DP)));
+        row.addView(iconView(iconRes, iconDp), new LinearLayout.LayoutParams(Ui.dp(this, iconDp), Ui.dp(this, iconDp)));
 
         String kicker;
         if (unknown) {
@@ -427,10 +485,18 @@ public final class NoticeActivity extends Activity {
         } else {
             kicker = getString(R.string.notice_kicker_sms);
         }
-        TextView k = Ui.autoText(this, kicker, Ui.Type.BODY, R.color.attention_ink, 2, Ui.Type.CAPTION.regularSp);
+        TextView k = compactSms() || compactNumber()
+                ? Ui.autoText(this, kicker, Ui.Type.CAPTION, R.color.attention_ink, 1, KICKER_FLOOR_SP)
+                : Ui.autoText(this, kicker, Ui.Type.BODY, R.color.attention_ink, 2, Ui.Type.CAPTION.regularSp);
+        if (compactSms() && unknown && !kickerFits(kicker, k, iconDp)) k.setText(R.string.home_notice_unknown);
         LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        klp.setMarginStart(Ui.dp(this, 12));
+        klp.setMarginStart(Ui.dp(this, compactNumber() ? KICKER_GAP_DP : 12));
         row.addView(k, klp);
+        if (compactSms() && unknown) {
+            pageCaption = Ui.autoText(this, "", Ui.Type.MICRO, R.color.attention_ink, 1, 16);
+            pageCaption.setGravity(Gravity.END);
+            row.addView(pageCaption, new LinearLayout.LayoutParams(Ui.dp(this, PAGE_COUNT_DP), LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
 
         // Tiny mode: no speaker hint, so «NO LO CONOCES» keeps one line and the message keeps room
         // (tapping the card still reads it).
@@ -442,11 +508,29 @@ public final class NoticeActivity extends Activity {
         return row;
     }
 
+    /** «NUMERO SCONOSCIUTO» beside the page count, whole at its smallest size? Never «NUMERO» alone. */
+    private boolean kickerFits(String kicker, TextView view, int iconDp) {
+        ScreenRules rules = Ui.rules(this);
+        TextPaint paint = new TextPaint(view.getPaint());
+        paint.setTextSize(Ui.textPx(this, KICKER_FLOOR_SP, false));
+        int room = rules.width - 2 * rules.side - 2 * CARD_PAD_TIGHT_DP - iconDp - KICKER_GAP_DP - PAGE_COUNT_DP - 2;
+        return paint.measureText(kicker) <= Ui.dp(this, room);
+    }
+
     private TextView buildHero() {
+        if (compactSms() || compactNumber()) {
+            String sender = who.isEmpty() ? getString(R.string.notice_hidden_number) : who;
+            if (!unknown) return Ui.nameText(this, sender, Ui.Type.LABEL, nameWidth(), ScreenRules.SMS_NAME);
+            return endsWithEllipsis(Ui.autoText(this, sender, Ui.Type.LABEL, R.color.ink, 1, NUMBER_TIGHT_FLOOR_SP));
+        }
         if (!unknown) {
             String name = who.isEmpty() ? getString(R.string.notice_hidden_number) : who;
             // A chat has no message text here: a long group name may take the free line.
-            return Ui.autoText(this, name, Ui.Type.HERO, R.color.ink, item.isWhatsApp() && !Ui.isTiny(this) ? 2 : 1);
+            if (item.isWhatsApp()) return endsWithEllipsis(Ui.autoText(this, name, Ui.Type.HERO, R.color.ink, Ui.isTiny(this) ? 1 : 2));
+            // Nor has a missed call. The name of a message keeps to its line (the text needs the rest), and
+            // so does every name on a small phone.
+            float line = Ui.Type.HERO.sp(this) * ScreenRules.LINE;
+            return Ui.nameText(this, name, Ui.Type.HERO, nameWidth(), item.isSms() || Ui.isTiny(this) ? line : 2 * line);
         }
         String shown = who.isEmpty() ? getString(R.string.notice_hidden_number) : who;
         TextView t = Ui.text(this, shown, Ui.Type.HERO, R.color.ink);
@@ -455,7 +539,19 @@ public final class NoticeActivity extends Activity {
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, max);
         t.setAutoSizeTextTypeUniformWithConfiguration(Math.round(Ui.textPx(this, NUMBER_FLOOR_SP, false)),
                 Math.round(max), 1, TypedValue.COMPLEX_UNIT_PX);
-        return t;
+        return endsWithEllipsis(t);
+    }
+
+    /** The width inside the card. */
+    private int nameWidth() {
+        ScreenRules rules = Ui.rules(this);
+        return rules.width - 2 * rules.side - 2 * (rules.compact ? CARD_PAD_TIGHT_DP : CARD_PAD_DP);
+    }
+
+    /** A sender that does not fit says so: never cut clean, as if it were another one. */
+    private static TextView endsWithEllipsis(TextView sender) {
+        sender.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return sender;
     }
 
     private ImageView iconView(int res, int sizeDp) {
@@ -497,7 +593,7 @@ public final class NoticeActivity extends Activity {
                 : getString(R.string.notice_call_to, target.toUpperCase(Language.locale()));
         Key call = Ui.key(this, Key.Kind.GO, Key.Size.SLOT_B, R.drawable.ic_call, label, null,
                 () -> callNow(dial, dismiss));
-        call.setFallbackLabel(getString(R.string.notice_call_verb));
+        call.allowTwoLines(); // a long name takes two lines: the key always says who it calls
         if (dial == null || target == null || target.isEmpty()) call.hide();
         return call;
     }
@@ -559,8 +655,9 @@ public final class NoticeActivity extends Activity {
 
     /**
      * Cuts the text into pages of as many lines as the body box holds, with the same line breaks the
-     * TextView will use (simple breaking, no hyphens). If fewer than MIN_BODY_LINES fit (an unknown
-     * SMS on a small screen), the warning moves to the end of the text so the message keeps room.
+     * TextView will use (simple breaking, no hyphens). ScreenRules says which lines go on each page.
+     * If fewer than two fit (an unknown SMS on a small screen), the warning moves to the end of the
+     * text so the message keeps room. If not even one does, nothing is drawn and all of it is read.
      */
     private void paginate() {
         if (body == null || isFinishing()) return;
@@ -568,93 +665,89 @@ public final class NoticeActivity extends Activity {
         int h = body.getHeight() - body.getPaddingTop() - body.getPaddingBottom();
         if (w <= 0 || (w == pagedWidth && h == pagedHeight)) return;
         int lineHeight = body.getLineHeight();
-        int lines = lineHeight > 0 && h > 0 ? h / lineHeight : 0;
+        boolean onCard = warning != null && warning.getVisibility() == View.VISIBLE;
         // A box squeezed to nothing (tiny mode) must also make room: else the message never shows.
-        if (lines < MIN_BODY_LINES && warning != null && warning.getVisibility() == View.VISIBLE) {
+        if (onCard && ScreenRules.warningLeavesCard(h, lineHeight)) {
             warning.setVisibility(View.GONE);
-            warningStart = item.body.length() + 2;
-            bodyText = item.body + "\n\n" + warningText();
             return; // the layout changes again and paginate runs with the larger box
         }
-        if (h <= 0) return;
-        lines = Math.max(1, lines);
         pagedWidth = w;
         pagedHeight = h;
-
-        StaticLayout layout = StaticLayout.Builder.obtain(bodyText, 0, bodyText.length(), body.getPaint(), w)
-                .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
-                .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
-                .setIncludePad(false)
-                .build();
-        pages.clear();
-        spokenPages.clear();
-        int lineCount = layout.getLineCount();
-        int warnLine = warningStart >= 0 && warningStart < bodyText.length()
-                ? layout.getLineForOffset(warningStart) : -1;
-        int first = 0;
-        while (first < lineCount) {
-            int last = Math.min(first + lines, lineCount) - 1;
-            // Half a warning on each page reads as nonsense: if it fits on one page, it starts one.
-            if (warnLine > first && warnLine <= last && last < lineCount - 1 && lineCount - warnLine <= lines) {
-                last = warnLine - 1;
-            }
-            addPage(layout.getLineStart(first), layout.getLineEnd(last));
-            first = last + 1;
+        pages = null;
+        if (ScreenRules.onlyAloud(h, lineHeight)) {
+            body.setText("");
+            pager.setPage(0, 1);
+            pager.setVisibility(View.INVISIBLE);
+            pageCaption.setVisibility(View.INVISIBLE);
+            startReadingOnce();
+            return;
         }
-        if (pages.isEmpty()) addPage(0, bodyText.length());
-        body.setMaxLines(lines);
-        boolean several = pages.size() > 1;
+
+        StaticLayout layout = smsLayout(bodyText, body.getPaint(), w);
+        int[] lineEnds = new int[layout.getLineCount()];
+        int[] lineStarts = new int[lineEnds.length + 1];
+        for (int i = 0; i < lineEnds.length; i++) {
+            lineEnds[i] = layout.getLineBottom(i);
+            lineStarts[i + 1] = layout.getLineEnd(i);
+        }
+        String tail = bodyText.substring(layout.getLineStart(lineEnds.length - 1)).trim();
+        boolean lonelyTail = !tail.isEmpty() && !tail.contains(" ");
+        String caution = warning == null ? "" : warning.getText().toString();
+        pages = SmsPages.of(bodyText, lineStarts,
+                ScreenRules.smsPages(lineEnds, h, lonelyTail, warning != null && !onCard),
+                this::smsIntro, caution, onCard);
+        boolean several = pages.count() > 1;
         pager.setVisibility(several ? View.VISIBLE : View.INVISIBLE);
         pageCaption.setVisibility(several ? View.VISIBLE : View.INVISIBLE);
-        showPage(Math.min(pager.index(), pages.size() - 1));
+        showPage(pager.index());
         startReadingOnce();
     }
 
-    /**
-     * One page of bodyText (whitespace at the ends dropped). The moved warning is drawn in the
-     * attention ink and spoken as its own sentence after the message, never inside «Dice: …».
-     */
-    private void addPage(int start, int end) {
-        int s = start;
-        int e = Math.min(end, bodyText.length());
-        while (s < e && Character.isWhitespace(bodyText.charAt(s))) s++;
-        while (e > s && Character.isWhitespace(bodyText.charAt(e - 1))) e--;
-        if (s >= e) return;
-        SpannableString shown = new SpannableString(bodyText.substring(s, e));
-        String message = bodyText.substring(s, e);
-        String warn = "";
-        if (warningStart >= 0 && e > warningStart) {
-            int from = Math.max(s, warningStart);
-            shown.setSpan(new ForegroundColorSpan(getColor(R.color.attention_ink)), from - s, e - s,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            message = s < warningStart ? bodyText.substring(s, Math.min(e, warningStart)).trim() : "";
-            warn = bodyText.substring(from, e).trim();
-        }
-        int index = pages.size();
-        pages.add(shown);
-        if (!warn.isEmpty()) message = sentence(message); // the warning must not run into the message
-        String spoken = message.isEmpty() ? "" : (index == 0 ? smsIntro(message) : message);
-        spokenPages.add(warn.isEmpty() ? spoken : (spoken.isEmpty() ? warn : spoken + " " + warn));
+    /** The text as the body draws it, so the lines counted here are the lines she sees. */
+    private static StaticLayout smsLayout(CharSequence text, TextPaint paint, int width) {
+        return StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
+                .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+                .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
+                .setUseLineSpacingFromFallbacks(true)
+                .setIncludePad(false)
+                .build();
+    }
+
+    /** Fit the caution as a unit. Its size must not change the message's page breaks. */
+    private CharSequence warningPage(String text, int width, int height) {
+        TextPaint paint = new TextPaint(body.getPaint());
+        int px = ScreenRules.warningPx(Math.round(paint.getTextSize()), getResources().getDisplayMetrics().density, size -> {
+            paint.setTextSize(size);
+            return smsLayout(text, paint, width).getHeight() <= height;
+        });
+        SpannableString page = new SpannableString(text);
+        page.setSpan(new AbsoluteSizeSpan(px), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        page.setSpan(new ForegroundColorSpan(getColor(R.color.attention_ink)), 0, text.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return page;
     }
 
     private void showPage(int index) {
-        if (body == null || pages.isEmpty()) return;
-        int i = Math.max(0, Math.min(index, pages.size() - 1));
-        body.setText(pages.get(i));
-        pageCaption.setText(getString(R.string.notice_page, i + 1, pages.size()));
-        pager.setPage(i, pages.size());
+        if (body == null || pages == null || pages.count() == 0) return;
+        int i = pages.page(index);
+        String text = pages.shown(i);
+        body.setText(pages.isWarning(i) ? warningPage(text, pagedWidth, pagedHeight) : text);
+        String position = getString(R.string.notice_page, i + 1, pages.count());
+        pageCaption.setText(compactNumber() ? (i + 1) + " / " + pages.count() : position);
+        if (compactNumber()) pageCaption.setContentDescription(position);
+        pager.setPage(i, pages.count());
     }
 
     /** Page 0 carries who sent it (or the unknown-number warning); later pages are the text alone. */
     private String pageSpoken(int index) {
-        if (spokenPages.isEmpty()) return smsIntro(item.body);
-        return spokenPages.get(Math.max(0, Math.min(index, spokenPages.size() - 1)));
+        if (pages == null || pages.count() == 0) return wholeSmsSpoken();
+        return pages.spoken(index);
     }
 
     /** The whole SMS in one go, the moved warning as its own sentence after the message. */
     private String wholeSmsSpoken() {
-        if (warningStart < 0) return smsIntro(item.body);
-        return smsIntro(sentence(item.body)) + " " + warningText();
+        if (warning == null) return smsIntro(item.body);
+        return smsIntro(SmsPages.sentence(item.body)) + " " + warning.getText();
     }
 
     private void startReadingOnce() {
@@ -713,14 +806,6 @@ public final class NoticeActivity extends Activity {
         waitingSpeech = null;
     }
 
-    /** «Hola mamá» → «Hola mamá.» so the next spoken sentence does not run into it. */
-    private static String sentence(String text) {
-        String t = text == null ? "" : text.trim();
-        if (t.isEmpty()) return t;
-        char last = t.charAt(t.length() - 1);
-        return ".!?…:;".indexOf(last) >= 0 ? t : t + ".";
-    }
-
     /** Tap on the card: the notice again (the current page for an SMS). A direct answer: plain speak. */
     private void repeatAloud() {
         if (item == null) return;
@@ -757,13 +842,22 @@ public final class NoticeActivity extends Activity {
 
     private String smsIntro(String text) {
         if (unknown) return getString(R.string.notice_read_unknown_sms, text);
-        return getString(R.string.notice_read_sms, who, SpokenTime.whenPhrase(item.timestampMs), text);
+        return getString(item.isOnlyLink(this) ? R.string.notice_read_only_link : R.string.notice_read_sms, who, SpokenTime.whenPhrase(item.timestampMs), text);
     }
 
     private String warningText() {
         AbueloStore.ContactItem face = familyFaceOne();
-        if (face == null) return getString(R.string.notice_unknown_warning_family);
-        return getString(R.string.notice_unknown_warning, NoticeCenter.titleCase(NoticeCenter.shortFamilyName(face.name)));
+        if (face == null) return getString(item.isSms()
+                ? R.string.notice_sms_warning_family : R.string.notice_unknown_warning_family);
+        return getString(item.isSms() ? R.string.notice_sms_warning : R.string.notice_unknown_warning,
+                NoticeCenter.titleCase(NoticeCenter.shortFamilyName(face.name)));
+    }
+
+    private LinearLayout.LayoutParams row(int heightDp, int topMargin) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                Ui.dp(this, heightDp));
+        lp.topMargin = topMargin;
+        return lp;
     }
 
     private static LinearLayout.LayoutParams matchWrap(int topMargin) {

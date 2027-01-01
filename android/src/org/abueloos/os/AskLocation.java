@@ -61,7 +61,8 @@ final class AskLocation {
         Location fix = lastFix(c);
         if (fix == null) return null;
         long ageMs = (SystemClock.elapsedRealtimeNanos() - fix.getElapsedRealtimeNanos()) / 1_000_000L;
-        return ageMs <= WHERE_MAX_AGE_MS ? new Spot(fix.getLatitude(), fix.getLongitude(), true) : null;
+        return ageMs >= 0 && ageMs <= WHERE_MAX_AGE_MS && fix.getElapsedRealtimeNanos() > 0
+                ? new Spot(fix.getLatitude(), fix.getLongitude(), true) : null;
     }
 
     @SuppressLint("MissingPermission")

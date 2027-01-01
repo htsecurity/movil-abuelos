@@ -18,6 +18,10 @@ struct StatusTab: View {
                     AlertCard(alert: alert)
                 }
                 StatusHero(elder: elder, live: store.isLive(elder), cloudOK: store.hasLiveData)
+                if store.isLive(elder), FamilyAppsRules.validOwner(elder.id),
+                   let cloud = RemoteCloud(url: store.supabaseUrl, key: store.supabaseKey) {
+                    ChurchCard(elderID: elder.id, cloud: cloud).id(elder.id)
+                }
                 LocationCard(elder: elder, zones: store.geofences(for: elder.id),
                              demo: !store.isCloudConfigured && elder.telemetryIsSample,
                              cloudAnswering: store.hasLiveData)
@@ -149,8 +153,8 @@ struct StatusHero: View {
                 )
                 StatTile(
                     systemImage: elder.inQuietMode ? "bell.slash.fill" : "bell.and.waves.left.and.right.fill",
-                    value: elder.inQuietMode ? "Vibración" : "Suena",
-                    caption: "Timbre",
+                    value: elder.inQuietMode ? "Vibración" : "Normal",
+                    caption: "Zonas y 1 h",
                     tint: elder.inQuietMode ? Brand.quiet : Brand.photosBlue
                 )
             }

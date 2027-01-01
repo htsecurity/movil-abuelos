@@ -117,16 +117,23 @@ Implementación de referencia: `scripts/remote_order.py` (firma, envía y lista 
 
 | kind | target | label | args | qué hace el móvil |
 |---|---|---|---|---|
-| `open_app` | paquete | | | Enciende la pantalla y abre la app (y la permite en el quiosco). Nunca durante una llamada ni la cuenta atrás de URGENCIA, ni mientras suena una medicina o se le dice una cita: entonces responde `failed` y «Ahora está atendiendo un aviso. Prueba en un minuto.» |
+| `open_app` | paquete | | | Enciende la pantalla y abre la app (y la permite en el quiosco). Nunca durante una llamada ni la cuenta atrás de URGENCIA, ni mientras tiene delante el botón de llamar al 112 en PREGUNTAR (dos minutos como mucho), ni mientras suena una medicina o se le dice una cita: entonces responde `failed` y «Ahora está atendiendo un aviso. Prueba en un minuto.» |
 | `hide_app` | paquete | | | La oculta (`setApplicationHidden(true)`), le quita el botón y el permiso |
 | `show_app` | paquete | | | La vuelve a mostrar (o la recupera si es del sistema) y la permite |
 | `add_button` | paquete **o** URL `https://` | texto del botón | `{"emoji": "📻"}` opcional | Botón propio en inicio. Paquete: abre la app (y la permite). URL: abre la web a pantalla completa con un botón gigante VOLVER AL INICIO. Como mucho 4 botones propios |
 | `remove_button` | `item_id` (paquete o `web:<uuid>`) | | | Quita ese botón |
 | `refresh_apps` | | | | Vuelve a enviar su lista a `elder_apps` |
+| `refresh_apps` | `sound:churches` | vacío | `{"enabled":true}` o `{"enabled":false}` | Activa o desactiva el ajuste de iglesias |
 | `set_volume` | `''` | `''` | `{"ring":R,"call":C,"media":M}` (ver abajo) | Guarda el volumen mínimo de la familia y lo pone en su móvil |
 
 Cualquier otro `kind` se responde con `rejected` y «Orden desconocida: este móvil no sabe hacer eso.».
 Así responden también los móviles con una versión anterior a `set_volume`.
+
+### Silencio en iglesias (AbueloOS 3.4.6 y Familia 2.3)
+
+Se reutilizan las tablas existentes. La orden lleva un valor absoluto y exige el mismo vínculo, destino, firma, plazo y control de repetición que las demás. El móvil admite únicamente las dos cadenas literales anteriores. El ajuste nunca crea un consentimiento ni concede un permiso de Android.
+
+El móvil informa del ajuste en la fila de `elder_apps` con `item_id=button:churches`. Su `version_name` vale `off`, `on` o `paused` (seleccionado sin ubicación precisa disponible). No representa una aplicación instalable ni un botón de inicio. Si la fila falta o el estado no se reconoce, Familia no muestra el interruptor. La confirmación requiere la respuesta del móvil y el estado actualizado. La fila carece de posición e identificador de edificio. El campo general `in_quiet_mode` conserva su significado anterior de temporizador o zona manual.
 
 ### `set_volume`: volumen mínimo
 

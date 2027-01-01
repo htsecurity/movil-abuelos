@@ -23,7 +23,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * Answering-machine style notice store (zero scroll, no notification shade):
@@ -90,10 +89,6 @@ public final class NoticeCenter {
     public static final int KIND_WHATSAPP_GROUP = 5;
     private static final String WHATSAPP_ID = "wa_";
 
-    /** Matches URLs / shortlinks commonly used in Spanish smishing campaigns (bank/parcel/traffic scams). */
-    private static final Pattern SUSPICIOUS_URL = Pattern.compile(
-            "(?i)(https?://|www\\.|[a-z0-9-]+\\.(com|es|net|org|info|xyz|top|ly|me|io|click|link|online|site)(/|\\b))");
-
     /** Created on first use, so the pure rules (expiryOf, pruneHistory) also load on a plain JVM. */
     private static Handler main;
     private static Context expiryContext;
@@ -145,9 +140,9 @@ public final class NoticeCenter {
                           String eventDate, String eventTime, long untilMs) {
             this.id = id == null ? "" : id;
             this.kind = kind;
-            this.senderName = senderName == null ? "" : senderName;
-            this.phone = phone == null ? "" : phone;
-            this.body = body == null ? "" : body;
+            this.senderName = senderName == null ? "" : OutsideText.name(senderName);
+            this.phone = phone == null ? "" : OutsideText.name(phone);
+            this.body = body == null ? "" : OutsideText.body(body);
             this.timestampMs = timestampMs;
             this.arrivedAtMs = Math.max(timestampMs, arrivedAtMs);
             this.count = Math.max(1, count);
@@ -170,6 +165,11 @@ public final class NoticeCenter {
         /** Only an SMS has its text here. */
         public boolean isSms() {
             return kind == KIND_SMS;
+        }
+
+        /** A message that was only a link: its text is ours («Te ha mandado un enlace.»), not the sender's. */
+        boolean isOnlyLink(Context c) {
+            return isSms() && known && body.equals(c.getString(R.string.notice_only_link));
         }
 
         public boolean isWhatsApp() {
@@ -444,17 +444,15 @@ public final class NoticeCenter {
         boolean isNumber = digitCount(sender) >= MIN_SMS_NUMBER_DIGITS && !hasLetters(sender);
         AbueloStore.ContactItem contact = isNumber ? AbueloStore.findContactByNumber(c, sender) : null;
 
-        // Anti-Smishing Shield: unknown sender + any link = dropped silently before the elder ever sees it
-        if (contact == null && SUSPICIOUS_URL.matcher(body).find()) {
-            Log.i(TAG, "Blocked suspicious SMS containing link from non-contact sender");
+        // Anti-Smishing Shield: unknown sender + any link = dropped silently before the elder ever sees it.
+        // Raw URLs are stripped even from known contacts so the voice never spells out "https://..."
+        boolean known = contact != null;
+        String safeBody = SmsRules.noticeText(body, known, c.getString(R.string.notice_only_link));
+        if (safeBody.isEmpty()) {
+            Log.i(TAG, "SMS from a non-contact sender not shown (a link)");
             return;
         }
 
-        // Strip raw URLs even from known contacts so the voice never spells out "https://..."
-        String safeBody = SUSPICIOUS_URL.matcher(body).replaceAll("").replaceAll("\\s{2,}", " ").trim();
-        if (safeBody.isEmpty()) return;
-
-        boolean known = contact != null;
         String name;
         String phone = "";
         if (known) {

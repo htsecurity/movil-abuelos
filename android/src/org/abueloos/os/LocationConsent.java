@@ -70,6 +70,10 @@ final class LocationConsent {
                 || granted(c, Manifest.permission.ACCESS_COARSE_LOCATION);
     }
 
+    static boolean precise(Context c) {
+        return granted(c, Manifest.permission.ACCESS_FINE_LOCATION);
+    }
+
     private static boolean granted(Context c, String permission) {
         return c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
@@ -121,6 +125,7 @@ final class LocationConsent {
      * before: what the phone had until this change, to clear the last position from there.
      */
     static void forgetIfMoved(Context c, LocationCleanup.Cloud before) {
+        ChurchQuiet.forgetIfMoved(c);
         String stored = prefs(c).getString(KEY_SCOPE, "");
         if (stored.isEmpty() || stored.equals(currentScope(c))) return;
         end(c, before);

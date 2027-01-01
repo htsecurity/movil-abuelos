@@ -55,7 +55,8 @@ final class Header {
     private final TextView dayPart;
 
     @SuppressLint("ClickableViewAccessibility")
-    Header(Context c, Runnable onHiddenFamilyHoldStart, Runnable onHiddenFamilyHoldCancel, Runnable onStopSharing) {
+    Header(Context c, Runnable onHiddenFamilyHoldStart, Runnable onHiddenFamilyHoldCancel, Runnable onStopSharing,
+           Runnable onRingHere) {
         this.c = c;
         view = new LinearLayout(c);
         view.setOrientation(LinearLayout.HORIZONTAL);
@@ -96,14 +97,19 @@ final class Header {
 
         // Hidden 4-second hold for the family, on the whole column. Not a key: no click, no pressed look.
         LinearLayout right = new LinearLayout(c) {
+            private final KeyTouch hold = new KeyTouch(0L);
+
             @Override
             public boolean dispatchTouchEvent(MotionEvent e) {
                 int action = e.getActionMasked();
-                if (action == MotionEvent.ACTION_DOWN) onHiddenFamilyHoldStart.run();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    hold.touched(e.getEventTime());
+                    onHiddenFamilyHoldStart.run();
+                }
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                     onHiddenFamilyHoldCancel.run();
                     // The hold opened the panel: letting go is not a tap on «Dejar de compartir».
-                    if (e.getEventTime() - e.getDownTime() >= HomeActivity.FAMILY_HOLD_MS) {
+                    if (hold.stayed(e.getEventTime(), HomeActivity.FAMILY_HOLD_MS)) {
                         e.setAction(MotionEvent.ACTION_CANCEL);
                     }
                 }
@@ -124,6 +130,21 @@ final class Header {
         }
         // HomeActivity builds the band again when this changes (contentKey).
         if (LocationConsent.allowed(c)) addSharing(right, onStopSharing);
+        if (ChurchQuiet.active(c)) {
+            // Keep the location stop button, clock, family hold and all three favourite faces.
+            weekday.setVisibility(View.GONE);
+            date.setVisibility(View.GONE);
+            dayPart.setVisibility(View.GONE);
+            TextView silence = Ui.autoText(c, c.getString(R.string.church_here), Ui.Type.CAPTION,
+                    R.color.night, 2, SHARING_FLOOR_SP);
+            silence.setGravity(Gravity.CENTER);
+            silence.setBackground(Ui.rounded(c, R.color.night_ok, SHARING_RADIUS_DP));
+            Ui.setDescription(silence, c.getString(R.string.church_here_description));
+            Ui.onRakuTap(silence, onRingHere);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1);
+            lp.bottomMargin = Ui.dp(c, 4);
+            right.addView(silence, 0, lp);
+        }
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         rlp.setMarginStart(Ui.dp(c, COLUMN_GAP_DP));
         view.addView(right, rlp);
